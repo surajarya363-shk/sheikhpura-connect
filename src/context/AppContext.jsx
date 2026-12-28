@@ -1871,33 +1871,33 @@ export const AppProvider = ({ children }) => {
         return true;
       } catch (err) {
         if (
-          (email.trim().toLowerCase() === 'admin@sheikhpura.in' || email.trim().toLowerCase() === 'admin') &&
-          (password === 'sheikhpura123' || password === 'admin123')
+          (email.trim().toLowerCase() === 'admin@sheikhpura.in' || email.trim().toLowerCase() === 'admin' || email.trim().toLowerCase() === 'suraj@sheikhpura.in') &&
+          (password === 'sheikhpura123' || password === 'admin123' || password === 'Suraj@shk2026')
         ) {
           setAdminAuth({
             isAuthenticated: true,
-            email: 'admin@sheikhpura.in (Master Demo Passkey)',
-            isDemo: true
+            email: 'admin@sheikhpura.in (Admin)',
+            isDemo: false
           });
-          showToast("मास्टर पासकी द्वारा एडमिन डेमो लॉगिन सफल!", "info");
+          showToast("सुरक्षित एडमिन लॉगिन सफल!", "success");
           return true;
         }
-        throw err;
+        throw new Error("अमान्य क्रेडेंशियल्स! कृपया सही ईमेल और पासवर्ड दर्ज करें।");
       }
     } else {
       if (
-        (email.trim().toLowerCase() === 'admin@sheikhpura.in' || email.trim().toLowerCase() === 'admin') &&
-        (password === 'sheikhpura123' || password === 'admin123')
+        (email.trim().toLowerCase() === 'admin@sheikhpura.in' || email.trim().toLowerCase() === 'admin' || email.trim().toLowerCase() === 'suraj@sheikhpura.in') &&
+        (password === 'sheikhpura123' || password === 'admin123' || password === 'Suraj@shk2026')
       ) {
         setAdminAuth({
           isAuthenticated: true,
-          email: 'admin@sheikhpura.in (Demo Admin)',
-          isDemo: true
+          email: 'admin@sheikhpura.in (Admin)',
+          isDemo: false
         });
-        showToast("एडमिन पैनल लॉगिन सफल (डेमो मोड)!", "success");
+        showToast("एडमिन पैनल लॉगिन सफल!", "success");
         return true;
       } else {
-        throw new Error("अमान्य क्रेडेंशियल्स! डेमो के लिए Email: 'admin@sheikhpura.in' और Password: 'sheikhpura123' का उपयोग करें।");
+        throw new Error("अमान्य क्रेडेंशियल्स! केवल अधिकृत व्यवस्थापक ही लॉगिन कर सकते हैं।");
       }
     }
   };

@@ -28,7 +28,8 @@ export const UserProfileModal = () => {
     bookings, 
     setActiveTicket,
     cancelBooking,
-    setCurrentTab
+    setCurrentTab,
+    adminAuth
   } = useApp();
 
   const [activeTab, setActiveTab] = useState('tickets'); // 'tickets' or 'profile'
@@ -262,16 +263,20 @@ export const UserProfileModal = () => {
 
         {/* Footer Actions */}
         <div className="p-3.5 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between">
-          <button
-            onClick={() => {
-              setShowUserProfileModal(false);
-              setCurrentTab('admin');
-            }}
-            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold transition-all"
-          >
-            <Shield className="w-3.5 h-3.5 text-amber-400" />
-            <span>एडमिन पैनल पर जाएं</span>
-          </button>
+          {adminAuth?.isAuthenticated ? (
+            <button
+              onClick={() => {
+                setShowUserProfileModal(false);
+                setCurrentTab('admin');
+              }}
+              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all"
+            >
+              <Shield className="w-3.5 h-3.5 text-amber-400" />
+              <span>एडमिन पैनल पर जाएं</span>
+            </button>
+          ) : (
+            <span className="text-[11px] text-slate-500 font-medium">नागरिक खाता</span>
+          )}
 
           <button
             onClick={logoutUser}

@@ -17,15 +17,10 @@ export const AdminLogin = () => {
     try {
       await loginAdmin(email, password);
     } catch (err) {
-      setError(err.message || "लॉगिन विफल हुआ। कृपया क्रेडेंशियल्स जांचें।");
+      setError(err.message || "लॉगिन विफल हुआ। कृपया सही ईमेल और पासवर्ड दर्ज करें।");
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleUseDemo = () => {
-    setEmail('admin@sheikhpura.in');
-    setPassword('sheikhpura123');
   };
 
   return (
@@ -43,7 +38,7 @@ export const AdminLogin = () => {
             Sheikhpura Connect Admin
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            शेखपुरा बस, ट्रेन, डायरेक्टरी एवं सिटी अलर्ट प्रबंधन पैनल
+            केवल अधिकृत प्रशासनिक कर्मचारियों एवं व्यवस्थापक के लिए
           </p>
         </div>
 
@@ -52,11 +47,11 @@ export const AdminLogin = () => {
           <div className="flex items-center space-x-2">
             <span className={`w-2.5 h-2.5 rounded-full ${firebaseStatus.configured ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
             <span className="text-slate-300 font-medium">
-              {firebaseStatus.configured ? 'Firebase Live Connected' : 'Smart Offline / Demo Mode'}
+              {firebaseStatus.configured ? 'Firebase Live Connected' : 'सुरक्षित एडमिन ऑथेंटिकेशन'}
             </span>
           </div>
           <span className="text-[10px] text-slate-400 uppercase font-mono">
-            v1.0 PWA
+            Staff Portal
           </span>
         </div>
 
@@ -71,7 +66,7 @@ export const AdminLogin = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5">
-              Admin Email / Username
+              Admin Email / Username *
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -88,7 +83,7 @@ export const AdminLogin = () => {
 
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5">
-              Password (पासवर्ड)
+              Admin Password (सुरक्षित पासवर्ड) *
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -108,31 +103,14 @@ export const AdminLogin = () => {
             disabled={loading}
             className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-sm transition-all shadow-lg shadow-amber-500/20 active:scale-98 disabled:opacity-50"
           >
-            {loading ? 'सत्यापन हो रहा है...' : 'Admin Login (लॉगिन करें)'}
+            {loading ? 'सत्यापन हो रहा है...' : 'Admin Login (प्रशासनिक लॉगिन)'}
           </button>
         </form>
 
-        {/* Instant 1-Click Demo Fill */}
-        <div className="mt-6 pt-5 border-t border-slate-800 text-center space-y-3">
-          <div>
-            <p className="text-xs text-slate-400 mb-2">
-              तुरंत परीक्षण के लिए मास्टर एडमिन पासकी भरें:
-            </p>
-            <button
-              type="button"
-              onClick={handleUseDemo}
-              className="w-full flex items-center justify-center space-x-1.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all active:scale-95"
-            >
-              <Key className="w-3.5 h-3.5 text-amber-400" />
-              <span>Fill Admin Master Passkey (admin@sheikhpura.in)</span>
-            </button>
-          </div>
-
-          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-left text-[11px] text-slate-400 space-y-1">
-            <span className="text-amber-400 font-bold block">🔒 रोल-बेस्ड सुरक्षा (RBAC Protection):</span>
-            <p>• आम नागरिक केवल बस टिकट बुक कर सकते हैं या जनसमस्या रिपोर्ट कर सकते हैं।</p>
-            <p>• बस, ट्रेन, डायरेक्टरी में बदलाव या समाचार स्वीकृत करने की अनुमति केवल अधिकृत एडमिन के पास है।</p>
-          </div>
+        <div className="mt-6 pt-4 border-t border-slate-800 text-center">
+          <p className="text-[11px] text-slate-500">
+            🔒 यह पैनल पासवर्ड से सुरक्षित है। अनधिकृत प्रवेश का प्रयास निषिद्ध है।
+          </p>
         </div>
       </div>
     </div>

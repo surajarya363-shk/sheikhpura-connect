@@ -39,6 +39,18 @@ const AppContent = () => {
     };
   }, []);
 
+  // Support direct URL navigation to #admin or ?admin=true for authorized staff
+  useEffect(() => {
+    const checkAdminUrl = () => {
+      if (window.location.hash === '#admin' || window.location.search.includes('admin=true')) {
+        setCurrentTab('admin');
+      }
+    };
+    checkAdminUrl();
+    window.addEventListener('hashchange', checkAdminUrl);
+    return () => window.removeEventListener('hashchange', checkAdminUrl);
+  }, [setCurrentTab]);
+
   // Auto-redirect to 'home' if active tab is turned OFF by Admin in appFeatures
   useEffect(() => {
     if (!appFeatures) return;

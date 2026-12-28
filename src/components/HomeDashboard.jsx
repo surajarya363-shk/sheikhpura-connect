@@ -16,6 +16,7 @@ import {
   Flame, 
   ShieldAlert, 
   ArrowRight, 
+  ArrowLeft,
   Ticket, 
   MapPin, 
   Clock, 
@@ -29,6 +30,7 @@ import {
   Heart,
   Share2,
   MessageSquare,
+  MessageCircle,
   GraduationCap,
   Wheat,
   HelpCircle,
@@ -37,7 +39,9 @@ import {
   TrendingDown,
   School,
   Car,
-  Star
+  Star,
+  ShieldCheck,
+  ThumbsUp
 } from 'lucide-react';
 
 export const HomeDashboard = () => {
@@ -69,7 +73,8 @@ export const HomeDashboard = () => {
     t
   } = useApp();
 
-  const [activeSearchFilter, setActiveSearchFilter] = useState('all'); // all, buses, trains, directory, blood
+  // Active section for clean, section-by-section view: 'all', 'buses', 'cabs', 'rates', 'emergency', 'directory', 'education', 'news'
+  const [activeSection, setActiveSection] = useState('all');
 
   // Filter search results across all datasets
   const query = (searchQuery || '').trim().toLowerCase();
@@ -103,22 +108,14 @@ export const HomeDashboard = () => {
 
   const matchedVehicles = query ? vehicles.filter(v =>
     v.driverName.toLowerCase().includes(query) ||
-    v.model.toLowerCase().includes(query) ||
-    v.type.toLowerCase().includes(query) ||
-    (v.route && v.route.toLowerCase().includes(query)) ||
-    (v.stand && v.stand.toLowerCase().includes(query))
+    (v.vehicleName && v.vehicleName.toLowerCase().includes(query)) ||
+    (v.model && v.model.toLowerCase().includes(query)) ||
+    (v.vehicleType && v.vehicleType.toLowerCase().includes(query)) ||
+    (v.operationalRoutes && v.operationalRoutes.toLowerCase().includes(query)) ||
+    (v.baseLocation && v.baseLocation.toLowerCase().includes(query))
   ) : [];
 
   const totalResults = matchedBuses.length + matchedTrains.length + matchedDirectory.length + matchedDonors.length + matchedVehicles.length;
-
-  // Retrieve user's locally saved tickets
-  const myTickets = (() => {
-    try {
-      return JSON.parse(localStorage.getItem('shk_my_tickets') || '[]');
-    } catch {
-      return [];
-    }
-  })();
 
   const popularRoutes = [
     { destination: "Patna (पटना)", duration: "3h 30m", fare: "₹220+", count: "14+ Buses daily", icon: Bus, route: "Patna" },
@@ -127,6 +124,104 @@ export const HomeDashboard = () => {
     { destination: "Nawada (नवादा)", duration: "1h 30m", fare: "₹90", count: "10+ Buses daily", icon: Bus, route: "Nawada" }
   ];
 
+  // Section Selector Pills
+  const homeSections = [
+    { id: 'all', label: language === 'hi' ? '🌟 मुख्य सेवाएं' : '🌟 Overview', icon: '🌟', feature: null },
+    { id: 'buses', label: language === 'hi' ? '🚌 बस & ट्रेन' : '🚌 Buses & Trains', icon: '🚌', feature: 'buses' },
+    { id: 'cabs', label: language === 'hi' ? '🚖 लोकल सवारी (कैब/ऑटो)' : '🚖 Cabs & Auto', icon: '🚖', feature: 'localRides' },
+    { id: 'rates', label: language === 'hi' ? '🌾 मंडी & सर्राफा' : '🌾 Mandi & Gold', icon: '🌾', feature: 'mandi' },
+    { id: 'emergency', label: language === 'hi' ? '🚨 आपातकाल & मदद' : '🚨 SOS & Help', icon: '🚨', feature: 'emergencySOS' },
+    { id: 'directory', label: language === 'hi' ? '🏥 डॉक्टर्स & दवा' : '🏥 Doctors & Medical', icon: '🏥', feature: 'directory' },
+    { id: 'education', label: language === 'hi' ? '🏫 स्कूल & छात्र' : '🏫 Schools & Students', icon: '🏫', feature: 'schools' },
+    { id: 'news', label: language === 'hi' ? '📰 ताज़ा समाचार' : '📰 News', icon: '📰', feature: 'news' }
+  ].filter(sec => !sec.feature || appFeatures?.[sec.feature] !== false);
+
+  // Quick Service Tiles for the Clean Overview
+  const serviceTiles = [
+    {
+      title: language === 'hi' ? 'बस & ट्रेन समय' : 'Bus & Train Timing',
+      desc: language === 'hi' ? 'पटना, नवादा, बिहारशरीफ बसें' : 'Live schedules & routes',
+      icon: '🚌',
+      tag: 'नेक्स्ट बस',
+      action: () => setActiveSection('buses'),
+      feature: 'buses'
+    },
+    {
+      title: language === 'hi' ? 'लोकल सवारी & कैब' : 'Local Rides & Cabs',
+      desc: language === 'hi' ? 'ई-रिक्शा, ऑटो, 5/7 सीटर कार' : 'E-Rickshaw, Auto, 5/7 Seater',
+      icon: '🚖',
+      tag: 'डायरेक्ट कॉल',
+      action: () => setActiveSection('cabs'),
+      feature: 'localRides'
+    },
+    {
+      title: language === 'hi' ? 'आज का मंडी भाव' : 'Mandi Rates',
+      desc: language === 'hi' ? 'सब्जी, आलू-प्याज, अनाज दरें' : 'Daily vegetables & grain',
+      icon: '🌾',
+      tag: 'कटरा मंडी',
+      action: () => setActiveSection('rates'),
+      feature: 'mandi'
+    },
+    {
+      title: language === 'hi' ? 'सोना-चांदी भाव' : 'Gold & Silver Rates',
+      desc: language === 'hi' ? '24K, 22K हॉलमार्क ताज़ा भाव' : '24K, 22K bullion rates',
+      icon: '✨',
+      tag: 'सर्राफा',
+      action: () => setActiveSection('rates'),
+      feature: 'goldSilver'
+    },
+    {
+      title: language === 'hi' ? 'आपातकालीन हेल्पलाइन' : 'Emergency Helplines',
+      desc: language === 'hi' ? '112 पुलिस, 102 एम्बुलेंस, 101' : 'Police, Ambulance, Fire',
+      icon: '🚨',
+      tag: '24x7 SOS',
+      action: () => setActiveSection('emergency'),
+      feature: 'emergencySOS'
+    },
+    {
+      title: language === 'hi' ? 'खोया-पाया & मदद' : 'Lost & Found Help',
+      desc: language === 'hi' ? 'खोया सामान व आपातकालीन रक्त' : 'Lost items & blood alerts',
+      icon: '📢',
+      tag: 'मदद बोर्ड',
+      action: () => setActiveSection('emergency'),
+      feature: 'help'
+    },
+    {
+      title: language === 'hi' ? 'डॉक्टर & मेडिकल' : 'Doctors & Medical',
+      desc: language === 'hi' ? 'क्लीनिक, दवा दुकान व ब्लड डोनर' : 'Specialist clinics & stores',
+      icon: '🏥',
+      tag: 'डायरेक्टरी',
+      action: () => setActiveSection('directory'),
+      feature: 'directory'
+    },
+    {
+      title: language === 'hi' ? 'स्कूल एवं कॉलेज' : 'Schools & Colleges',
+      desc: language === 'hi' ? 'आरडी कॉलेज, नवोदय, एडमिशन' : 'Institutions & admissions',
+      icon: '🏫',
+      tag: 'शिक्षा',
+      action: () => setActiveSection('education'),
+      feature: 'schools'
+    },
+    {
+      title: language === 'hi' ? 'छात्र कॉर्नर' : 'Students Corner',
+      desc: language === 'hi' ? 'लाइब्रेरी, कोचिंग, परीक्षा स्पेशल' : 'Libraries & exam updates',
+      icon: '🎓',
+      tag: 'परीक्षा',
+      action: () => setActiveSection('education'),
+      feature: 'students'
+    },
+    {
+      title: language === 'hi' ? 'शेखपुरा समाचार' : 'Local News',
+      desc: language === 'hi' ? 'जिले की ताज़ा खबरें व रिपोर्ट' : 'District news & reports',
+      icon: '📰',
+      tag: 'ताज़ा',
+      action: () => setActiveSection('news'),
+      feature: 'news'
+    }
+  ].filter(tile => !tile.feature || appFeatures?.[tile.feature] !== false);
+
+  const activeSectionInfo = homeSections.find(s => s.id === activeSection) || homeSections[0];
+
   return (
     <div className="space-y-4 pb-24">
       {/* City Pinned Alert Banner */}
@@ -134,14 +229,14 @@ export const HomeDashboard = () => {
 
       {/* Hero Welcome & Quick Search Bar */}
       <div className="px-4 pt-2">
-        <div className="relative rounded-3xl bg-gradient-to-br from-sky-950 via-slate-900 to-indigo-950 p-5 border border-sky-800/40 shadow-xl overflow-hidden">
+        <div className="relative rounded-3xl bg-gradient-to-br from-sky-950 via-slate-900 to-indigo-950 p-4 sm:p-5 border border-sky-800/40 shadow-xl overflow-hidden">
           {/* Subtle background glow */}
           <div className="absolute top-0 right-0 -mt-8 -mr-8 w-44 h-44 rounded-full bg-sky-500/10 blur-3xl pointer-events-none"></div>
 
-          <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
+          <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
             <div className="flex items-center space-x-2 text-sky-400 text-xs font-semibold uppercase tracking-wider">
               <Sparkles className="w-4 h-4" />
-              <span>Sheikhpura District Hub • स्मार्ट सिटी सेवा</span>
+              <span>Sheikhpura District Hub • नागरिक सेवा</span>
             </div>
             {liveWeather && (
               <div className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-slate-900/80 border border-slate-700/80 text-[11px] font-bold text-amber-300">
@@ -152,23 +247,23 @@ export const HomeDashboard = () => {
           </div>
 
           <h1 className="text-xl sm:text-2xl font-black text-white leading-tight">
-            {language === 'hi' ? 'शेख़पुरा नागरिक सुविधा एवं बस टिकट पोर्टल' : 'Sheikhpura Citizen Services & Bus Booking'}
+            {language === 'hi' ? 'शेख़पुरा नागरिक सुविधा एवं सूचना पोर्टल' : 'Sheikhpura Citizen Services & Information Portal'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-md">
+          <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-lg">
             {language === 'hi'
-              ? 'बस सीट बुक करें, शेखपुरा जंक्शन की ट्रेन समय देखें, स्थानीय डॉक्टर्स और ब्लड डोनर्स से सीधे संपर्क करें।'
-              : 'Book bus seats, check live train schedules, and contact local doctors & blood donors directly.'}
+              ? 'बस व ट्रेन समय, सीधे कैब/ऑटो ड्राइवर संपर्क, दैनिक मंडी-सोना भाव एवं डॉक्टर्स डायरेक्टरी।'
+              : 'Bus & train timings, direct cab/auto driver contacts, daily market rates & doctors directory.'}
           </p>
 
           {/* Quick Search Input */}
-          <div className="mt-4 relative">
+          <div className="mt-3.5 relative">
             <div className="relative flex items-center">
               <Search className="w-5 h-5 text-slate-400 absolute left-3.5 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={language === 'hi' ? "खोजें: बस, ट्रेन, पटना, डॉक्टर, B+ ब्लड..." : "Search: Bus, Train, Patna, Doctor, Blood..."}
+                placeholder={language === 'hi' ? "खोजें: बस, ट्रेन, पटना, डॉक्टर, ई-रिक्शा, दवा..." : "Search: Bus, Train, Patna, Doctor, Cab, Medical..."}
                 className="w-full pl-11 pr-10 py-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 shadow-inner transition-all"
               />
               {searchQuery && (
@@ -179,41 +274,6 @@ export const HomeDashboard = () => {
                   Clear
                 </button>
               )}
-            </div>
-          </div>
-
-          {/* Quick-tap Filter Chips (Tap to filter without typing) */}
-          <div className="mt-3.5 pt-2.5 border-t border-slate-800/80">
-            <p className="text-[11px] font-bold text-slate-400 mb-1.5 flex items-center space-x-1">
-              <Sparkles className="w-3 h-3 text-amber-400" />
-              <span>{t('quickFilters')}</span>
-            </p>
-            <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
-              {[
-                { feature: 'localRides', label: language === 'hi' ? '🛺 ई-रिक्शा & कार' : '🛺 Cabs & Auto', action: () => setCurrentTab('vehicles') },
-                { feature: 'schools', label: language === 'hi' ? '🏫 स्कूल & कॉलेज' : '🏫 Schools & Colleges', action: () => setCurrentTab('schools') },
-                { feature: 'students', label: language === 'hi' ? '🎓 छात्र कॉर्नर' : '🎓 Students', action: () => setCurrentTab('students') },
-                { feature: 'mandi', label: language === 'hi' ? '🌾 मंडी भाव' : '🌾 Mandi Rates', action: () => setCurrentTab('mandi') },
-                { feature: 'goldSilver', label: language === 'hi' ? '✨ सोना-चांदी' : '✨ Gold/Silver', action: () => setCurrentTab('mandi') },
-                { feature: 'help', label: language === 'hi' ? '🚨 खोया-पाया' : '🚨 Lost & Found', action: () => setCurrentTab('help') },
-                { feature: 'mandi', label: language === 'hi' ? '🔥 गैस & बिजली' : '🔥 Utilities', action: () => setCurrentTab('mandi') },
-                { feature: 'buses', label: language === 'hi' ? '🚌 पटना बस' : '🚌 Patna Bus', action: () => { setCurrentTab('buses'); setSearchQuery('Patna'); } },
-                { feature: 'buses', label: language === 'hi' ? '🚌 बिहारशरीफ' : '🚌 Bihar Sharif', action: () => { setCurrentTab('buses'); setSearchQuery('Bihar Sharif'); } },
-                { feature: 'buses', label: language === 'hi' ? '🚌 नवादा' : '🚌 Nawada', action: () => { setCurrentTab('buses'); setSearchQuery('Nawada'); } },
-                { feature: 'buses', label: language === 'hi' ? '🚌 जमुई' : '🚌 Jamui', action: () => { setCurrentTab('buses'); setSearchQuery('Jamui'); } },
-                { feature: 'trains', label: language === 'hi' ? '🚆 ट्रेन समय' : '🚆 Trains', action: () => { setCurrentTab('trains'); } },
-                { feature: 'directory', label: language === 'hi' ? '🏥 डॉक्टर्स' : '🏥 Doctors', action: () => { setCurrentTab('directory'); } },
-                { feature: 'directory', label: language === 'hi' ? '💊 दवा दुकान' : '💊 Medical', action: () => { setCurrentTab('directory'); } },
-                { feature: 'directory', label: language === 'hi' ? '🩸 ब्लड डोनर' : '🩸 Blood', action: () => { setCurrentTab('directory'); } },
-              ].filter(chip => !chip.feature || appFeatures?.[chip.feature] !== false).map((chip, idx) => (
-                <button
-                  key={idx}
-                  onClick={chip.action}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-bold whitespace-nowrap active:scale-95 transition-all shadow-sm hover:border-sky-500/50 hover:text-sky-300"
-                >
-                  {chip.label}
-                </button>
-              ))}
             </div>
           </div>
 
@@ -286,16 +346,39 @@ export const HomeDashboard = () => {
                           title="Where is My Train में लाइव देखें"
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                          <span>Where is My Train</span>
+                          <span>Live</span>
                         </button>
-                        <ChevronRight 
-                          onClick={() => {
-                            setCurrentTab('trains');
-                            setSearchQuery('');
-                          }} 
-                          className="w-4 h-4 text-slate-400 cursor-pointer" 
-                        />
                       </div>
+                    </div>
+                  ))}
+
+                  {/* Vehicles & Cabs matches */}
+                  {matchedVehicles.slice(0, 3).map(v => (
+                    <div 
+                      key={v.id} 
+                      onClick={() => {
+                        setCurrentTab('vehicles');
+                        setSearchQuery('');
+                      }}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <Car className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold text-white">{v.driverName} ({v.vehicleName || v.model})</p>
+                          <p className="text-[11px] text-slate-300">
+                            {v.vehicleType === 'erickshaw' ? 'ई-रिक्शा' : v.vehicleType === 'auto' ? 'ऑटो' : v.vehicleType === 'car7' ? '7-सीटर SUV' : '5-सीटर कार'} • {v.baseLocation || v.stand}
+                          </p>
+                        </div>
+                      </div>
+                      <a 
+                        href={`tel:${v.phone || v.driverPhone}`} 
+                        onClick={(e) => e.stopPropagation()} 
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold flex items-center space-x-1"
+                      >
+                        <PhoneCall className="w-3 h-3" />
+                        <span>कॉल</span>
+                      </a>
                     </div>
                   ))}
 
@@ -352,35 +435,6 @@ export const HomeDashboard = () => {
                       </a>
                     </div>
                   ))}
-
-                  {/* Vehicles & Cabs matches */}
-                  {matchedVehicles.slice(0, 3).map(v => (
-                    <div 
-                      key={v.id} 
-                      onClick={() => {
-                        setCurrentTab('vehicles');
-                        setSearchQuery('');
-                      }}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
-                    >
-                      <div className="flex items-center space-x-2.5">
-                        <Car className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                        <div>
-                          <p className="text-xs font-bold text-white">{v.driverName} ({v.model})</p>
-                          <p className="text-[11px] text-slate-300">
-                            {v.type === 'erickshaw' ? 'ई-रिक्शा' : v.type === 'auto' ? 'ऑटो' : v.type === 'car7' ? '7-सीटर SUV' : '5-सीटर कार'} • {v.stand}
-                          </p>
-                        </div>
-                      </div>
-                      <a 
-                        href={`tel:${v.driverPhone}`} 
-                        onClick={(e) => e.stopPropagation()} 
-                        className="p-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold"
-                      >
-                        Call
-                      </a>
-                    </div>
-                  ))}
                 </div>
               )}
             </div>
@@ -388,933 +442,894 @@ export const HomeDashboard = () => {
         </div>
       </div>
 
-      {/* Highlighted Next Bus Departing Soon Smart Card */}
-      {appFeatures?.buses !== false && (
-        <div className="px-4">
-          <NextBusSmartCard onExploreAll={() => setCurrentTab('buses')} />
+      {/* Clean Category / Section Navigation Bar (User clicks what they want to see) */}
+      <div className="px-4">
+        <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {homeSections.map((sec) => (
+            <button
+              key={sec.id}
+              onClick={() => setActiveSection(sec.id)}
+              className={`px-3.5 py-2 rounded-2xl text-xs font-black whitespace-nowrap transition-all border flex items-center space-x-1.5 shadow-sm active:scale-95 ${
+                activeSection === sec.id
+                  ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/30'
+                  : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span>{sec.icon}</span>
+              <span>{sec.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ============================================================== */}
+      {/* VIEW MODE 1: 'all' (CLEAN MINIMAL OVERVIEW - NO CLUTTER) */}
+      {/* ============================================================== */}
+      {activeSection === 'all' && (
+        <div className="space-y-4 animate-in fade-in duration-200">
+          {/* Highlight 1: Next Bus Departing Soon Smart Card */}
+          {appFeatures?.buses !== false && (
+            <div className="px-4">
+              <NextBusSmartCard onExploreAll={() => setActiveSection('buses')} />
+            </div>
+          )}
+
+          {/* Highlight 2: Clean 8-Tile Service Grid (1-Tap into any section) */}
+          <div className="px-4">
+            <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <div className="flex items-center space-x-2">
+                  <Sparkles className="w-4 h-4 text-sky-400" />
+                  <h2 className="text-sm font-black text-white">
+                    {language === 'hi' ? 'शेखपुरा नागरिक सेवाएं (1-टैप में खोलें)' : 'Sheikhpura Services (1-Tap)'}
+                  </h2>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  {language === 'hi' ? 'सेक्शन चुनें ➔' : 'Choose ➔'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {serviceTiles.map((tile, idx) => (
+                  <div
+                    key={idx}
+                    onClick={tile.action}
+                    className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-900/80 cursor-pointer transition-all active:scale-95 group text-left shadow-sm"
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xl p-1.5 rounded-xl bg-slate-900 border border-slate-800 group-hover:scale-110 transition-transform">
+                        {tile.icon}
+                      </span>
+                      <span className="text-[10px] font-bold text-sky-400 bg-sky-950/80 px-1.5 py-0.5 rounded border border-sky-800/60">
+                        {tile.tag}
+                      </span>
+                    </div>
+                    <h3 className="text-xs font-black text-white group-hover:text-sky-300 transition-colors">
+                      {tile.title}
+                    </h3>
+                    <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
+                      {tile.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Highlight 3: Compact Live Mandi & Bullion Ticker */}
+          {appFeatures?.mandi !== false && (
+            <div className="px-4">
+              <div className="rounded-2xl bg-gradient-to-r from-amber-950/40 via-slate-900 to-yellow-950/40 border border-amber-600/30 p-3 shadow-md flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center space-x-2">
+                  <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400">
+                    <Wheat className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <span className="text-xs font-black text-white block">
+                      आज का भाव: आलू ₹22/kg • प्याज ₹38/kg • सोना 24K ₹78,500/10g
+                    </span>
+                    <span className="text-[10px] text-emerald-400">
+                      ⏱️ {mandiBhav?.lastUpdated || 'आज सुबह'} • कटरा चौक मंडी व शेखपुरा सर्राफा
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setActiveSection('rates')}
+                  className="px-3 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
+                >
+                  <span>पूरा भाव देखें ➔</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Highlight 4: Emergency SOS Hotline Bar */}
+          {appFeatures?.emergencySOS !== false && (
+            <div className="px-4">
+              <div className="rounded-2xl bg-rose-950/40 border border-rose-500/30 p-3 shadow-md flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center space-x-2">
+                  <ShieldAlert className="w-4 h-4 text-rose-400 animate-pulse" />
+                  <span className="text-xs font-bold text-white">
+                    आपातकालीन नंबर:
+                  </span>
+                  <div className="flex items-center space-x-1.5 text-xs font-black">
+                    <a href="tel:112" className="px-2 py-0.5 rounded-lg bg-indigo-900 text-indigo-200 border border-indigo-700">112 पुलिस</a>
+                    <a href="tel:102" className="px-2 py-0.5 rounded-lg bg-rose-900 text-rose-200 border border-rose-700">102 एम्बुलेंस</a>
+                    <a href="tel:101" className="px-2 py-0.5 rounded-lg bg-red-900 text-red-200 border border-red-700">101 फायर</a>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setActiveSection('emergency')}
+                  className="text-xs text-rose-300 hover:text-white font-bold flex items-center space-x-1"
+                >
+                  <span>मदद बोर्ड ➔</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Emergency SOS Quick Dial Cards (4 Crucial Helplines) */}
-      {appFeatures?.emergencySOS !== false && (
-        <div className="px-4">
-          <div className="flex items-center justify-between mb-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
-              <ShieldAlert className="w-4 h-4 text-rose-500" />
-              <span>Emergency Quick Dial (आपातकालीन सेवा)</span>
-            </h2>
+      {/* ============================================================== */}
+      {/* VIEW MODE 2: 'buses' (ONLY BUSES & TRAINS) */}
+      {/* ============================================================== */}
+      {activeSection === 'buses' && appFeatures?.buses !== false && (
+        <div className="space-y-4 px-4 animate-in fade-in duration-200">
+          {/* Section Header with Back Button */}
+          <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-md">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">🚌</span>
+              <h2 className="text-sm font-black text-white">बस एवं ट्रेन समय सारिणी (Schedules)</h2>
+            </div>
             <button
-              onClick={() => setShowSOSModal(true)}
-              className="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center space-x-0.5"
+              onClick={() => setActiveSection('all')}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
             >
-              <span>All Helplines</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>सभी सेवाएं</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-4 gap-2">
-            {/* Police */}
-            <a
-              href="tel:112"
-              className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-indigo-950/60 to-slate-900 border border-indigo-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-indigo-400"
-            >
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-black text-white mt-2">112</span>
-              <span className="text-[10px] text-indigo-300 font-medium">Police</span>
-            </a>
+          <NextBusSmartCard onExploreAll={() => setCurrentTab('buses')} />
 
-            {/* Ambulance */}
-            <a
-              href="tel:102"
-              className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-rose-950/60 to-slate-900 border border-rose-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-rose-400"
-            >
-              <div className="w-9 h-9 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-400 group-hover:bg-rose-500 group-hover:text-white transition-colors">
-                <HeartPulse className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-black text-white mt-2">102</span>
-              <span className="text-[10px] text-rose-300 font-medium">Ambulance</span>
-            </a>
-
-            {/* Fire */}
-            <a
-              href="tel:101"
-              className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-amber-950/60 to-slate-900 border border-amber-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-amber-400"
-            >
-              <div className="w-9 h-9 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 group-hover:bg-amber-500 group-hover:text-white transition-colors">
-                <Flame className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-black text-white mt-2">101</span>
-              <span className="text-[10px] text-amber-300 font-medium">Fire Dept</span>
-            </a>
-
-            {/* Electricity */}
-            <a
-              href="tel:1912"
-              className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-yellow-950/60 to-slate-900 border border-yellow-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-yellow-400"
-            >
-              <div className="w-9 h-9 rounded-xl bg-yellow-500/20 flex items-center justify-center text-yellow-400 group-hover:bg-yellow-500 group-hover:text-white transition-colors">
-                <Zap className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-black text-white mt-2">1912</span>
-              <span className="text-[10px] text-yellow-300 font-medium">Electricity</span>
-            </a>
-          </div>
-        </div>
-      )}
-
-      {/* 1. STUDENT & EXAM SPECIAL CORNER CARD */}
-      {appFeatures?.students !== false && (
-        <div className="px-4">
-          <div className="rounded-3xl bg-gradient-to-br from-indigo-950/70 via-slate-900 to-sky-950/50 border border-indigo-500/40 p-4 sm:p-5 shadow-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                  <GraduationCap className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-white">
-                    {language === 'hi' ? 'छात्र एवं परीक्षा स्पेशल कॉर्नर' : 'Students & Exam Corner'}
-                  </h3>
-                  <p className="text-[11px] text-indigo-300">
-                    {language === 'hi' ? 'परीक्षा बसें, सुबह की ट्रेनें, लाइब्रेरी, कोचिंग व भर्ती लिंक' : 'Exam special buses, trains, libraries & govt jobs'}
-                  </p>
-                </div>
-              </div>
+          {/* Popular Routes */}
+          <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center space-x-1.5">
+                <Bus className="w-4 h-4 text-amber-400" />
+                <span>शेखपुरा से प्रमुख रूट (Popular Routes)</span>
+              </h3>
               <button
-                onClick={() => setCurrentTab('students')}
-                className="text-xs text-sky-400 hover:text-sky-300 font-bold flex items-center space-x-1 flex-shrink-0"
+                onClick={() => setCurrentTab('buses')}
+                className="text-xs text-sky-400 hover:text-sky-300 font-semibold flex items-center space-x-0.5"
               >
-                <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
-                <ChevronRight className="w-4 h-4" />
+                <span>सभी 14+ बसें देखें</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Exam Day Special Highlight Pill */}
-            <div className="mt-2.5 p-3 rounded-2xl bg-indigo-950/60 border border-indigo-700/40 flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center space-x-2">
-                <span className="text-xs font-black px-2 py-0.5 rounded bg-amber-500 text-slate-950">
-                  ⚡ सुबह 04:30 AM
-                </span>
-                <span className="text-xs font-bold text-white">
-                  पटना परीक्षा स्पेशल बस (Exam Express)
-                </span>
-              </div>
-              <span className="text-[11px] text-amber-300 font-medium">
-                10:00 AM परीक्षा शिफ्ट हेतु समयबद्ध
-              </span>
-            </div>
-
-            {/* 4 Quick Category Chips */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
-              {[
-                { label: '🚌 परीक्षा बस/ट्रेन', action: () => setCurrentTab('students') },
-                { label: '📖 24x7 लाइब्रेरी', action: () => setCurrentTab('students') },
-                { label: '🏫 कोचिंग संस्थान', action: () => setCurrentTab('students') },
-                { label: '📑 भर्ती & रिजल्ट लिंक', action: () => setCurrentTab('students') },
-              ].map((btn, idx) => (
-                <button
-                  key={idx}
-                  onClick={btn.action}
-                  className="py-2 px-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-bold text-center active:scale-95 transition-all shadow-sm hover:border-indigo-500"
-                >
-                  {btn.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 1B. SCHOOLS & COLLEGES DIRECTORY CARD */}
-      {appFeatures?.schools !== false && (
-        <div className="px-4">
-          <div className="rounded-3xl bg-gradient-to-br from-blue-950/60 via-slate-900 to-indigo-950/50 border border-blue-500/40 p-4 sm:p-5 shadow-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="p-2 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                  <School className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-white">
-                    {language === 'hi' ? 'स्कूल एवं कॉलेज डायरेक्टरी' : 'Schools & Colleges Directory'}
-                  </h3>
-                  <p className="text-[11px] text-blue-300">
-                    {language === 'hi' ? 'आर.डी. कॉलेज, नवोदय, केंद्रीय विद्यालय व प्रमुख संस्थान' : 'R.D. College, JNV, KV & top institutions in Sheikhpura'}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setCurrentTab('schools')}
-                className="text-xs text-blue-400 hover:text-blue-300 font-bold flex items-center space-x-1 flex-shrink-0"
-              >
-                <span>{language === 'hi' ? 'सभी संस्थान' : 'View All'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Top 2 Featured / Major Institutions */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-              {(schoolsColleges || []).slice(0, 2).map((sch) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {popularRoutes.map((route, i) => (
                 <div
-                  key={sch.id}
-                  onClick={() => setCurrentTab('schools')}
-                  className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-blue-500/40 cursor-pointer transition-all active:scale-98"
+                  key={i}
+                  onClick={() => setCurrentTab(route.route === 'Kiul' ? 'trains' : 'buses')}
+                  className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-sky-500/40 cursor-pointer active:scale-98 transition-all shadow-md group"
                 >
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                      {sch.type}
-                    </span>
-                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                      sch.admissionStatus === 'open' 
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
-                        : 'bg-slate-800 text-slate-400 border border-slate-700'
-                    }`}>
-                      {sch.admissionStatus === 'open' ? '🟢 एडमिशन चालू' : '🔴 प्रवेश बंद'}
-                    </span>
+                  <div className="flex items-center justify-between text-slate-400 group-hover:text-sky-400 mb-1">
+                    <route.icon className="w-4 h-4" />
+                    <span className="text-[10px] font-bold text-amber-400">{route.fare}</span>
                   </div>
-                  <h4 className="text-xs sm:text-sm font-bold text-white mt-1.5 line-clamp-1">
-                    {sch.hindiName || sch.name}
+                  <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition-colors">
+                    {route.destination}
                   </h4>
-                  <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
-                    📚 {sch.courses}
-                  </p>
-                  <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
-                    📍 {sch.address}
+                  <p className="text-[11px] text-slate-400 mt-0.5 flex items-center space-x-1">
+                    <Clock className="w-3 h-3 text-slate-400" />
+                    <span>{route.duration} • {route.count}</span>
                   </p>
                 </div>
               ))}
             </div>
 
-            {/* Quick Explore / Search Schools Button */}
-            <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
-              <span className="text-[11px] text-slate-400 font-medium">
-                कुल {schoolsColleges?.length || 8} मान्यता प्राप्त शिक्षण संस्थान सूचीबद्ध
-              </span>
+            <div className="pt-2 flex items-center justify-between border-t border-slate-800/80">
               <button
-                onClick={() => setCurrentTab('schools')}
-                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all"
+                onClick={() => setCurrentTab('trains')}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
               >
-                डायरेक्टरी खोलें ➔
+                <Train className="w-3.5 h-3.5" />
+                <span>ट्रेन टाइमटेबल खोलें ➔</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('buses')}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md active:scale-95 transition-all"
+              >
+                बस सीट बुक करें ➔
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 1C. LOCAL RIDES & CAB BOOKING CARD (E-Rickshaw, Auto, 5-Seater, 7-Seater) */}
-      {appFeatures?.localRides !== false && (
-        <div className="px-4">
-          <div className="rounded-3xl bg-gradient-to-br from-emerald-950/40 via-slate-900 to-teal-950/40 border border-emerald-500/30 p-4 sm:p-5 shadow-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  <Car className="w-5 h-5" />
+      {/* ============================================================== */}
+      {/* VIEW MODE 3: 'cabs' (ONLY LOCAL RIDES & DIRECT DRIVERS) */}
+      {/* ============================================================== */}
+      {activeSection === 'cabs' && appFeatures?.localRides !== false && (
+        <div className="space-y-4 px-4 animate-in fade-in duration-200">
+          {/* Section Header with Back Button */}
+          <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-md">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">🚖</span>
+              <h2 className="text-sm font-black text-white">लोकल सवारी & प्राइवेट कैब डायरेक्टरी</h2>
+            </div>
+            <button
+              onClick={() => setActiveSection('all')}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>सभी सेवाएं</span>
+            </button>
+          </div>
+
+          {/* 100% Direct Driver Booking Notice (0% Middleman / Emergency Ready) */}
+          <div className="rounded-2xl bg-gradient-to-r from-amber-950/50 via-slate-900 to-emerald-950/40 border border-amber-500/40 p-4 text-xs text-amber-200/90 flex items-start space-x-3 shadow-lg">
+            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex-shrink-0 mt-0.5">
+              <PhoneCall className="w-5 h-5 text-amber-400 animate-pulse" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center space-x-2 flex-wrap">
+                <h3 className="font-black text-amber-300 text-sm">
+                  📞 100% डायरेक्ट ड्राइवर संपर्क (Direct Citizen-to-Driver)
+                </h3>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
+                  0% कमीशन • कोई बिचौलिया नहीं
                 </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-white flex items-center space-x-1.5 flex-wrap">
-                    <span>{language === 'hi' ? 'लोकल सवारी & प्राइवेट कैब बुकिंग' : 'Local Rides & Cab Booking'}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">1-टैप कॉल</span>
-                  </h3>
-                  <p className="text-[11px] text-emerald-300">
-                    {language === 'hi' ? 'ई-रिक्शा (टोटो), ऑटो, 5-सीटर AC कार & 7-सीटर स्कॉर्पियो / बोलेरो' : 'E-Rickshaw, Auto, 5-Seater & 7-Seater Cabs'}
-                  </p>
-                </div>
               </div>
-              <button
+              <p className="text-slate-300 text-[11px] leading-relaxed">
+                इमरजेंसी, अस्पताल या सफर में <strong>सीधे ड्राइवर के मोबाइल या WhatsApp पर बात करके</strong> गाड़ी तय करें। भाड़ा व समय सीधे ड्राइवर से तय होता है—इसमें ऐप एडमिन की कोई मध्यस्थता या कमीशन नहीं है।
+              </p>
+            </div>
+          </div>
+
+          {/* 4 Category Slots */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { type: 'erickshaw', label: language === 'hi' ? 'ई-रिक्शा (टोटो)' : 'E-Rickshaw', icon: '🛺', sub: '₹10-20 लोकल सवारी', count: (vehicles || []).filter(v => (v.vehicleType === 'erickshaw' || v.type === 'erickshaw')).length },
+              { type: 'auto', label: language === 'hi' ? 'ऑटो रिक्शा' : 'Auto Rickshaw', icon: '🛺', sub: 'शेयरिंग व रिजर्व', count: (vehicles || []).filter(v => (v.vehicleType === 'auto' || v.type === 'auto')).length },
+              { type: 'car5', label: language === 'hi' ? '5-सीटर कार' : '5-Seater Car', icon: '🚗', sub: 'Dzire, Tiago AC', count: (vehicles || []).filter(v => (v.vehicleType === 'car5' || v.type === 'car5')).length },
+              { type: 'car7', label: language === 'hi' ? '7-सीटर SUV' : '7-Seater SUV', icon: '🚙', sub: 'Scorpio, Bolero', count: (vehicles || []).filter(v => (v.vehicleType === 'car7' || v.type === 'car7')).length },
+            ].map((cat, idx) => (
+              <div
+                key={idx}
                 onClick={() => setCurrentTab('vehicles')}
-                className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center space-x-1 flex-shrink-0"
+                className="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 cursor-pointer transition-all active:scale-95 group shadow-md"
               >
-                <span>{language === 'hi' ? 'सभी गाड़ियां' : 'View All'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* 4 Category Slots */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
-              {[
-                { type: 'erickshaw', label: language === 'hi' ? 'ई-रिक्शा (टोटो)' : 'E-Rickshaw', icon: '🛺', sub: '₹10-20 लोकल सवारी', count: vehicles.filter(v => v.type === 'erickshaw').length },
-                { type: 'auto', label: language === 'hi' ? 'ऑटो रिक्शा' : 'Auto Rickshaw', icon: '🛺', sub: 'शेयरिंग व रिजर्व', count: vehicles.filter(v => v.type === 'auto').length },
-                { type: 'car5', label: language === 'hi' ? '5-सीटर कार' : '5-Seater Car', icon: '🚗', sub: 'Dzire, Tiago AC', count: vehicles.filter(v => v.type === 'car5').length },
-                { type: 'car7', label: language === 'hi' ? '7-सीटर SUV' : '7-Seater SUV', icon: '🚙', sub: 'Scorpio, Bolero', count: vehicles.filter(v => v.type === 'car7').length },
-              ].map((cat, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => setCurrentTab('vehicles')}
-                  className="p-2.5 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/40 cursor-pointer transition-all active:scale-95 group"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl">{cat.icon}</span>
-                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/60">
-                      {cat.count} उपलब्ध
-                    </span>
-                  </div>
-                  <h4 className="text-xs font-bold text-white mt-1 group-hover:text-emerald-300 transition-colors">
-                    {cat.label}
-                  </h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">{cat.sub}</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-xl">{cat.icon}</span>
+                  <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/60">
+                    {cat.count} उपलब्ध
+                  </span>
                 </div>
-              ))}
-            </div>
+                <h4 className="text-xs font-bold text-white mt-1 group-hover:text-emerald-300 transition-colors">
+                  {cat.label}
+                </h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">{cat.sub}</p>
+              </div>
+            ))}
+          </div>
 
-            {/* Quick 2 Featured Drivers */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5">
-              {(vehicles || []).slice(0, 2).map(v => (
-                <div
-                  key={v.id}
-                  className="p-2.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2"
-                >
-                  <div className="flex items-center space-x-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-lg flex-shrink-0 border border-slate-700">
-                      {v.type === 'erickshaw' ? '🛺' : v.type === 'auto' ? '🛺' : v.type === 'car7' ? '🚙' : '🚗'}
+          {/* Driver Cards Preview with 1-Tap Calling */}
+          <div className="space-y-3">
+            {(vehicles || []).slice(0, 4).map(v => (
+              <div
+                key={v.id}
+                className="p-4 rounded-3xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/30 shadow-lg space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start space-x-3">
+                    <div className="w-11 h-11 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl flex-shrink-0 shadow-inner">
+                      {(v.vehicleType === 'erickshaw' || v.type === 'erickshaw') ? '🛺' : (v.vehicleType === 'auto' || v.type === 'auto') ? '🛺' : (v.vehicleType === 'car7' || v.type === 'car7') ? '🚙' : '🚗'}
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center space-x-1">
-                        <p className="text-xs font-bold text-white truncate">{v.driverName}</p>
-                        {v.verified && <CheckCircle2 className="w-3 h-3 text-sky-400 flex-shrink-0" />}
+                    <div>
+                      <div className="flex items-center space-x-1.5">
+                        <h4 className="text-sm sm:text-base font-black text-white">{v.driverName}</h4>
+                        {v.verified && <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />}
                       </div>
-                      <p className="text-[10px] text-slate-400 truncate">{v.model} • {v.plateNumber}</p>
-                      {showVehicleRatings && (
-                        <div className="flex items-center space-x-1 text-[10px] text-amber-400 font-bold">
-                          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                          <span>{v.rating || 5.0}</span>
-                          <span className="text-slate-500 font-normal">({v.ratingCount || 1})</span>
-                        </div>
-                      )}
+                      <p className="text-xs text-sky-300 font-bold mt-0.5">
+                        {v.vehicleName || v.model} • <span className="font-mono text-amber-300">{v.vehicleNumber || v.plateNumber}</span>
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        📍 {v.baseLocation || v.stand}
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-1 flex-shrink-0">
+
+                  {showVehicleRatings && (
+                    <div className="flex items-center space-x-1 text-xs text-amber-400 font-bold bg-slate-950 px-2 py-1 rounded-xl border border-slate-800">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      <span>{v.rating || 5.0}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Direct Action Bar */}
+                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold text-emerald-400">
+                    💰 {v.fareDetails || v.fare || 'उचित दर'}
+                  </span>
+
+                  <div className="flex items-center space-x-2">
                     <a
-                      href={`tel:${v.driverPhone}`}
-                      className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 shadow-md active:scale-95 transition-all"
+                      href={`tel:${v.phone || v.driverPhone}`}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center space-x-1.5 shadow-md active:scale-95 transition-all"
                     >
-                      <PhoneCall className="w-3 h-3" />
-                      <span>कॉल</span>
+                      <PhoneCall className="w-3.5 h-3.5" />
+                      <span>कॉल करें ({v.phone || v.driverPhone})</span>
                     </a>
                     <a
-                      href={`https://wa.me/91${v.driverPhone}?text=${encodeURIComponent(`नमस्ते ${v.driverName} जी, मुझे आपकी गाड़ी (${v.model}) बुक करनी है। क्या आप उपलब्ध हैं?`)}`}
+                      href={`https://wa.me/91${(v.whatsapp || v.phone || v.driverPhone || '').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`नमस्ते ${v.driverName} जी, मुझे आपकी गाड़ी (${v.vehicleName || v.model}) बुक करनी है। क्या आप उपलब्ध हैं?`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 text-xs font-bold"
-                      title="WhatsApp पर मैसेज करें"
+                      className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center space-x-1 active:scale-95"
                     >
-                      <MessageSquare className="w-3.5 h-3.5" />
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>WhatsApp</span>
                     </a>
                   </div>
                 </div>
-              ))}
-            </div>
-
-            {/* Card Footer */}
-            <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">
-                सीधे ड्राइवर से बात करें • 0% कमीशन
-              </span>
-              <button
-                onClick={() => setCurrentTab('vehicles')}
-                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all"
-              >
-                गाड़ी बुक करें ➔
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. AAJ KA BHAV & DAILY UTILITIES CARD */}
-      {appFeatures?.mandi !== false && (
-        <div className="px-4">
-          <div className="rounded-3xl bg-gradient-to-br from-amber-950/50 via-slate-900 to-emerald-950/40 border border-amber-600/30 p-4 sm:p-5 shadow-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                  <Wheat className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-white">
-                    {language === 'hi' ? 'आज का मंडी भाव & दैनिक सेवाएं' : 'Mandi Rates & Utilities'}
-                  </h3>
-                  <p className="text-[11px] text-emerald-400 font-bold">
-                    ⏱️ {mandiBhav?.lastUpdated || 'आज सुबह 08:30 AM'} • कटरा चौक मंडी
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setCurrentTab('mandi')}
-                className="text-xs text-amber-400 hover:text-amber-300 font-bold flex items-center space-x-1 flex-shrink-0"
-              >
-                <span>{language === 'hi' ? 'पूरा भाव' : 'All Rates'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* 4 Sample Live Mandi Items Ticker */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
-              {[
-                { name: 'आलू (नया)', rate: '₹22', unit: 'किलो' },
-                { name: 'प्याज (नासिक)', rate: '₹38', unit: 'किलो' },
-                { name: 'टमाटर (देसी)', rate: '₹25', unit: 'किलो' },
-                { name: 'गेहूं (शरबती)', rate: '₹2450', unit: 'क्विंटल' }
-              ].map((m, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => setCurrentTab('mandi')}
-                  className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 cursor-pointer transition-all"
-                >
-                  <span className="text-[11px] text-slate-300 font-semibold block">{m.name}</span>
-                  <span className="text-sm font-black text-amber-400">{m.rate}</span>
-                  <span className="text-[10px] text-slate-400 ml-1">/{m.unit}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* One-Tap Utilities Quick Bar */}
-            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
-              <span className="text-[11px] text-slate-400 font-bold">1-टैप उपयोगिताएं:</span>
-              <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
-                <a
-                  href="tel:7718955555"
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
-                  title="Indane / HP Gas Booking"
-                >
-                  <Fuel className="w-3 h-3 text-amber-400" />
-                  <span>गैस बुकिंग</span>
-                </a>
-
-                <a
-                  href="tel:06341222100"
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
-                  title="Nagar Parishad Water Helpline"
-                >
-                  <Droplet className="w-3 h-3 text-sky-400" />
-                  <span>जल आपूर्ति</span>
-                </a>
-
-                <a
-                  href="tel:1912"
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
-                  title="Electricity Breakdown"
-                >
-                  <Zap className="w-3 h-3 text-yellow-400" />
-                  <span>बिजली (1912)</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2B. GOLD & SILVER RATES CARD (शेखपुरा सर्राफा भाव - 24K, 22K, 18K & Silver) */}
-      {appFeatures?.goldSilver !== false && (
-        <div className="px-4">
-          <div className="rounded-3xl bg-gradient-to-br from-yellow-950/50 via-slate-900 to-amber-950/40 border border-yellow-600/30 p-4 sm:p-5 shadow-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="p-2 rounded-xl bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
-                  <Sparkles className="w-5 h-5 text-yellow-400" />
-                </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-white flex items-center space-x-1.5 flex-wrap">
-                    <span>{language === 'hi' ? 'सोना एवं चांदी का ताज़ा भाव' : 'Gold & Silver Bullion Rates'}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 font-bold">हॉलमार्क 916</span>
-                  </h3>
-                  <p className="text-[11px] text-yellow-300/80 font-bold">
-                    ⏱️ {goldSilverRates?.lastUpdated || 'आज का भाव'} • शेखपुरा सर्राफा बाजार
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setCurrentTab('mandi')}
-                className="text-xs text-yellow-400 hover:text-yellow-300 font-bold flex items-center space-x-1 flex-shrink-0"
-              >
-                <span>{language === 'hi' ? 'पूरा भाव' : 'All Rates'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Bullion Rates Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
-              {(goldSilverRates?.items || []).slice(0, 4).map((g) => (
-                <div
-                  key={g.id}
-                  onClick={() => setCurrentTab('mandi')}
-                  className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-yellow-500/40 cursor-pointer transition-all active:scale-95"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-slate-300 font-bold">{g.shortName}</span>
-                    {g.trend === 'up' && <span className="text-[10px] text-rose-400 font-black">▲ तेजी</span>}
-                    {g.trend === 'down' && <span className="text-[10px] text-emerald-400 font-black">▼ गिरावट</span>}
-                    {g.trend === 'stable' && <span className="text-[10px] text-slate-400 font-bold">- स्थिर</span>}
-                  </div>
-                  <div className="mt-1">
-                    <span className="text-sm font-black text-yellow-400">₹{Number(g.rate).toLocaleString('en-IN')}</span>
-                    <span className="text-[10px] text-slate-400 ml-1">/{g.unit?.includes('10') ? '10g' : '1kg'}</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-0.5">
-                    <span className="text-[10px] text-slate-400 truncate">{g.purity}</span>
-                    {g.change && <span className="text-[10px] text-amber-300/80 font-medium">{g.change}</span>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. KHOYA-PAYA & COMMUNITY HELP BOARD CARD */}
-      {appFeatures?.help !== false && (
-        <div className="px-4">
-          <div className="rounded-3xl bg-gradient-to-br from-rose-950/40 via-slate-900 to-slate-900 border border-rose-500/30 p-4 sm:p-5 shadow-xl">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="p-2 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
-                  <HelpCircle className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-white">
-                    {language === 'hi' ? 'खोया-पाया & आपातकालीन नागरिक मदद' : 'Community Help & Lost-Found'}
-                  </h3>
-                  <p className="text-[11px] text-slate-300">
-                    {language === 'hi' ? 'खोए-पाए सामान, दस्तावेज, व तत्काल रक्त सहायता' : 'Lost items, found documents & blood help'}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setCurrentTab('help')}
-                className="text-xs text-rose-400 hover:text-rose-300 font-bold flex items-center space-x-1 flex-shrink-0"
-              >
-                <span>{language === 'hi' ? 'बोर्ड खोलें' : 'Open Board'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Latest Alert Preview */}
-            {(communityHelp || []).filter(h => h.status === 'approved').slice(0, 1).map(alert => (
-              <div
-                key={alert.id}
-                onClick={() => setCurrentTab('help')}
-                className="mt-2.5 p-3 rounded-2xl bg-slate-950/70 border border-slate-800/90 hover:border-rose-500/40 cursor-pointer transition-all"
-              >
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">
-                    {alert.category === 'lost' ? 'खोया (Lost)' : alert.category === 'found' ? 'पाया (Found)' : 'आपातकालीन'}
-                  </span>
-                  <div className="flex items-center space-x-2 text-[10px]">
-                    <span className="text-amber-400 font-bold flex items-center space-x-0.5">
-                      <Clock className="w-2.5 h-2.5 text-amber-400" />
-                      <span>{formatTimeAgo(alert.publishedAt || alert.date, language)}</span>
-                    </span>
-                    <span className="text-slate-400">📍 {alert.location}</span>
-                  </div>
-                </div>
-                <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-1">
-                  {alert.title}
-                </h4>
-                <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
-                  {alert.description}
-                </p>
               </div>
             ))}
-
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">
-                सामान खोने या मिलने पर तुरंत सूचना दर्ज करें
-              </span>
-              <button
-                onClick={() => setCurrentTab('help')}
-                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:opacity-95 text-white font-bold text-xs shadow-md active:scale-95 transition-all"
-              >
-                + सूचना पोस्ट करें
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* User's Recent Booked Ticket Card (if exists) */}
-      {myTickets.length > 0 && (
-        <div className="px-4">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-900 border border-emerald-500/40 shadow-lg">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2 text-emerald-400 text-xs font-bold">
-                <Ticket className="w-4 h-4" />
-                <span>आपकी सक्रिय बस टिकट (My Active Ticket)</span>
-              </div>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                {myTickets[0].status}
-              </span>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-black text-white">{myTickets[0].busName}</p>
-                <p className="text-xs text-slate-300">
-                  {myTickets[0].from} ➔ {myTickets[0].to}
-                </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  सीट संख्या: <span className="font-bold text-amber-300">{myTickets[0].seats.join(', ')}</span> • समय: {myTickets[0].departureTime}
-                </p>
-              </div>
-
-              <button
-                onClick={() => setActiveTicket(myTickets[0])}
-                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
-              >
-                रसीद देखें
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Citizen Trust & Security Badge */}
-      <div className="px-4">
-        <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-sky-950/40 border border-emerald-500/30 flex items-center justify-between text-xs shadow-md">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-400">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-slate-200 font-bold">100% सुरक्षित नागरिक एवं बस बुकिंग प्रणाली</p>
-              <p className="text-[11px] text-slate-400">प्रशासनिक डेटा केवल अधिकृत एडमिन द्वारा सुरक्षित रूप से प्रबंधित है।</p>
-            </div>
-          </div>
-          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hidden sm:inline">
-            Verified
-          </span>
-        </div>
-      </div>
-
-      {/* Sheikhpura Visual Landmarks Showcase (शेखपुरा दर्शन) */}
-      <div className="px-4">
-        <div className="flex items-center justify-between mb-2.5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>Sheikhpura Heritage & Landmarks (शेखपुरा दर्शन)</span>
-          </h2>
-          <span className="text-[11px] text-slate-400 font-medium">जिला धरोहर</span>
-        </div>
-
-        <div className="flex space-x-3 overflow-x-auto pb-2 scrollbar-none">
-          {/* Girihinda Pahad */}
-          <div className="flex-shrink-0 w-60 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg group hover:border-slate-700 transition-all">
-            <div className="relative h-28 w-full overflow-hidden">
-              <img 
-                src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80" 
-                alt="Girihinda Hill"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
-              <span className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/80 text-amber-300 border border-slate-700">
-                गिरिहिंडा पहाड़
-              </span>
-            </div>
-            <div className="p-2.5">
-              <h4 className="text-xs font-black text-white">गिरिहिंडा शिव मंदिर एवं पहाड़ी</h4>
-              <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
-                शेखपुरा शहर के केंद्र में स्थित ऐतिहासिक शिव मंदिर, जहाँ से पूरे शहर का मनोरम विहंगम दृश्य दिखाई देता है।
-              </p>
-            </div>
           </div>
 
-          {/* Sheikhpura Jn Railway Station */}
-          <div className="flex-shrink-0 w-60 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg group hover:border-slate-700 transition-all">
-            <div className="relative h-28 w-full overflow-hidden">
-              <img 
-                src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=600&q=80" 
-                alt="Sheikhpura Jn"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
-              <span className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/80 text-sky-300 border border-slate-700">
-                शेखपुरा जंक्शन
-              </span>
-            </div>
-            <div className="p-2.5">
-              <h4 className="text-xs font-black text-white">शेखपुरा जंक्शन (SHK)</h4>
-              <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
-                किऊल-गया और पटना रेलखंड पर स्थित अमृत भारत स्टेशन योजना के अंतर्गत आधुनिक सुविधाओं से सुसज्जित।
-              </p>
-            </div>
-          </div>
-
-          {/* Barbigha NH-333A Bypass */}
-          <div className="flex-shrink-0 w-60 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg group hover:border-slate-700 transition-all">
-            <div className="relative h-28 w-full overflow-hidden">
-              <img 
-                src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80" 
-                alt="Barbigha Bypass"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
-              <span className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/80 text-emerald-300 border border-slate-700">
-                NH-333A फोरलेन
-              </span>
-            </div>
-            <div className="p-2.5">
-              <h4 className="text-xs font-black text-white">बरबीघा-शेखपुरा फोरलेन कॉरिडोर</h4>
-              <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
-                पटना और बिहारशरीफ को जोड़ने वाला नया सुगम 4-लेन राजमार्ग, जिससे यात्रा समय में भारी बचत होती है।
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Crucial Popular Routes Quick Booking */}
-      {appFeatures?.buses !== false && (
-        <div className="px-4">
-          <div className="flex items-center justify-between mb-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
-              <Bus className="w-4 h-4 text-amber-400" />
-              <span>Popular Routes from Sheikhpura (प्रमुख बस व रेल रूट)</span>
-            </h2>
+          <div className="pt-2 text-center">
             <button
-              onClick={() => setCurrentTab('buses')}
-              className="text-xs text-sky-400 hover:text-sky-300 font-semibold flex items-center space-x-0.5"
+              onClick={() => setCurrentTab('vehicles')}
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-black text-xs sm:text-sm shadow-xl active:scale-95 transition-all"
             >
-              <span>All Buses</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              सभी 8+ गाड़ियाँ & रेटिंग्स देखें (Open Full Directory) ➔
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* VIEW MODE 4: 'rates' (ONLY MANDI & BULLION & UTILITIES) */}
+      {/* ============================================================== */}
+      {activeSection === 'rates' && (
+        <div className="space-y-4 px-4 animate-in fade-in duration-200">
+          {/* Section Header with Back Button */}
+          <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-md">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">🌾</span>
+              <h2 className="text-sm font-black text-white">दैनिक मंडी भाव, सर्राफा & आवश्यक सेवाएं</h2>
+            </div>
+            <button
+              onClick={() => setActiveSection('all')}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>सभी सेवाएं</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {popularRoutes.map((route, i) => (
+          {/* Mandi Bhav Card */}
+          {appFeatures?.mandi !== false && (
+            <div className="rounded-3xl bg-gradient-to-br from-amber-950/50 via-slate-900 to-emerald-950/40 border border-amber-600/30 p-4 sm:p-5 shadow-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <span className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                    <Wheat className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white">
+                      आज का मंडी भाव (सब्जी व अनाज)
+                    </h3>
+                    <p className="text-[11px] text-emerald-400 font-bold">
+                      ⏱️ {mandiBhav?.lastUpdated || 'आज का भाव'} • कटरा चौक मंडी
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setCurrentTab('mandi')}
+                  className="text-xs text-amber-400 hover:text-amber-300 font-bold flex items-center space-x-1"
+                >
+                  <span>पूरा भाव</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(mandiBhav?.items || [
+                  { name: 'आलू (नया)', rate: '₹22', unit: 'किलो' },
+                  { name: 'प्याज (नासिक)', rate: '₹38', unit: 'किलो' },
+                  { name: 'टमाटर (देसी)', rate: '₹25', unit: 'किलो' },
+                  { name: 'गेहूं (शरबती)', rate: '₹2450', unit: 'क्विंटल' }
+                ]).slice(0, 8).map((m, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => setCurrentTab('mandi')}
+                    className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 cursor-pointer transition-all"
+                  >
+                    <span className="text-[11px] text-slate-300 font-semibold block">{m.hindiName || m.name}</span>
+                    <span className="text-sm font-black text-amber-400">₹{m.rate}</span>
+                    <span className="text-[10px] text-slate-400 ml-1">/{m.unit}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* One-Tap Utilities */}
+              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
+                <span className="text-[11px] text-slate-400 font-bold">हेल्पलाइन:</span>
+                <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                  <a
+                    href="tel:7718955555"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                  >
+                    <Fuel className="w-3 h-3 text-amber-400" />
+                    <span>गैस बुकिंग (7718955555)</span>
+                  </a>
+                  <a
+                    href="tel:06341222100"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                  >
+                    <Droplet className="w-3 h-3 text-sky-400" />
+                    <span>जल आपूर्ति</span>
+                  </a>
+                  <a
+                    href="tel:1912"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                  >
+                    <Zap className="w-3 h-3 text-yellow-400" />
+                    <span>बिजली (1912)</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Gold & Silver Card */}
+          {appFeatures?.goldSilver !== false && (
+            <div className="rounded-3xl bg-gradient-to-br from-yellow-950/50 via-slate-900 to-amber-950/40 border border-yellow-600/30 p-4 sm:p-5 shadow-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <span className="p-2 rounded-xl bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
+                    <Sparkles className="w-5 h-5 text-yellow-400" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white">
+                      सोना एवं चांदी का ताज़ा सर्राफा भाव
+                    </h3>
+                    <p className="text-[11px] text-yellow-300/80 font-bold">
+                      ⏱️ {goldSilverRates?.lastUpdated || 'आज का भाव'} • शेखपुरा सर्राफा बाजार
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setCurrentTab('mandi')}
+                  className="text-xs text-yellow-400 hover:text-yellow-300 font-bold flex items-center space-x-1"
+                >
+                  <span>पूरा भाव</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(goldSilverRates?.items || []).slice(0, 4).map((g) => (
+                  <div
+                    key={g.id}
+                    onClick={() => setCurrentTab('mandi')}
+                    className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-yellow-500/40 cursor-pointer transition-all"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-slate-300 font-bold">{g.shortName}</span>
+                      {g.trend === 'up' && <span className="text-[10px] text-rose-400 font-black">▲ तेजी</span>}
+                      {g.trend === 'down' && <span className="text-[10px] text-emerald-400 font-black">▼ गिरावट</span>}
+                    </div>
+                    <div className="mt-1">
+                      <span className="text-sm font-black text-yellow-400">₹{Number(g.rate).toLocaleString('en-IN')}</span>
+                      <span className="text-[10px] text-slate-400 ml-1">/{g.unit?.includes('10') ? '10g' : '1kg'}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* VIEW MODE 5: 'emergency' (ONLY SOS, KHOYA-PAYA & HELP) */}
+      {/* ============================================================== */}
+      {activeSection === 'emergency' && (
+        <div className="space-y-4 px-4 animate-in fade-in duration-200">
+          {/* Section Header with Back Button */}
+          <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-md">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">🚨</span>
+              <h2 className="text-sm font-black text-white">आपातकालीन सेवाएं & सामुदायिक मदद</h2>
+            </div>
+            <button
+              onClick={() => setActiveSection('all')}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>सभी सेवाएं</span>
+            </button>
+          </div>
+
+          {/* Emergency 4 Helplines Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <a
+              href="tel:112"
+              className="p-4 rounded-2xl bg-indigo-950/60 border border-indigo-500/40 text-center active:scale-95 transition-all shadow-md group hover:border-indigo-400"
+            >
+              <div className="w-10 h-10 mx-auto rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <span className="text-xs font-black text-white block">112 पुलिस सहायता</span>
+              <span className="text-[10px] text-indigo-300">Police Helpline</span>
+            </a>
+
+            <a
+              href="tel:102"
+              className="p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-center active:scale-95 transition-all shadow-md group hover:border-rose-400"
+            >
+              <div className="w-10 h-10 mx-auto rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform">
+                <HeartPulse className="w-5 h-5" />
+              </div>
+              <span className="text-xs font-black text-white block">102 एम्बुलेंस</span>
+              <span className="text-[10px] text-rose-300">Ambulance Service</span>
+            </a>
+
+            <a
+              href="tel:101"
+              className="p-4 rounded-2xl bg-red-950/60 border border-red-500/40 text-center active:scale-95 transition-all shadow-md group hover:border-red-400"
+            >
+              <div className="w-10 h-10 mx-auto rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform">
+                <Flame className="w-5 h-5" />
+              </div>
+              <span className="text-xs font-black text-white block">101 अग्निशमन</span>
+              <span className="text-[10px] text-red-300">Fire Brigade</span>
+            </a>
+
+            <a
+              href="tel:1091"
+              className="p-4 rounded-2xl bg-purple-950/60 border border-purple-500/40 text-center active:scale-95 transition-all shadow-md group hover:border-purple-400"
+            >
+              <div className="w-10 h-10 mx-auto rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform">
+                <Heart className="w-5 h-5" />
+              </div>
+              <span className="text-xs font-black text-white block">1091 महिला हेल्प</span>
+              <span className="text-[10px] text-purple-300">Women Helpline</span>
+            </a>
+          </div>
+
+          {/* Khoya-Paya Board Card */}
+          {appFeatures?.help !== false && (
+            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <span className="p-2 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                    <HelpCircle className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white">
+                      खोया-पाया & सामुदायिक मदद बोर्ड
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      खोए दस्तावेज, वस्तुएं एवं तत्काल रक्त आवश्यकता
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setCurrentTab('help')}
+                  className="text-xs text-rose-400 hover:text-rose-300 font-bold flex items-center space-x-1"
+                >
+                  <span>बोर्ड खोलें</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {(communityHelp || []).filter(h => h.status === 'approved').slice(0, 2).map(alert => (
+                <div
+                  key={alert.id}
+                  onClick={() => setCurrentTab('help')}
+                  className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800/90 hover:border-rose-500/40 cursor-pointer transition-all"
+                >
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">
+                      {alert.category === 'lost' ? 'खोया (Lost)' : alert.category === 'found' ? 'पाया (Found)' : 'आपातकालीन'}
+                    </span>
+                    <span className="text-[10px] text-amber-400 font-bold">
+                      {formatTimeAgo(alert.publishedAt || alert.date, language)}
+                    </span>
+                  </div>
+                  <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-1">
+                    {alert.title}
+                  </h4>
+                  <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                    📍 {alert.location} • संपर्क: {alert.contactPhone}
+                  </p>
+                </div>
+              ))}
+
+              <div className="pt-2 flex items-center justify-between">
+                <button
+                  onClick={() => setShowSOSModal(true)}
+                  className="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow-md"
+                >
+                  आपातकालीन SOS खोलें
+                </button>
+                <button
+                  onClick={() => setCurrentTab('help')}
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-800 text-sky-300 text-xs font-bold border border-slate-700"
+                >
+                  नया अलर्ट पोस्ट करें ➔
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* VIEW MODE 6: 'directory' (DOCTORS, MEDICAL & BLOOD) */}
+      {/* ============================================================== */}
+      {activeSection === 'directory' && appFeatures?.directory !== false && (
+        <div className="space-y-4 px-4 animate-in fade-in duration-200">
+          {/* Section Header with Back Button */}
+          <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-md">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">🏥</span>
+              <h2 className="text-sm font-black text-white">डॉक्टर्स, मेडिकल स्टोर & नागरिक सेवाएं</h2>
+            </div>
+            <button
+              onClick={() => setActiveSection('all')}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>सभी सेवाएं</span>
+            </button>
+          </div>
+
+          {/* Doctors Preview */}
+          <div className="space-y-2.5">
+            {directory.slice(0, 4).map(d => (
               <div
-                key={i}
-                onClick={() => setCurrentTab(route.route === 'Kiul' ? 'trains' : 'buses')}
-                className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-sky-500/40 cursor-pointer active:scale-98 transition-all shadow-md group"
+                key={d.id}
+                className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3 shadow-md"
               >
-                <div className="flex items-center justify-between text-slate-400 group-hover:text-sky-400 mb-1">
-                  <route.icon className="w-4 h-4" />
-                  <span className="text-[10px] font-bold text-amber-400">{route.fare}</span>
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center justify-center flex-shrink-0">
+                    <HeartPulse className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-white">{d.name}</h4>
+                    <p className="text-xs text-sky-300">{d.specialty} • {d.address}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">समय: {d.timing || '10:00 AM - 07:00 PM'}</p>
+                  </div>
                 </div>
-                <h3 className="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition-colors">
-                  {route.destination}
-                </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5 flex items-center space-x-1">
-                  <Clock className="w-3 h-3 text-slate-400" />
-                  <span>{route.duration}</span>
-                </p>
-                <div className="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-                  <span>{route.count}</span>
-                  <ArrowRight className="w-3 h-3 text-sky-400 group-hover:translate-x-0.5 transition-transform" />
-                </div>
+
+                <a
+                  href={`tel:${d.phone}`}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 shadow-md active:scale-95 flex-shrink-0"
+                >
+                  <PhoneCall className="w-3 h-3" />
+                  <span>कॉल</span>
+                </a>
               </div>
             ))}
           </div>
+
+          <button
+            onClick={() => setCurrentTab('directory')}
+            className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs sm:text-sm border border-slate-700 active:scale-95 transition-all"
+          >
+            पूरी नागरिक डायरेक्टरी (डॉक्टर्स, दवा दुकानें, सेवाएं) खोलें ➔
+          </button>
         </div>
       )}
 
-      {/* Sheikhpura Community Quick Grid */}
-      {appFeatures?.directory !== false && (
-        <div className="px-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-            Citizen Services & Directory (नागरिक सेवाएं)
-          </h2>
-
-          <div className="grid grid-cols-3 gap-2.5">
-            <div
-              onClick={() => setCurrentTab('directory')}
-              className="p-3 rounded-2xl bg-slate-900 border border-slate-800/90 hover:border-slate-700 cursor-pointer text-center active:scale-95 transition-all shadow-sm"
-            >
-              <div className="w-9 h-9 mx-auto rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-400 mb-1.5">
-                <HeartPulse className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-white">Doctors & Clinics</p>
-              <p className="text-[10px] text-slate-400">डॉक्टर व अस्पताल</p>
+      {/* ============================================================== */}
+      {/* VIEW MODE 7: 'education' (SCHOOLS, COLLEGES & STUDENTS) */}
+      {/* ============================================================== */}
+      {activeSection === 'education' && (
+        <div className="space-y-4 px-4 animate-in fade-in duration-200">
+          {/* Section Header with Back Button */}
+          <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-md">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">🏫</span>
+              <h2 className="text-sm font-black text-white">स्कूल, कॉलेज एवं छात्र कॉर्नर</h2>
             </div>
-
-            <div
-              onClick={() => setCurrentTab('directory')}
-              className="p-3 rounded-2xl bg-slate-900 border border-slate-800/90 hover:border-slate-700 cursor-pointer text-center active:scale-95 transition-all shadow-sm"
-            >
-              <div className="w-9 h-9 mx-auto rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 mb-1.5">
-                <Droplet className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-white">Blood Donors</p>
-              <p className="text-[10px] text-slate-400">रक्तदाता खोजें</p>
-            </div>
-
-            <div
-              onClick={() => setCurrentTab('directory')}
-              className="p-3 rounded-2xl bg-slate-900 border border-slate-800/90 hover:border-slate-700 cursor-pointer text-center active:scale-95 transition-all shadow-sm"
-            >
-              <div className="w-9 h-9 mx-auto rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 mb-1.5">
-                <Wrench className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-white">Local Services</p>
-              <p className="text-[10px] text-slate-400">प्लंबर, मैकेनिक</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Latest City News Cards Preview */}
-      {appFeatures?.news !== false && (
-        <div className="px-4">
-          <div className="flex items-center justify-between mb-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Latest City News (शेख़पुरा ताज़ा खबरें)
-            </h2>
             <button
-              onClick={() => setCurrentTab('news')}
-              className="text-xs text-sky-400 hover:text-sky-300 font-semibold flex items-center space-x-0.5"
+              onClick={() => setActiveSection('all')}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
             >
-              <span>सभी समाचार देखें</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>सभी सेवाएं</span>
+            </button>
+          </div>
+
+          {/* Schools Card */}
+          {appFeatures?.schools !== false && (
+            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-white">
+                    शेखपुरा के प्रमुख स्कूल एवं कॉलेज
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    आर.डी. कॉलेज, नवोदय, केंद्रीय विद्यालय व निजी संस्थान
+                  </p>
+                </div>
+                <button
+                  onClick={() => setCurrentTab('schools')}
+                  className="text-xs text-sky-400 hover:text-sky-300 font-bold flex items-center space-x-0.5"
+                >
+                  <span>सभी देखें</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {(schoolsColleges || []).slice(0, 4).map((sch) => (
+                  <div
+                    key={sch.id}
+                    onClick={() => setCurrentTab('schools')}
+                    className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-sky-500/40 cursor-pointer transition-all"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                        {sch.type}
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        sch.admissionStatus === 'open' 
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+                          : 'bg-slate-800 text-slate-400'
+                      }`}>
+                        {sch.admissionStatus === 'open' ? '🟢 एडमिशन चालू' : '🔴 बंद'}
+                      </span>
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-bold text-white mt-1.5 line-clamp-1">
+                      {sch.hindiName || sch.name}
+                    </h4>
+                    <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                      📚 {sch.courses}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Students Corner */}
+          {appFeatures?.students !== false && (
+            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-white flex items-center space-x-1.5">
+                    <GraduationCap className="w-4 h-4 text-sky-400" />
+                    <span>छात्र कॉर्नर: लाइब्रेरी व परीक्षा स्पेशल</span>
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    स्टडी लाइब्रेरी, कोचिंग संस्थान व सरकारी भर्ती लिंक
+                  </p>
+                </div>
+                <button
+                  onClick={() => setCurrentTab('students')}
+                  className="text-xs text-sky-400 hover:text-sky-300 font-bold flex items-center space-x-0.5"
+                >
+                  <span>विस्तार से</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setCurrentTab('students')}
+                  className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 text-left hover:border-sky-500/40"
+                >
+                  <span className="text-lg">📖</span>
+                  <h4 className="text-xs font-bold text-white mt-1">स्टडी लाइब्रेरी</h4>
+                  <p className="text-[10px] text-slate-400">24x7 सेल्फ स्टडी रूम्स</p>
+                </button>
+
+                <button
+                  onClick={() => setCurrentTab('students')}
+                  className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 text-left hover:border-sky-500/40"
+                >
+                  <span className="text-lg">🎯</span>
+                  <h4 className="text-xs font-bold text-white mt-1">कोचिंग संस्थान</h4>
+                  <p className="text-[10px] text-slate-400">SSC, BPSC, रेलवे तैयारी</p>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* VIEW MODE 8: 'news' (ONLY DISTRICT NEWS) */}
+      {/* ============================================================== */}
+      {activeSection === 'news' && appFeatures?.news !== false && (
+        <div className="space-y-4 px-4 animate-in fade-in duration-200">
+          {/* Section Header with Back Button */}
+          <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-md">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">📰</span>
+              <h2 className="text-sm font-black text-white">शेखपुरा जिला समाचार (District News)</h2>
+            </div>
+            <button
+              onClick={() => setActiveSection('all')}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all flex items-center space-x-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>सभी सेवाएं</span>
             </button>
           </div>
 
           <div className="space-y-3">
-            {news.filter(n => n.status === 'approved').slice(0, 2).map((item) => (
+            {news.filter(n => n.status === 'approved').slice(0, 4).map((item) => (
               <div
                 key={item.id}
                 onClick={() => setCurrentTab('news')}
-                className="flex space-x-3 p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 cursor-pointer transition-all shadow-md"
+                className="flex space-x-3 p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer transition-all shadow-md"
               >
-                <img
-                  src={item.imageUrl}
-                  alt={item.headline}
-                  className="w-20 h-20 rounded-xl object-cover flex-shrink-0 bg-slate-800"
-                />
-                <div className="flex-1 flex flex-col justify-between">
+                {item.imageUrl && (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.headline}
+                    className="w-20 h-20 rounded-xl object-cover flex-shrink-0 bg-slate-800"
+                  />
+                )}
+                <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center flex-wrap gap-1.5 mb-1">
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
-                        {item.category}
+                    <div className="flex items-center space-x-2 text-[10px] text-slate-400 mb-1">
+                      <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">
+                        {item.category || 'स्थानीय समाचार'}
                       </span>
-                      <span className="text-[10px] text-amber-300 font-bold flex items-center space-x-0.5 bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-800/40">
-                        <Clock className="w-2.5 h-2.5 text-amber-400" />
-                        <span>{formatTimeAgo(item.publishedAt || item.date, language)}</span>
+                      <span className="text-amber-400 font-medium">
+                        {formatTimeAgo(item.publishedAt || item.date, language)}
                       </span>
-                      {item.sourceName && (
-                        <span className="text-[10px] text-sky-300 font-medium flex items-center space-x-1 truncate max-w-[160px]">
-                          <FacebookIcon className="w-2.5 h-2.5 text-[#1877F2] flex-shrink-0" />
-                          <span className="truncate">{item.sourceName.split('(')[0]}</span>
-                        </span>
-                      )}
                     </div>
-                    <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">
+                    <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">
                       {item.headline}
-                    </h3>
+                    </h4>
                   </div>
-                  <p className="text-[11px] text-slate-400 line-clamp-1 mt-1">
-                    {item.description}
-                  </p>
+
+                  {item.source && (
+                    <div className="flex items-center space-x-1 text-[10px] text-slate-400 mt-1">
+                      <span>स्रोत:</span>
+                      <span className="text-slate-300 font-medium">{item.source}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
           </div>
+
+          <button
+            onClick={() => setCurrentTab('news')}
+            className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs sm:text-sm border border-slate-700 active:scale-95 transition-all"
+          >
+            सभी समाचार पढ़ें व अपनी खबर पोस्ट करें ➔
+          </button>
         </div>
       )}
 
-      {/* Founder & App Creator Attribution Spotlight */}
-      <div className="px-4">
-        <div className="relative rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-amber-950/40 p-4 sm:p-5 border border-indigo-500/30 shadow-xl overflow-hidden">
-          <div className="absolute top-0 right-0 -mt-6 -mr-6 w-32 h-32 rounded-full bg-amber-500/10 blur-2xl pointer-events-none"></div>
-
-          <div className="flex items-start justify-between flex-wrap gap-2 mb-2">
-            <div className="flex items-center space-x-2 text-amber-400 text-xs font-black uppercase tracking-wider">
-              <Award className="w-4 h-4" />
-              <span>परिकल्पना एवं निर्माण • Creator's Vision</span>
-            </div>
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              शेखपुरा का अपना डिजिटल हब
-            </span>
-          </div>
-
-          <div className="flex items-center space-x-3.5 mt-2">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-600 p-0.5 shadow-md flex-shrink-0">
-              <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center font-black text-amber-300 text-base">
-                SK
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center space-x-1.5">
-                <h3 className="text-sm sm:text-base font-extrabold text-white">
-                  {founderInfo?.name || "सूरज कुमार (Suraj Kumar)"}
-                </h3>
-                <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
-              </div>
-              <p className="text-[11px] text-amber-300 font-semibold">
-                {founderInfo?.role || "Founder & Creator"}
-              </p>
-              <p className="text-[10px] text-slate-400">
-                विचार, रूपरेखा एवं संपूर्ण विकास • 📞 +91 6201558789
-              </p>
-            </div>
-          </div>
-
-          <p className="text-xs text-slate-300 mt-3 leading-relaxed">
-            "{founderInfo?.bio?.slice(0, 160)}..."
-          </p>
-
-          <div className="mt-3.5 pt-3 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
-            <button
-              onClick={() => setShowAboutModal(true)}
-              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
-            >
-              <span>संस्थापक परिचय व वेबसाइट</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-
-            <div className="flex items-center space-x-2">
-              <a
-                href={founderInfo?.website || "https://sheikhpuraconnect.web.app"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-semibold transition-all active:scale-95"
-              >
-                <Globe className="w-3.5 h-3.5" />
-                <span>वेबसाइट</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-
-              <a
-                href={`https://wa.me/${founderInfo?.whatsapp || "916201558789"}?text=${encodeURIComponent('नमस्ते सूरज जी, मैं शेखपुरा कनेक्ट ऐप के संबंध में संपर्क कर रहा हूँ।')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 text-emerald-300 text-xs font-semibold transition-all active:scale-95"
-              >
-                <span>WhatsApp</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Comprehensive Official Web & App Footer */}
-      <footer className="px-4 pt-6 pb-6 mt-6 border-t border-slate-800/80 text-center space-y-3">
-        <div className="flex items-center justify-center space-x-2">
-          <div className="w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-[10px] font-black text-sky-400">
-            SHK
-          </div>
-          <span className="text-sm font-extrabold text-white">Sheikhpura Connect</span>
-          <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold">
-            PWA & Web
-          </span>
-        </div>
-
-        <p className="text-xs text-slate-400 max-w-sm mx-auto">
-          शेख़पुरा जिले का पहला स्वतंत्र नागरिक यूटिलिटी, बस सीट आरक्षण एवं लाइव ट्रेन पोर्टल।
+      {/* Footer Branding & Discreet Admin Link */}
+      <footer className="mt-8 pt-4 pb-8 border-t border-slate-800/80 text-center text-xs text-slate-400 space-y-2">
+        <p className="font-medium text-slate-400">
+          शेख़पुरा कनेक्ट • गैर-सरकारी एवं निःशुल्क नागरिक सुविधा सेवा
         </p>
-
-        <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 max-w-md mx-auto text-xs text-slate-300 space-y-1">
-          <p className="font-bold text-white flex items-center justify-center space-x-1">
-            <Award className="w-3.5 h-3.5 text-amber-400" />
-            <span>परिकल्पना एवं निर्माण: {founderInfo?.name || "सूरज कुमार"}</span>
-          </p>
-          <p className="text-[11px] text-slate-400">
-            कॉपीराइट © {founderInfo?.copyrightYear || '2026'} Sheikhpura Connect • सर्वाधिकार सुरक्षित
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center space-x-3 text-xs text-slate-400 pt-1">
+        <p className="text-[11px] text-slate-500">
+          शेखपुरा जिला (बिहार) के नागरिकों, छात्रों एवं यात्रियों के लिए समर्पित।
+        </p>
+        <div className="flex items-center justify-center space-x-3 text-[11px] text-slate-400 pt-1">
           <button 
             onClick={() => setShowAboutModal(true)}
-            className="hover:text-sky-300 underline underline-offset-4 decoration-slate-700 font-semibold"
+            className="hover:text-amber-300 underline underline-offset-4 decoration-slate-700 font-semibold"
           >
             संस्थापक परिचय
           </button>
@@ -1331,9 +1346,10 @@ export const HomeDashboard = () => {
           <span>•</span>
           <button 
             onClick={() => setCurrentTab('admin')}
-            className="hover:text-amber-300 underline underline-offset-4 decoration-slate-700 font-semibold"
+            className="text-slate-600 hover:text-slate-400 text-[10px]"
+            title="अधिकृत प्रशासनिक स्टाफ"
           >
-            एडमिन पैनल
+            प्रशासनिक लॉगिन
           </button>
         </div>
       </footer>

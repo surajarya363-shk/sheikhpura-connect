@@ -139,18 +139,21 @@ export const Navbar = () => {
             </button>
           )}
 
-          {/* Admin Dashboard link */}
-          <button
-            onClick={() => setCurrentTab('admin')}
-            className={`p-2 rounded-xl border transition-all active:scale-95 ${
-              currentTab === 'admin' 
-                ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' 
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-400 hover:text-slate-200 hover:bg-slate-700'
-            }`}
-            title="Admin Dashboard"
-          >
-            <Shield className="w-4 h-4" />
-          </button>
+          {/* Admin Dashboard link (Visible ONLY to authenticated Admin) */}
+          {adminAuth.isAuthenticated && (
+            <button
+              onClick={() => setCurrentTab('admin')}
+              className={`px-2.5 py-1.5 rounded-xl border transition-all active:scale-95 flex items-center space-x-1 ${
+                currentTab === 'admin' 
+                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 shadow-sm shadow-amber-500/20' 
+                  : 'bg-slate-800/80 border-slate-700/80 text-amber-400 hover:text-amber-200 hover:bg-slate-700'
+              }`}
+              title="Admin Dashboard"
+            >
+              <Shield className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-[11px] font-black text-amber-300">Admin</span>
+            </button>
+          )}
         </div>
 
       </div>
