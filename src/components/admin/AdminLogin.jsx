@@ -113,18 +113,26 @@ export const AdminLogin = () => {
         </form>
 
         {/* Instant 1-Click Demo Fill */}
-        <div className="mt-6 pt-5 border-t border-slate-800 text-center">
-          <p className="text-xs text-slate-400 mb-2">
-            तुरंत परीक्षण के लिए मास्टर डेमो क्रेडेंशियल्स भरें:
-          </p>
-          <button
-            type="button"
-            onClick={handleUseDemo}
-            className="w-full flex items-center justify-center space-x-1.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all active:scale-95"
-          >
-            <Key className="w-3.5 h-3.5 text-amber-400" />
-            <span>Fill Demo Credentials (admin@sheikhpura.in)</span>
-          </button>
+        <div className="mt-6 pt-5 border-t border-slate-800 text-center space-y-3">
+          <div>
+            <p className="text-xs text-slate-400 mb-2">
+              तुरंत परीक्षण के लिए मास्टर एडमिन पासकी भरें:
+            </p>
+            <button
+              type="button"
+              onClick={handleUseDemo}
+              className="w-full flex items-center justify-center space-x-1.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all active:scale-95"
+            >
+              <Key className="w-3.5 h-3.5 text-amber-400" />
+              <span>Fill Admin Master Passkey (admin@sheikhpura.in)</span>
+            </button>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-left text-[11px] text-slate-400 space-y-1">
+            <span className="text-amber-400 font-bold block">🔒 रोल-बेस्ड सुरक्षा (RBAC Protection):</span>
+            <p>• आम नागरिक केवल बस टिकट बुक कर सकते हैं या जनसमस्या रिपोर्ट कर सकते हैं।</p>
+            <p>• बस, ट्रेन, डायरेक्टरी में बदलाव या समाचार स्वीकृत करने की अनुमति केवल अधिकृत एडमिन के पास है।</p>
+          </div>
         </div>
       </div>
     </div>

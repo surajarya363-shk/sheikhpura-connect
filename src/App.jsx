@@ -11,6 +11,8 @@ import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { EmergencySOSModal } from './components/EmergencySOSModal';
 import { TicketReceiptModal } from './components/TicketReceiptModal';
+import { UserAuthModal } from './components/UserAuthModal';
+import { UserProfileModal } from './components/UserProfileModal';
 import { WifiOff, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 const AppContent = () => {
@@ -61,6 +63,8 @@ const AppContent = () => {
       {/* Modals & Overlays */}
       <EmergencySOSModal />
       <TicketReceiptModal />
+      <UserAuthModal />
+      <UserProfileModal />
 
       {/* Global Floating Toast Notification */}
       {toastMessage && (

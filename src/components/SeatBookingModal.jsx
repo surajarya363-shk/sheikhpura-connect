@@ -16,11 +16,15 @@ import {
 } from 'lucide-react';
 
 export const SeatBookingModal = ({ bus, onClose }) => {
-  const { createBooking } = useApp();
+  const { createBooking, userAuth, setShowUserAuthModal } = useApp();
 
   const [selectedSeats, setSelectedSeats] = useState([]);
-  const [passengerName, setPassengerName] = useState('');
-  const [passengerPhone, setPassengerPhone] = useState('');
+  const [passengerName, setPassengerName] = useState(() => {
+    return userAuth?.isLoggedIn && userAuth?.user?.name ? userAuth.user.name : '';
+  });
+  const [passengerPhone, setPassengerPhone] = useState(() => {
+    return userAuth?.isLoggedIn && userAuth?.user?.phone ? userAuth.user.phone : '';
+  });
   const [boardingPoint, setBoardingPoint] = useState(bus.boardingPoints?.[0] || 'Sheikhpura Bus Stand');
   const [paymentMode, setPaymentMode] = useState('UPI / QR Code');
   const [journeyDate, setJourneyDate] = useState(() => {
@@ -240,9 +244,24 @@ export const SeatBookingModal = ({ bus, onClose }) => {
 
           {/* Passenger Information Form */}
           <div className="space-y-3 pt-1">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Passenger & Journey Details (यात्री विवरण)
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Passenger & Journey Details (यात्री विवरण)
+              </h3>
+              {userAuth?.isLoggedIn ? (
+                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center space-x-1">
+                  <span>✓ नागरिक खाता लिंक है</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowUserAuthModal(true)}
+                  className="text-[10px] text-sky-400 hover:text-sky-300 font-bold underline"
+                >
+                  नागरिक लॉगिन करें
+                </button>
+              )}
+            </div>
 
             {/* Passenger Name */}
             <div>

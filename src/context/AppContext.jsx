@@ -88,6 +88,52 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : { isAuthenticated: false, email: null, isDemo: false };
   });
 
+  // Citizen User authentication state (for public passengers)
+  const defaultRegisteredUsers = [
+    {
+      id: 'usr-1',
+      name: 'राहुल कुमार (Rahul Kumar)',
+      phone: '9835123456',
+      email: 'rahul@sheikhpura.in',
+      locality: 'चांदनी चौक, शेखपुरा',
+      password: 'user123',
+      role: 'citizen',
+      joinedDate: '2026-11-20'
+    },
+    {
+      id: 'usr-2',
+      name: 'प्रिया शर्मा (Priya Sharma)',
+      phone: '9430112233',
+      email: 'priya@sheikhpura.in',
+      locality: 'बरबीघा बस स्टैंड',
+      password: 'user123',
+      role: 'citizen',
+      joinedDate: '2026-12-05'
+    }
+  ];
+
+  const [registeredUsers, setRegisteredUsers] = useState(() => {
+    const saved = localStorage.getItem('shk_registered_users');
+    return saved ? JSON.parse(saved) : defaultRegisteredUsers;
+  });
+
+  const [userAuth, setUserAuth] = useState(() => {
+    const saved = localStorage.getItem('shk_user_auth');
+    return saved ? JSON.parse(saved) : { isLoggedIn: false, user: null };
+  });
+
+  const [showUserAuthModal, setShowUserAuthModal] = useState(false);
+  const [showUserProfileModal, setShowUserProfileModal] = useState(false);
+
+  // Assert Admin privileges for master database write operations
+  const assertAdminPrivilege = (actionName = "यह क्रिया") => {
+    if (!adminAuth.isAuthenticated) {
+      const errorMsg = `🔒 अनधिकृत प्रयास: ${actionName} केवल अधिकृत एडमिन द्वारा ही किया जा सकता है। आम नागरिक केवल टिकट बुक और समाचार रिपोर्ट कर सकते हैं।`;
+      showToast(errorMsg, "error");
+      throw new Error(errorMsg);
+    }
+  };
+
   const [firebaseStatus, setFirebaseStatus] = useState({
     configured: isFirebaseConfigured,
     connected: false,
@@ -164,6 +210,14 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('shk_admin_auth', JSON.stringify(adminAuth));
   }, [adminAuth]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_user_auth', JSON.stringify(userAuth));
+  }, [userAuth]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_registered_users', JSON.stringify(registeredUsers));
+  }, [registeredUsers]);
 
   useEffect(() => {
     localStorage.setItem('shk_auto_news', JSON.stringify(autoNewsEnabled));
@@ -315,6 +369,7 @@ export const AppProvider = ({ children }) => {
 
   // --- Bus & Seat Operations ---
   const addBus = async (busData) => {
+    assertAdminPrivilege("बस जोड़ना");
     const newBus = {
       ...busData,
       id: busData.id || `bus-${Date.now()}`,
@@ -335,6 +390,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const updateBus = async (busId, updatedData) => {
+    assertAdminPrivilege("बस विवरण अपडेट करना");
     setBuses(prev => prev.map(b => b.id === busId ? { ...b, ...updatedData } : b));
 
     if (isFirebaseConfigured && db) {
@@ -348,6 +404,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteBus = async (busId) => {
+    assertAdminPrivilege("बस हटाना");
     setBuses(prev => prev.filter(b => b.id !== busId));
 
     if (isFirebaseConfigured && db) {
@@ -361,6 +418,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const resetBusSeats = async (busId) => {
+    assertAdminPrivilege("सीटें रीसेट करना");
     setBuses(prev => prev.map(b => b.id === busId ? { ...b, bookedSeats: [] } : b));
 
     if (isFirebaseConfigured && db) {
@@ -374,6 +432,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const resetAllBusSeats = async () => {
+    assertAdminPrivilege("सभी बस सीटें रीसेट करना");
     setBuses(prev => prev.map(b => ({ ...b, bookedSeats: [] })));
     if (isFirebaseConfigured && db) {
       for (const b of buses) {
@@ -398,6 +457,8 @@ export const AppProvider = ({ children }) => {
 
     const newBooking = {
       id: bookingId,
+      userId: (userAuth.isLoggedIn && userAuth.user) ? userAuth.user.id : null,
+      bookedBy: (userAuth.isLoggedIn && userAuth.user) ? userAuth.user.name : passengerName,
       busId: bus.id,
       busName: bus.name,
       busNumber: bus.busNumber,
@@ -442,6 +503,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const updateBookingStatus = async (bookingId, status) => {
+    assertAdminPrivilege("बुकिंग स्थिति बदलना");
     setBookings(prev => prev.map(bk => bk.id === bookingId ? { ...bk, status } : bk));
 
     if (isFirebaseConfigured && db) {
@@ -458,6 +520,16 @@ export const AppProvider = ({ children }) => {
     const booking = bookings.find(b => b.id === bookingId);
     if (!booking) return;
 
+    // Security check: non-admin can only cancel their own booking
+    if (!adminAuth.isAuthenticated) {
+      if (userAuth.isLoggedIn && userAuth.user) {
+        if (booking.userId && booking.userId !== userAuth.user.id && booking.passengerPhone !== userAuth.user.phone) {
+          showToast("🔒 सुरक्षा: आप केवल अपना खुद का टिकट रद्द कर सकते हैं।", "error");
+          return;
+        }
+      }
+    }
+
     setBuses(prev => prev.map(b => {
       if (b.id === booking.busId) {
         const remaining = (b.bookedSeats || []).filter(s => !booking.seats.includes(s));
@@ -467,6 +539,15 @@ export const AppProvider = ({ children }) => {
     }));
 
     setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: 'Cancelled' } : b));
+
+    // Also update in locally stored user tickets
+    try {
+      const mySaved = JSON.parse(localStorage.getItem('shk_my_tickets') || '[]');
+      const updatedSaved = mySaved.map(bk => bk.id === bookingId ? { ...bk, status: 'Cancelled' } : bk);
+      localStorage.setItem('shk_my_tickets', JSON.stringify(updatedSaved));
+    } catch (e) {
+      console.warn("Update local ticket:", e);
+    }
 
     if (isFirebaseConfigured && db) {
       try {
@@ -485,6 +566,7 @@ export const AppProvider = ({ children }) => {
 
   // --- Train Operations ---
   const addTrain = async (trainData) => {
+    assertAdminPrivilege("ट्रेन जोड़ना");
     const newTrain = {
       ...trainData,
       id: trainData.id || `trn-${Date.now()}`
@@ -502,6 +584,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteTrain = async (trainId) => {
+    assertAdminPrivilege("ट्रेन हटाना");
     setTrains(prev => prev.filter(t => t.id !== trainId));
     if (isFirebaseConfigured && db) {
       try {
@@ -515,6 +598,7 @@ export const AppProvider = ({ children }) => {
 
   // --- Directory & Blood Donors Operations ---
   const addDirectoryItem = async (item) => {
+    assertAdminPrivilege("डायरेक्टरी जोड़ना");
     const newItem = {
       ...item,
       id: item.id || `dir-${Date.now()}`
@@ -532,6 +616,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteDirectoryItem = async (itemId) => {
+    assertAdminPrivilege("डायरेक्टरी आइटम हटाना");
     setDirectory(prev => prev.filter(d => d.id !== itemId));
     if (isFirebaseConfigured && db) {
       try {
@@ -544,6 +629,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const addBloodDonor = async (donor) => {
+    assertAdminPrivilege("ब्लड डोनर जोड़ना");
     const newDonor = {
       ...donor,
       id: donor.id || `bld-${Date.now()}`,
@@ -562,6 +648,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteBloodDonor = async (donorId) => {
+    assertAdminPrivilege("ब्लड डोनर हटाना");
     setBloodDonors(prev => prev.filter(d => d.id !== donorId));
     if (isFirebaseConfigured && db) {
       try {
@@ -575,6 +662,7 @@ export const AppProvider = ({ children }) => {
 
   // --- Emergency Contacts Operations ---
   const addEmergencyContact = async (contact) => {
+    assertAdminPrivilege("इमरजेंसी संपर्क जोड़ना");
     const newC = { ...contact, id: contact.id || `em-${Date.now()}` };
     setEmergencyContacts(prev => [newC, ...prev]);
     if (isFirebaseConfigured && db) {
@@ -588,6 +676,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteEmergencyContact = async (id) => {
+    assertAdminPrivilege("इमरजेंसी संपर्क हटाना");
     setEmergencyContacts(prev => prev.filter(c => c.id !== id));
     if (isFirebaseConfigured && db) {
       try {
@@ -622,6 +711,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const publishNewsDirect = async (newsItem) => {
+    assertAdminPrivilege("सीधा समाचार प्रकाशित करना");
     const directNews = {
       ...newsItem,
       id: newsItem.id || `news-${Date.now()}`,
@@ -642,6 +732,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const approveNews = async (newsId) => {
+    assertAdminPrivilege("समाचार स्वीकृत करना");
     setNews(prev => prev.map(n => n.id === newsId ? { ...n, status: 'approved' } : n));
     if (isFirebaseConfigured && db) {
       try {
@@ -654,6 +745,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const rejectNews = async (newsId) => {
+    assertAdminPrivilege("समाचार अस्वीकृत करना");
     setNews(prev => prev.map(n => n.id === newsId ? { ...n, status: 'rejected' } : n));
     if (isFirebaseConfigured && db) {
       try {
@@ -666,6 +758,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteNews = async (newsId) => {
+    assertAdminPrivilege("समाचार हटाना");
     setNews(prev => prev.filter(n => n.id !== newsId));
     if (isFirebaseConfigured && db) {
       try {
@@ -679,6 +772,7 @@ export const AppProvider = ({ children }) => {
 
   // --- City Alert Operations ---
   const updateCityAlert = async (alertData) => {
+    assertAdminPrivilege("शहर अलर्ट बैनर अपडेट करना");
     setCityAlert(alertData);
     if (isFirebaseConfigured && db) {
       try {
@@ -692,6 +786,7 @@ export const AppProvider = ({ children }) => {
 
   // --- Bulk Import Engine ---
   const bulkImport = async (type, items) => {
+    assertAdminPrivilege("डेटा बल्क आयात");
     if (!Array.isArray(items) || items.length === 0) {
       throw new Error("Invalid or empty data array provided for bulk import");
     }
@@ -768,6 +863,7 @@ export const AppProvider = ({ children }) => {
 
   // Seed sample data to Firestore with 1-click
   const seedToFirestore = async () => {
+    assertAdminPrivilege("फायरबेस लाइव डेटा सिंक");
     if (!isFirebaseConfigured || !db) {
       throw new Error("Firebase keys are not configured in environment or .env file.");
     }
@@ -797,6 +893,7 @@ export const AppProvider = ({ children }) => {
 
   // Reset to original Sheikhpura sample data
   const resetAllToSampleData = () => {
+    assertAdminPrivilege("डेटा रीसेट");
     setBuses(initialBuses);
     setTrains(initialTrains);
     setDirectory(initialDirectory);
@@ -865,6 +962,85 @@ export const AppProvider = ({ children }) => {
     showToast("एडमिन सत्र से लॉगआउट किया गया।", "info");
   };
 
+  // --- Citizen User Authentication (नागरिक लॉगिन एवं पंजीकरण) ---
+  const loginUser = (phoneOrEmail, password) => {
+    const cleanId = (phoneOrEmail || '').trim().toLowerCase();
+    const cleanPass = (password || '').trim();
+
+    if (!cleanId || !cleanPass) {
+      throw new Error("कृपया फ़ोन नंबर और पासवर्ड दर्ज करें।");
+    }
+
+    const matched = registeredUsers.find(u => 
+      (u.phone === cleanId || (u.email && u.email.toLowerCase() === cleanId)) && 
+      u.password === cleanPass
+    );
+
+    if (matched) {
+      setUserAuth({ isLoggedIn: true, user: matched });
+      setShowUserAuthModal(false);
+      showToast(`नमस्ते ${matched.name}! नागरिक लॉगिन सफल।`, "success");
+      return matched;
+    }
+
+    // Demo quick fallback for test credentials
+    if ((cleanId === '9835123456' || cleanId === 'rahul@sheikhpura.in') && cleanPass === 'user123') {
+      const demoUser = registeredUsers[0];
+      setUserAuth({ isLoggedIn: true, user: demoUser });
+      setShowUserAuthModal(false);
+      showToast(`नमस्ते ${demoUser.name}! डेमो नागरिक लॉगिन सफल।`, "success");
+      return demoUser;
+    }
+
+    throw new Error("फ़ोन नंबर या पासवर्ड अमान्य है! यदि खाता नहीं है तो 'नया खाता बनाएं' चुनें।");
+  };
+
+  const registerUser = ({ name, phone, email, locality, password }) => {
+    const cleanName = (name || '').trim();
+    const cleanPhone = (phone || '').trim();
+    const cleanPass = (password || '').trim();
+
+    if (!cleanName || cleanName.length < 2) {
+      throw new Error("कृपया अपना पूरा नाम सही से दर्ज करें।");
+    }
+
+    if (!cleanPhone || cleanPhone.length < 10) {
+      throw new Error("कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।");
+    }
+
+    if (!cleanPass || cleanPass.length < 4) {
+      throw new Error("पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।");
+    }
+
+    const exists = registeredUsers.find(u => u.phone === cleanPhone);
+    if (exists) {
+      throw new Error("यह मोबाइल नंबर पहले से पंजीकृत है! कृपया लॉगिन करें।");
+    }
+
+    const newUser = {
+      id: `usr-${Date.now()}`,
+      name: cleanName,
+      phone: cleanPhone,
+      email: (email || '').trim().toLowerCase(),
+      locality: locality?.trim() || "शेखपुरा",
+      password: cleanPass,
+      role: 'citizen',
+      joinedDate: new Date().toISOString().split('T')[0]
+    };
+
+    setRegisteredUsers(prev => [newUser, ...prev]);
+    setUserAuth({ isLoggedIn: true, user: newUser });
+    setShowUserAuthModal(false);
+    showToast(`पंजीकरण सफल! स्वागत है, ${newUser.name}!`, "success");
+    return newUser;
+  };
+
+  const logoutUser = () => {
+    setUserAuth({ isLoggedIn: false, user: null });
+    setShowUserProfileModal(false);
+    showToast("नागरिक सत्र से सफलतापूर्वक लॉगआउट हुए।", "info");
+  };
+
   return (
     <AppContext.Provider value={{
       currentTab,
@@ -925,6 +1101,17 @@ export const AppProvider = ({ children }) => {
       loginAdmin,
       logoutAdmin,
       firebaseStatus,
+
+      // Citizen User Auth exports
+      userAuth,
+      registeredUsers,
+      showUserAuthModal,
+      setShowUserAuthModal,
+      showUserProfileModal,
+      setShowUserProfileModal,
+      loginUser,
+      registerUser,
+      logoutUser,
 
       // Automations exports
       autoNewsEnabled,

@@ -247,6 +247,32 @@ export const BusList = () => {
                   </div>
                 )}
 
+                {/* Seat availability bar & amenities */}
+                <div className="mt-3 space-y-1.5">
+                  <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-800">
+                    <div 
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isFull 
+                          ? 'bg-rose-500' 
+                          : availableSeatsCount < 10 
+                          ? 'bg-amber-400' 
+                          : 'bg-emerald-400'
+                      }`}
+                      style={{ width: `${Math.max(5, (availableSeatsCount / (bus.totalSeats || 36)) * 100)}%` }}
+                    ></div>
+                  </div>
+
+                  {bus.amenities && (
+                    <div className="flex items-center space-x-1.5 overflow-x-auto pb-0.5 pt-0.5">
+                      {bus.amenities.map((am, idx) => (
+                        <span key={idx} className="text-[10px] px-2 py-0.5 rounded-md bg-slate-950 text-slate-300 border border-slate-800 whitespace-nowrap">
+                          ✓ {am}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {/* Available Seats & Booking Trigger */}
                 <div className="mt-3.5 pt-3 border-t border-slate-800 flex items-center justify-between">
                   <div className="flex items-center space-x-1.5">

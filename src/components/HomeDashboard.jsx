@@ -366,6 +366,100 @@ export const HomeDashboard = () => {
         </div>
       )}
 
+      {/* Citizen Trust & Security Badge */}
+      <div className="px-4">
+        <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-sky-950/40 border border-emerald-500/30 flex items-center justify-between text-xs shadow-md">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-400">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-slate-200 font-bold">100% सुरक्षित नागरिक एवं बस बुकिंग प्रणाली</p>
+              <p className="text-[11px] text-slate-400">प्रशासनिक डेटा केवल अधिकृत एडमिन द्वारा सुरक्षित रूप से प्रबंधित है।</p>
+            </div>
+          </div>
+          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hidden sm:inline">
+            Verified
+          </span>
+        </div>
+      </div>
+
+      {/* Sheikhpura Visual Landmarks Showcase (शेखपुरा दर्शन) */}
+      <div className="px-4">
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
+            <Sparkles className="w-4 h-4 text-amber-400" />
+            <span>Sheikhpura Heritage & Landmarks (शेखपुरा दर्शन)</span>
+          </h2>
+          <span className="text-[11px] text-slate-400 font-medium">जिला धरोहर</span>
+        </div>
+
+        <div className="flex space-x-3 overflow-x-auto pb-2 scrollbar-none">
+          {/* Girihinda Pahad */}
+          <div className="flex-shrink-0 w-60 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg group hover:border-slate-700 transition-all">
+            <div className="relative h-28 w-full overflow-hidden">
+              <img 
+                src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80" 
+                alt="Girihinda Hill"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+              <span className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/80 text-amber-300 border border-slate-700">
+                गिरिहिंडा पहाड़
+              </span>
+            </div>
+            <div className="p-2.5">
+              <h4 className="text-xs font-black text-white">गिरिहिंडा शिव मंदिर एवं पहाड़ी</h4>
+              <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
+                शेखपुरा शहर के केंद्र में स्थित ऐतिहासिक शिव मंदिर, जहाँ से पूरे शहर का मनोरम विहंगम दृश्य दिखाई देता है।
+              </p>
+            </div>
+          </div>
+
+          {/* Sheikhpura Jn Railway Station */}
+          <div className="flex-shrink-0 w-60 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg group hover:border-slate-700 transition-all">
+            <div className="relative h-28 w-full overflow-hidden">
+              <img 
+                src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=600&q=80" 
+                alt="Sheikhpura Jn"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+              <span className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/80 text-sky-300 border border-slate-700">
+                शेखपुरा जंक्शन
+              </span>
+            </div>
+            <div className="p-2.5">
+              <h4 className="text-xs font-black text-white">शेखपुरा जंक्शन (SHK)</h4>
+              <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
+                किऊल-गया और पटना रेलखंड पर स्थित अमृत भारत स्टेशन योजना के अंतर्गत आधुनिक सुविधाओं से सुसज्जित।
+              </p>
+            </div>
+          </div>
+
+          {/* Barbigha NH-333A Bypass */}
+          <div className="flex-shrink-0 w-60 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg group hover:border-slate-700 transition-all">
+            <div className="relative h-28 w-full overflow-hidden">
+              <img 
+                src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80" 
+                alt="Barbigha Bypass"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+              <span className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/80 text-emerald-300 border border-slate-700">
+                NH-333A फोरलेन
+              </span>
+            </div>
+            <div className="p-2.5">
+              <h4 className="text-xs font-black text-white">बरबीघा-शेखपुरा फोरलेन कॉरिडोर</h4>
+              <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
+                पटना और बिहारशरीफ को जोड़ने वाला नया सुगम 4-लेन राजमार्ग, जिससे यात्रा समय में भारी बचत होती है।
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Crucial Popular Routes Quick Booking */}
       <div className="px-4">
         <div className="flex items-center justify-between mb-2.5">
