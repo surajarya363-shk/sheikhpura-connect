@@ -125,6 +125,38 @@ export const AppProvider = ({ children }) => {
   const [showUserAuthModal, setShowUserAuthModal] = useState(false);
   const [showUserProfileModal, setShowUserProfileModal] = useState(false);
 
+  // Founder, Creator & Ownership Information
+  const defaultFounderInfo = {
+    name: "सूरज आर्य (Suraj Arya)",
+    role: "Founder & Lead Architect (संस्थापक एवं मुख्य निर्माता)",
+    tagline: "परिकल्पना, विचार एवं सम्पूर्ण निर्माण: सूरज आर्य",
+    location: "शेखपुरा, बिहार (Sheikhpura, Bihar)",
+    email: "surajarya363@gmail.com",
+    phone: "+91 9835123456",
+    website: "https://sheikhpuraconnect.web.app",
+    portfolioUrl: "https://surajarya.in",
+    whatsapp: "919835123456",
+    bio: "शेखपुरा के नागरिकों, दूर-दराज के यात्रियों, मरीजों और स्थानीय दुकानदारों को एक ही आधुनिक डिजिटल मंच पर जोड़ने के उद्देश्य से इस स्मार्ट सिटी और बस बुकिंग प्लेटफॉर्म की सम्पूर्ण परिकल्पना और निर्माण सूरज आर्य द्वारा किया गया है। यह शेखपुरा जिले का अपना आत्मनिर्भर डिजिटल नवाचार है।",
+    version: "v2.5.0 Pro (Official Release)",
+    copyrightYear: "2026",
+    copyrightOwner: "Suraj Arya",
+    socialLinks: {
+      website: "https://sheikhpuraconnect.web.app",
+      portfolio: "https://surajarya.in",
+      github: "https://github.com",
+      linkedin: "https://linkedin.com",
+      twitter: "https://twitter.com",
+      instagram: "https://instagram.com"
+    }
+  };
+
+  const [founderInfo, setFounderInfo] = useState(() => {
+    const saved = localStorage.getItem('shk_founder_info');
+    return saved ? JSON.parse(saved) : defaultFounderInfo;
+  });
+
+  const [showAboutModal, setShowAboutModal] = useState(false);
+
   // Assert Admin privileges for master database write operations
   const assertAdminPrivilege = (actionName = "यह क्रिया") => {
     if (!adminAuth.isAuthenticated) {
@@ -226,6 +258,10 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('shk_auto_seat_reset', JSON.stringify(autoSeatResetEnabled));
   }, [autoSeatResetEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_founder_info', JSON.stringify(founderInfo));
+  }, [founderInfo]);
 
   // --- AUTOMATION 1: DAILY MIDNIGHT BUS SEATS RESET ---
   useEffect(() => {
@@ -787,6 +823,21 @@ export const AppProvider = ({ children }) => {
     showToast("शहर अलर्ट बैनर अपडेट कर दिया गया!", "success");
   };
 
+  // --- Founder & App Branding Operations ---
+  const updateFounderInfo = async (newInfo) => {
+    assertAdminPrivilege("संस्थापक एवं ऐप ब्रांडिंग अपडेट");
+    setFounderInfo(newInfo);
+    localStorage.setItem('shk_founder_info', JSON.stringify(newInfo));
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "settings", "founderInfo"), newInfo);
+      } catch (err) {
+        console.error("Firestore updateFounderInfo error:", err);
+      }
+    }
+    showToast("संस्थापक एवं वेबसाइट जानकारी सफलतापूर्वक अपडेट हो गई!", "success");
+  };
+
   // --- Bulk Import Engine ---
   const bulkImport = async (type, items) => {
     assertAdminPrivilege("डेटा बल्क आयात");
@@ -1125,7 +1176,14 @@ export const AppProvider = ({ children }) => {
       isAutoSyncingNews,
       lastNewsSyncTime,
       liveWeather,
-      refreshLiveWeather
+      refreshLiveWeather,
+
+      // Founder & Ownership exports
+      founderInfo,
+      setFounderInfo,
+      showAboutModal,
+      setShowAboutModal,
+      updateFounderInfo
     }}>
       {children}
     </AppContext.Provider>

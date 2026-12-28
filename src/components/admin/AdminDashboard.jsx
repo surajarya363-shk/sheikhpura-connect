@@ -35,7 +35,9 @@ import {
   Sparkles,
   CloudSun,
   RefreshCw,
-  Sliders
+  Sliders,
+  Award,
+  Globe
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
@@ -81,11 +83,30 @@ export const AdminDashboard = () => {
     isAutoSyncingNews,
     lastNewsSyncTime,
     liveWeather,
-    refreshLiveWeather
+    refreshLiveWeather,
+
+    // Founder & Branding
+    founderInfo,
+    updateFounderInfo
   } = useApp();
 
-  // Admin sub-tabs: 'buses', 'bookings', 'news', 'trains', 'directory', 'alert', 'automations', 'bulk'
+  // Admin sub-tabs: 'buses', 'bookings', 'news', 'trains', 'directory', 'alert', 'automations', 'bulk', 'branding'
   const [activeTab, setActiveTab] = useState('buses');
+
+  // Founder profile form state
+  const [founderForm, setFounderForm] = useState(() => ({
+    name: founderInfo?.name || "सूरज आर्य (Suraj Arya)",
+    role: founderInfo?.role || "Founder & Lead Architect (संस्थापक)",
+    location: founderInfo?.location || "शेखपुरा, बिहार",
+    email: founderInfo?.email || "surajarya363@gmail.com",
+    phone: founderInfo?.phone || "+91 9835123456",
+    website: founderInfo?.website || "https://sheikhpuraconnect.web.app",
+    portfolioUrl: founderInfo?.portfolioUrl || "https://surajarya.in",
+    whatsapp: founderInfo?.whatsapp || "919835123456",
+    bio: founderInfo?.bio || "",
+    version: founderInfo?.version || "v2.5.0 Pro",
+    copyrightYear: founderInfo?.copyrightYear || "2026"
+  }));
 
   // Modals & form state
   const [showAddBusModal, setShowAddBusModal] = useState(false);
@@ -435,6 +456,18 @@ export const AdminDashboard = () => {
           >
             <Upload className="w-4 h-4" />
             <span>बल्क इम्पोर्ट (CSV/JSON)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('branding')}
+            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
+              activeTab === 'branding'
+                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
+                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+            }`}
+          >
+            <Award className="w-4 h-4" />
+            <span>संस्थापक व वेबसाइट</span>
           </button>
         </div>
       </div>
@@ -1325,6 +1358,207 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
             >
               डेटा पार्स करें एवं डेटाबेस में जोड़ें (Import Now)
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 9. FOUNDER, CREATOR OWNERSHIP & OFFICIAL WEB SETTINGS */}
+      {/* ============================================================== */}
+      {activeTab === 'branding' && (
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-base font-black text-white flex items-center space-x-2">
+              <Award className="w-5 h-5 text-amber-400" />
+              <span>संस्थापक स्वामित्व, परिकल्पना एवं वेबसाइट प्रबंधन</span>
+            </h2>
+            <p className="text-xs text-slate-400">
+              इस ऐप की मूल अवधारणा और आपके स्वामित्व का विवरण यहाँ से नियंत्रित करें। यह ऐप के होम, फुटर और परिचय में लाइव दिखाई देगा।
+            </p>
+          </div>
+
+          {/* Form */}
+          <form 
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateFounderInfo(founderForm);
+            }} 
+            className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 space-y-4"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  संस्थापक / क्रिएटर का नाम (Founder Name) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={founderForm.name}
+                  onChange={(e) => setFounderForm({ ...founderForm, name: e.target.value })}
+                  placeholder="उदा. सूरज आर्य (Suraj Arya)"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  पद / भूमिका (Designation / Role) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={founderForm.role}
+                  onChange={(e) => setFounderForm({ ...founderForm, role: e.target.value })}
+                  placeholder="उदा. Founder & Creator (संस्थापक)"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  आधिकारिक वेबसाइट URL (Official Web Link)
+                </label>
+                <input
+                  type="url"
+                  value={founderForm.website}
+                  onChange={(e) => setFounderForm({ ...founderForm, website: e.target.value })}
+                  placeholder="https://sheikhpuraconnect.web.app"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  पोर्टफोलियो या पर्सनल वेबसाइट (Portfolio Link)
+                </label>
+                <input
+                  type="url"
+                  value={founderForm.portfolioUrl}
+                  onChange={(e) => setFounderForm({ ...founderForm, portfolioUrl: e.target.value })}
+                  placeholder="https://surajarya.in"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  संस्थापक ईमेल (Email Address)
+                </label>
+                <input
+                  type="email"
+                  value={founderForm.email}
+                  onChange={(e) => setFounderForm({ ...founderForm, email: e.target.value })}
+                  placeholder="surajarya363@gmail.com"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  व्हाट्सएप नंबर (WhatsApp Connect)
+                </label>
+                <input
+                  type="text"
+                  value={founderForm.whatsapp}
+                  onChange={(e) => setFounderForm({ ...founderForm, whatsapp: e.target.value })}
+                  placeholder="919835123456"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  स्थान (Location)
+                </label>
+                <input
+                  type="text"
+                  value={founderForm.location}
+                  onChange={(e) => setFounderForm({ ...founderForm, location: e.target.value })}
+                  placeholder="शेखपुरा, बिहार"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                संस्थापक संदेश एवं विज़न (Founder's Vision / Bio) *
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={founderForm.bio}
+                onChange={(e) => setFounderForm({ ...founderForm, bio: e.target.value })}
+                placeholder="शेखपुरा के नागरिकों, दूर-दराज के यात्रियों और मरीजों की सुविधा के लिए इस सम्पूर्ण डिजिटल प्लेटफॉर्म की परिकल्पना और निर्माण सूरज आर्य द्वारा किया गया है..."
+                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs leading-relaxed focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  ऐप वर्शन (App Version)
+                </label>
+                <input
+                  type="text"
+                  value={founderForm.version}
+                  onChange={(e) => setFounderForm({ ...founderForm, version: e.target.value })}
+                  placeholder="v2.5.0 Pro"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  कॉपीराइट वर्ष (Copyright Year)
+                </label>
+                <input
+                  type="text"
+                  value={founderForm.copyrightYear}
+                  onChange={(e) => setFounderForm({ ...founderForm, copyrightYear: e.target.value })}
+                  placeholder="2026"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs sm:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center space-x-1.5"
+            >
+              <Award className="w-4 h-4" />
+              <span>संस्थापक एवं वेबसाइट जानकारी सहेजें (Save Branding Details)</span>
+            </button>
+          </form>
+
+          {/* Live Preview Card */}
+          <div className="p-4 rounded-3xl bg-slate-900/60 border border-slate-800 space-y-2">
+            <span className="text-xs font-bold uppercase text-slate-400">
+              लाइव प्रीव्यू (यह होमपेज व परिचय में इस प्रकार दिखेगा):
+            </span>
+            <div className="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30 flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center space-x-3">
+                <div className="w-11 h-11 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/40 flex items-center justify-center font-black">
+                  SA
+                </div>
+                <div>
+                  <h4 className="text-sm font-extrabold text-white flex items-center space-x-1.5">
+                    <span>{founderForm.name}</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
+                  </h4>
+                  <p className="text-xs text-amber-300">{founderForm.role} • {founderForm.location}</p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono">
+                  {founderForm.website}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       )}

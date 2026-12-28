@@ -11,7 +11,8 @@ export const Navbar = () => {
     cityAlert,
     userAuth,
     setShowUserAuthModal,
-    setShowUserProfileModal
+    setShowUserProfileModal,
+    setShowAboutModal
   } = useApp();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
@@ -110,6 +111,16 @@ export const Navbar = () => {
           >
             <Download className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Install</span>
+          </button>
+
+          {/* About Founder & Web Link Button */}
+          <button
+            onClick={() => setShowAboutModal(true)}
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/15 via-slate-800 to-indigo-500/15 hover:from-amber-500/25 hover:to-indigo-500/25 border border-amber-500/30 text-amber-300 hover:text-white text-xs font-bold transition-all active:scale-95 shadow-sm"
+            title="संस्थापक परिचय एवं वेबसाइट (About Founder & Web)"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">संस्थापक</span>
           </button>
 
           {/* Emergency SOS Button */}

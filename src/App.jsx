@@ -13,6 +13,7 @@ import { EmergencySOSModal } from './components/EmergencySOSModal';
 import { TicketReceiptModal } from './components/TicketReceiptModal';
 import { UserAuthModal } from './components/UserAuthModal';
 import { UserProfileModal } from './components/UserProfileModal';
+import { AboutFounderModal } from './components/AboutFounderModal';
 import { WifiOff, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 const AppContent = () => {
@@ -65,6 +66,7 @@ const AppContent = () => {
       <TicketReceiptModal />
       <UserAuthModal />
       <UserProfileModal />
+      <AboutFounderModal />
 
       {/* Global Floating Toast Notification */}
       {toastMessage && (

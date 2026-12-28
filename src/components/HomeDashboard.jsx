@@ -20,7 +20,10 @@ import {
   ExternalLink,
   ChevronRight,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Award,
+  Globe,
+  Heart
 } from 'lucide-react';
 
 export const HomeDashboard = () => {
@@ -36,7 +39,9 @@ export const HomeDashboard = () => {
     setSelectedBusForBooking,
     setActiveTicket,
     setShowSOSModal,
-    liveWeather
+    liveWeather,
+    founderInfo,
+    setShowAboutModal
   } = useApp();
 
   const [activeSearchFilter, setActiveSearchFilter] = useState('all'); // all, buses, trains, directory, blood
@@ -613,6 +618,134 @@ export const HomeDashboard = () => {
           ))}
         </div>
       </div>
+
+      {/* Founder & App Creator Attribution Spotlight */}
+      <div className="px-4">
+        <div className="relative rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-amber-950/40 p-4 sm:p-5 border border-indigo-500/30 shadow-xl overflow-hidden">
+          <div className="absolute top-0 right-0 -mt-6 -mr-6 w-32 h-32 rounded-full bg-amber-500/10 blur-2xl pointer-events-none"></div>
+
+          <div className="flex items-start justify-between flex-wrap gap-2 mb-2">
+            <div className="flex items-center space-x-2 text-amber-400 text-xs font-black uppercase tracking-wider">
+              <Award className="w-4 h-4" />
+              <span>परिकल्पना एवं निर्माण • Creator's Vision</span>
+            </div>
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              शेखपुरा का अपना डिजिटल हब
+            </span>
+          </div>
+
+          <div className="flex items-center space-x-3.5 mt-2">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-600 p-0.5 shadow-md flex-shrink-0">
+              <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center font-black text-amber-300 text-base">
+                SA
+              </div>
+            </div>
+            <div>
+              <div className="flex items-center space-x-1.5">
+                <h3 className="text-sm sm:text-base font-extrabold text-white">
+                  {founderInfo?.name || "सूरज आर्य (Suraj Arya)"}
+                </h3>
+                <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
+              </div>
+              <p className="text-[11px] text-amber-300 font-semibold">
+                {founderInfo?.role || "Founder & Creator"}
+              </p>
+              <p className="text-[10px] text-slate-400">
+                विचार, रूपरेखा एवं संपूर्ण विकास • शेखपुरा, बिहार
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-300 mt-3 leading-relaxed">
+            "{founderInfo?.bio?.slice(0, 160)}..."
+          </p>
+
+          <div className="mt-3.5 pt-3 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
+            <button
+              onClick={() => setShowAboutModal(true)}
+              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
+            >
+              <span>संस्थापक परिचय व वेबसाइट</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="flex items-center space-x-2">
+              <a
+                href={founderInfo?.website || "https://sheikhpuraconnect.web.app"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-semibold transition-all active:scale-95"
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>वेबसाइट</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+
+              <a
+                href={`https://wa.me/${founderInfo?.whatsapp || "919835123456"}?text=${encodeURIComponent('नमस्ते सूरज जी, मैं शेखपुरा कनेक्ट ऐप के संबंध में संपर्क कर रहा हूँ।')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 text-emerald-300 text-xs font-semibold transition-all active:scale-95"
+              >
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Comprehensive Official Web & App Footer */}
+      <footer className="px-4 pt-6 pb-6 mt-6 border-t border-slate-800/80 text-center space-y-3">
+        <div className="flex items-center justify-center space-x-2">
+          <div className="w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-[10px] font-black text-sky-400">
+            SHK
+          </div>
+          <span className="text-sm font-extrabold text-white">Sheikhpura Connect</span>
+          <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold">
+            PWA & Web
+          </span>
+        </div>
+
+        <p className="text-xs text-slate-400 max-w-sm mx-auto">
+          शेख़पुरा जिले का पहला स्वतंत्र नागरिक यूटिलिटी, बस सीट आरक्षण एवं लाइव ट्रेन पोर्टल।
+        </p>
+
+        <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 max-w-md mx-auto text-xs text-slate-300 space-y-1">
+          <p className="font-bold text-white flex items-center justify-center space-x-1">
+            <Award className="w-3.5 h-3.5 text-amber-400" />
+            <span>परिकल्पना एवं निर्माण: {founderInfo?.name || "सूरज आर्य"}</span>
+          </p>
+          <p className="text-[11px] text-slate-400">
+            कॉपीराइट © {founderInfo?.copyrightYear || '2026'} Sheikhpura Connect • सर्वाधिकार सुरक्षित
+          </p>
+        </div>
+
+        <div className="flex items-center justify-center space-x-3 text-xs text-slate-400 pt-1">
+          <button 
+            onClick={() => setShowAboutModal(true)}
+            className="hover:text-sky-300 underline underline-offset-4 decoration-slate-700 font-semibold"
+          >
+            संस्थापक परिचय
+          </button>
+          <span>•</span>
+          <a 
+            href={founderInfo?.website || "https://sheikhpuraconnect.web.app"}
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="hover:text-sky-300 underline underline-offset-4 decoration-slate-700 font-semibold flex items-center space-x-1"
+          >
+            <span>आधिकारिक वेबसाइट</span>
+            <ExternalLink className="w-2.5 h-2.5" />
+          </a>
+          <span>•</span>
+          <button 
+            onClick={() => setCurrentTab('admin')}
+            className="hover:text-amber-300 underline underline-offset-4 decoration-slate-700 font-semibold"
+          >
+            एडमिन पैनल
+          </button>
+        </div>
+      </footer>
     </div>
   );
 };
