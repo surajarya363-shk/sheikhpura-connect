@@ -1,8 +1,0 @@
-androidx.window.java.area.WindowAreaControllerCallbackAdapter
-androidx.window.java.core.CallbackToFlowAdapter
-androidx.window.java.core.CallbackToFlowAdapter$connect$1$1
-androidx.window.java.core.CallbackToFlowAdapter$connect$1$1$1
-androidx.window.java.embedding.ActivityEmbeddingControllerCallbackAdapter
-androidx.window.java.embedding.OverlayControllerCallbackAdapter
-androidx.window.java.embedding.SplitControllerCallbackAdapter
-androidx.window.java.layout.WindowInfoTrackerCallbackAdapter

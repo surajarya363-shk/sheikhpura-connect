@@ -32,3 +32,9 @@ android/build
 android/app/build
 android/capacitor-cordova-android-plugins/build
 *.apk
+*.idsig
+*.zip
+sheikhpura-pwa-live.zip
+.gemini
+upload
+
