@@ -1,4 +1,6 @@
 import React from 'react';
+import { formatTimeAgo } from '../utils/timeAgo';
+import { FacebookIcon } from './common/FacebookIcon';
 import { 
   X, 
   Calendar, 
@@ -11,7 +13,8 @@ import {
   Tag, 
   MessageCircle,
   Eye,
-  ShieldCheck
+  ShieldCheck,
+  ExternalLink
 } from 'lucide-react';
 
 export const NewsReaderModal = ({ article, isOpen, onClose, onToggleLike, isLiked }) => {
@@ -20,7 +23,9 @@ export const NewsReaderModal = ({ article, isOpen, onClose, onToggleLike, isLike
   const currentLikes = (article.likes || 0) + (isLiked ? 1 : 0);
 
   const handleShare = () => {
-    const text = `📰 *शेख़पुरा बुलेटिन न्यूज़*\n\n🔥 *${article.headline}*\n📅 तारीख: ${article.date} | रिपोर्टर: ${article.author}\n\n${article.description.slice(0, 200)}...\n\n📲 पूरी खबर और ताज़ा अपडेट शेखपुरा कनेक्ट ऐप पर देखें:\n👉 https://sheikhpura.vercel.app/`;
+    const timeStr = formatTimeAgo(article.publishedAt || article.date, 'hi');
+    const sourceStr = article.sourceName ? `\n📌 स्रोत: ${article.sourceName}` : '';
+    const text = `📰 *शेख़पुरा बुलेटिन न्यूज़* (⏱️ ${timeStr})\n\n🔥 *${article.headline}*${sourceStr}\n📅 तारीख: ${article.date} | रिपोर्टर: ${article.author}\n\n${article.description.slice(0, 200)}...\n\n📲 पूरी खबर और ताज़ा अपडेट शेखपुरा कनेक्ट ऐप पर देखें:\n👉 https://sheikhpura.vercel.app/`;
     const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
     window.open(waUrl, '_blank');
   };
@@ -79,17 +84,60 @@ export const NewsReaderModal = ({ article, isOpen, onClose, onToggleLike, isLike
 
           {/* Article Details */}
           <div className="p-5 space-y-4">
-            {/* Meta Row */}
-            <div className="flex items-center space-x-4 text-xs text-slate-400 pb-2 border-b border-slate-800">
-              <span className="flex items-center space-x-1.5">
+            {/* Meta Row with Relative Time ("Kitne der pehle ka hai") */}
+            <div className="flex items-center flex-wrap gap-2 text-xs text-slate-400 pb-2 border-b border-slate-800">
+              <span className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
+                <Clock className="w-3.5 h-3.5 text-amber-400" />
+                <span>{formatTimeAgo(article.publishedAt || article.date, 'hi')}</span>
+              </span>
+              <span className="flex items-center space-x-1.5 text-slate-300">
                 <Calendar className="w-3.5 h-3.5 text-sky-400" />
                 <span>{article.date}</span>
               </span>
-              <span className="flex items-center space-x-1.5">
+              <span className="flex items-center space-x-1.5 text-slate-300">
                 <User className="w-3.5 h-3.5 text-amber-400" />
                 <span className="font-semibold text-slate-200">{article.author}</span>
               </span>
             </div>
+
+            {/* Trusted Facebook Source Banner / Card */}
+            {article.sourceName && (
+              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-sky-950/70 via-slate-900 to-slate-950 border border-sky-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#1877F2]/15 text-[#1877F2] border border-[#1877F2]/30 flex items-center justify-center flex-shrink-0">
+                    <FacebookIcon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-1.5">
+                      <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider">
+                        स्रोत / Facebook Page
+                      </span>
+                      {article.isTrustedSource && (
+                        <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black flex items-center space-x-0.5 border border-emerald-500/30">
+                          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" />
+                          <span>सत्यापित स्रोत</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs sm:text-sm font-black text-white mt-0.5">
+                      {article.sourceName}
+                    </p>
+                  </div>
+                </div>
+
+                {article.sourceUrl && (
+                  <a
+                    href={article.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl bg-[#1877F2] hover:bg-blue-600 text-white text-xs font-bold transition-all shadow-md shadow-[#1877F2]/20 active:scale-95 flex-shrink-0"
+                  >
+                    <FacebookIcon className="w-3.5 h-3.5" />
+                    <span>मूल फेसबुक पोस्ट खोलें ➔</span>
+                  </a>
+                )}
+              </div>
+            )}
 
             {/* Headline */}
             <div>

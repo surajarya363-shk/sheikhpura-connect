@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CityAlertBanner } from './CityAlertBanner';
 import { NextBusSmartCard } from './NextBusSmartCard';
+import { formatTimeAgo } from '../utils/timeAgo';
+import { FacebookIcon } from './common/FacebookIcon';
 import { 
   Search, 
   PhoneCall, 
@@ -737,7 +739,13 @@ export const HomeDashboard = () => {
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">
                     {alert.category === 'lost' ? 'खोया (Lost)' : alert.category === 'found' ? 'पाया (Found)' : 'आपातकालीन'}
                   </span>
-                  <span className="text-slate-400 text-[11px]">📍 {alert.location}</span>
+                  <div className="flex items-center space-x-2 text-[10px]">
+                    <span className="text-amber-400 font-bold flex items-center space-x-0.5">
+                      <Clock className="w-2.5 h-2.5 text-amber-400" />
+                      <span>{formatTimeAgo(alert.publishedAt || alert.date, language)}</span>
+                    </span>
+                    <span className="text-slate-400">📍 {alert.location}</span>
+                  </div>
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-1">
                   {alert.title}
@@ -1012,11 +1020,20 @@ export const HomeDashboard = () => {
                 />
                 <div className="flex-1 flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center space-x-1.5 mb-1">
+                    <div className="flex items-center flex-wrap gap-1.5 mb-1">
                       <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
                         {item.category}
                       </span>
-                      <span className="text-[10px] text-slate-400">{item.date}</span>
+                      <span className="text-[10px] text-amber-300 font-bold flex items-center space-x-0.5 bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-800/40">
+                        <Clock className="w-2.5 h-2.5 text-amber-400" />
+                        <span>{formatTimeAgo(item.publishedAt || item.date, language)}</span>
+                      </span>
+                      {item.sourceName && (
+                        <span className="text-[10px] text-sky-300 font-medium flex items-center space-x-1 truncate max-w-[160px]">
+                          <FacebookIcon className="w-2.5 h-2.5 text-[#1877F2] flex-shrink-0" />
+                          <span className="truncate">{item.sourceName.split('(')[0]}</span>
+                        </span>
+                      )}
                     </div>
                     <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">
                       {item.headline}

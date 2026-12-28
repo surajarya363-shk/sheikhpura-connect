@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { EditBusModal } from './EditBusModal';
+import { formatTimeAgo } from '../../utils/timeAgo';
+import { FacebookIcon } from '../common/FacebookIcon';
 import { 
   Bus, 
   Train, 
@@ -337,6 +339,9 @@ export const AdminDashboard = () => {
     category: 'विकास / Infrastructure',
     description: '',
     author: 'जिला प्रशासन शेखपुरा',
+    sourceName: 'District Administration Sheikhpura (Official Facebook Page)',
+    sourceUrl: 'https://www.facebook.com/districtadmin.sheikhpura',
+    isTrustedSource: true,
     imageUrl: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80'
   });
 
@@ -1859,12 +1864,34 @@ export const AdminDashboard = () => {
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center flex-wrap gap-1.5">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
                           {item.category}
                         </span>
+                        <span className="text-amber-400 font-bold flex items-center space-x-1 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-800/40 text-[10px]">
+                          <Clock className="w-3 h-3 text-amber-400" />
+                          <span>{formatTimeAgo(item.publishedAt || item.date)}</span>
+                        </span>
                         <span className="text-xs text-slate-400">प्रेषक: {item.author}</span>
                       </div>
+
+                      {item.sourceName && (
+                        <div className="flex items-center space-x-1.5 text-xs text-sky-300 mt-1">
+                          <FacebookIcon className="w-3.5 h-3.5 text-[#1877F2] flex-shrink-0" />
+                          <span>स्रोत: <strong>{item.sourceName}</strong></span>
+                          {item.sourceUrl && (
+                            <a 
+                              href={item.sourceUrl} 
+                              target="_blank" 
+                              rel="noopener noreferrer" 
+                              className="text-sky-400 hover:text-sky-200 underline text-[11px] ml-1"
+                            >
+                              पोस्ट लिंक देखें ↗
+                            </a>
+                          )}
+                        </div>
+                      )}
+
                       <h4 className="text-sm font-bold text-white">{item.headline}</h4>
                       <p className="text-xs text-slate-300">{item.description}</p>
                     </div>
@@ -1911,7 +1938,26 @@ export const AdminDashboard = () => {
               >
                 <div>
                   <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-1">{item.headline}</h4>
-                  <p className="text-[11px] text-slate-400">{item.date} • {item.category} {item.isAutoFetched && <span className="text-sky-400 font-bold ml-1">• ऑटो-अपडेट</span>}</p>
+                  <p className="text-[11px] text-slate-400 flex items-center flex-wrap gap-1.5 mt-0.5">
+                    <span className="text-amber-300 font-bold flex items-center space-x-0.5">
+                      <Clock className="w-2.5 h-2.5 text-amber-400" />
+                      <span>{formatTimeAgo(item.publishedAt || item.date)}</span>
+                    </span>
+                    <span>•</span>
+                    <span>{item.date}</span>
+                    <span>•</span>
+                    <span>{item.category}</span>
+                    {item.sourceName && (
+                      <>
+                        <span>•</span>
+                        <span className="text-sky-300 flex items-center space-x-0.5">
+                          <FacebookIcon className="w-2.5 h-2.5 text-[#1877F2]" />
+                          <span>{item.sourceName.split('(')[0]}</span>
+                        </span>
+                      </>
+                    )}
+                    {item.isAutoFetched && <span className="text-sky-400 font-bold ml-1">• ऑटो-अपडेट</span>}
+                  </p>
                 </div>
                 <button
                   onClick={() => {
@@ -3277,7 +3323,13 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
                           {alert.category}
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-400">{alert.date}</span>
+                      <div className="flex items-center space-x-2 text-[11px]">
+                        <span className="text-amber-400 font-bold flex items-center space-x-1 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-800/40 text-[10px]">
+                          <Clock className="w-3 h-3 text-amber-400" />
+                          <span>{formatTimeAgo(alert.publishedAt || alert.date)}</span>
+                        </span>
+                        <span className="text-slate-400">{alert.date}</span>
+                      </div>
                     </div>
 
                     <h4 className="text-sm font-black text-white">{alert.title}</h4>
@@ -4234,6 +4286,53 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
                   onChange={(e) => setNewNews({ ...newNews, description: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs resize-none"
                 />
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+                <div className="flex items-center space-x-1.5 text-xs font-bold text-sky-400">
+                  <FacebookIcon className="w-3.5 h-3.5 text-[#1877F2]" />
+                  <span>Facebook पेज & सत्यापित स्रोत सेटिंग्स</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                      स्रोत / Facebook पेज का नाम *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newNews.sourceName}
+                      onChange={(e) => setNewNews({ ...newNews, sourceName: e.target.value })}
+                      placeholder="उदा. District Administration Sheikhpura (Official Page)"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs placeholder-slate-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                      मूल फेसबुक पोस्ट / पेज URL
+                    </label>
+                    <input
+                      type="url"
+                      value={newNews.sourceUrl}
+                      onChange={(e) => setNewNews({ ...newNews, sourceUrl: e.target.value })}
+                      placeholder="https://www.facebook.com/..."
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs placeholder-slate-500"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center space-x-2 text-xs text-slate-300 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={newNews.isTrustedSource}
+                    onChange={(e) => setNewNews({ ...newNews, isTrustedSource: e.target.checked })}
+                    className="w-4 h-4 rounded text-sky-600 focus:ring-0 bg-slate-900 border-slate-700"
+                  />
+                  <span className="font-bold flex items-center space-x-1 text-emerald-400">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>सत्यापित / आधिकारिक स्रोत (Verified Trusted Source)</span>
+                  </span>
+                </label>
               </div>
 
               <div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Newspaper, X, Image as ImageIcon, Send, User, Phone, Tag, AlertCircle } from 'lucide-react';
+import { FacebookIcon } from './common/FacebookIcon';
+import { Newspaper, X, Image as ImageIcon, Send, User, Phone, Tag, AlertCircle, Link } from 'lucide-react';
 
 export const SubmitNewsModal = ({ isOpen, onClose }) => {
   const { submitCitizenNews } = useApp();
@@ -12,6 +13,8 @@ export const SubmitNewsModal = ({ isOpen, onClose }) => {
     description: '',
     author: '',
     reporterPhone: '',
+    sourceName: '',
+    sourceUrl: '',
     imageUrl: ''
   });
 
@@ -63,6 +66,9 @@ export const SubmitNewsModal = ({ isOpen, onClose }) => {
         description: formData.description.trim(),
         author: `${formData.author.trim()} (Citizen Reporter)`,
         reporterPhone: formData.reporterPhone.trim(),
+        sourceName: formData.sourceName.trim() || `${formData.author.trim()} (नागरिक रिपोर्ट)`,
+        sourceUrl: formData.sourceUrl.trim(),
+        isTrustedSource: false,
         imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80'
       });
       onClose();
@@ -226,6 +232,40 @@ export const SubmitNewsModal = ({ isOpen, onClose }) => {
                 placeholder="उदा. 9835123456"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
               />
+            </div>
+          </div>
+
+          {/* Facebook Source / Reference Info */}
+          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+            <div className="flex items-center space-x-1.5 text-xs font-bold text-sky-400">
+              <FacebookIcon className="w-3.5 h-3.5 text-[#1877F2]" />
+              <span>समाचार स्रोत या फेसबुक पेज (यदि उपलब्ध हो)</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                  स्रोत का नाम (Source Name)
+                </label>
+                <input
+                  type="text"
+                  value={formData.sourceName}
+                  onChange={(e) => setFormData({ ...formData, sourceName: e.target.value })}
+                  placeholder="उदा. Sheikhpura Live News (FB)"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs placeholder-slate-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                  फेसबुक पोस्ट लिंक (FB Post URL)
+                </label>
+                <input
+                  type="url"
+                  value={formData.sourceUrl}
+                  onChange={(e) => setFormData({ ...formData, sourceUrl: e.target.value })}
+                  placeholder="https://facebook.com/..."
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs placeholder-slate-500"
+                />
+              </div>
             </div>
           </div>
 

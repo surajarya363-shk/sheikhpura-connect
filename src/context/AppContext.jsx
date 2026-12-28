@@ -92,8 +92,22 @@ export const AppProvider = ({ children }) => {
   });
 
   const [news, setNews] = useState(() => {
-    const saved = localStorage.getItem('shk_news');
-    return saved ? JSON.parse(saved) : initialNews;
+    try {
+      const saved = localStorage.getItem('shk_news');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.map(item => ({
+          ...item,
+          publishedAt: item.publishedAt || (item.date ? `${item.date}T10:00:00Z` : new Date().toISOString()),
+          sourceName: item.sourceName || (item.author ? `${item.author} (Local Desk)` : "Sheikhpura News Official (FB Page)"),
+          sourceUrl: item.sourceUrl || "https://www.facebook.com/districtadmin.sheikhpura",
+          isTrustedSource: item.isTrustedSource !== undefined ? item.isTrustedSource : true
+        }));
+      }
+      return initialNews;
+    } catch {
+      return initialNews;
+    }
   });
 
   const [bookings, setBookings] = useState(() => {
@@ -127,8 +141,19 @@ export const AppProvider = ({ children }) => {
   });
 
   const [communityHelp, setCommunityHelp] = useState(() => {
-    const saved = localStorage.getItem('shk_community_help');
-    return saved ? JSON.parse(saved) : initialCommunityHelp;
+    try {
+      const saved = localStorage.getItem('shk_community_help');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.map(item => ({
+          ...item,
+          publishedAt: item.publishedAt || (item.date ? `${item.date}T10:00:00Z` : new Date().toISOString())
+        }));
+      }
+      return initialCommunityHelp;
+    } catch {
+      return initialCommunityHelp;
+    }
   });
 
   const [goldSilverRates, setGoldSilverRates] = useState(() => {
@@ -1002,11 +1027,16 @@ export const AppProvider = ({ children }) => {
       throw new Error("⚠️ आपका मोबाइल नंबर ब्लॉक सूची में है। सहायता हेतु एडमिन से संपर्क करें।");
     }
 
+    const now = new Date();
     const newReport = {
       ...reportData,
       id: `rep-${Date.now()}`,
       status: 'pending',
-      date: new Date().toISOString().split('T')[0],
+      date: now.toISOString().split('T')[0],
+      publishedAt: now.toISOString(),
+      sourceName: reportData.sourceName?.trim() || `${reportData.author || "Citizen Reporter"} (नागरिक रिपोर्ट)`,
+      sourceUrl: reportData.sourceUrl?.trim() || "",
+      isTrustedSource: Boolean(reportData.isTrustedSource),
       likes: 0
     };
     setNews(prev => [newReport, ...prev]);
@@ -1024,11 +1054,16 @@ export const AppProvider = ({ children }) => {
 
   const publishNewsDirect = async (newsItem) => {
     assertAdminPrivilege("सीधा समाचार प्रकाशित करना");
+    const now = new Date();
     const directNews = {
       ...newsItem,
       id: newsItem.id || `news-${Date.now()}`,
       status: 'approved',
-      date: newsItem.date || new Date().toISOString().split('T')[0],
+      date: newsItem.date || now.toISOString().split('T')[0],
+      publishedAt: newsItem.publishedAt || now.toISOString(),
+      sourceName: newsItem.sourceName?.trim() || "District Administration Sheikhpura (Official Facebook Page)",
+      sourceUrl: newsItem.sourceUrl?.trim() || "https://www.facebook.com/districtadmin.sheikhpura",
+      isTrustedSource: newsItem.isTrustedSource !== undefined ? Boolean(newsItem.isTrustedSource) : true,
       likes: newsItem.likes || 0
     };
     setNews(prev => [directNews, ...prev]);
@@ -1294,6 +1329,7 @@ export const AppProvider = ({ children }) => {
       throw new Error("⚠️ आपका मोबाइल नंबर ब्लॉक सूची में है। कृपया सहायता हेतु एडमिन से संपर्क करें।");
     }
 
+    const now = new Date();
     const newAlert = {
       id: `help-${Date.now()}`,
       title: alertData.title.trim(),
@@ -1303,7 +1339,8 @@ export const AppProvider = ({ children }) => {
       contactName: alertData.contactName.trim(),
       contactPhone: alertData.contactPhone.trim(),
       location: alertData.location?.trim() || 'शेखपुरा',
-      date: new Date().toISOString().split('T')[0],
+      date: now.toISOString().split('T')[0],
+      publishedAt: now.toISOString(),
       imageUrl: alertData.imageUrl || '',
       reward: alertData.reward?.trim() || '',
       urgent: alertData.category === 'urgent_blood' || Boolean(alertData.urgent)

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { SubmitNewsModal } from './SubmitNewsModal';
 import { NewsReaderModal } from './NewsReaderModal';
+import { formatTimeAgo } from '../utils/timeAgo';
+import { FacebookIcon } from './common/FacebookIcon';
 import { 
   Newspaper, 
   Plus, 
@@ -18,11 +20,13 @@ import {
   Zap,
   CheckCircle2,
   Eye,
-  Maximize2
+  Maximize2,
+  ExternalLink,
+  ShieldCheck
 } from 'lucide-react';
 
 export const LocalNews = () => {
-  const { news, autoFetchNewsNow, isAutoSyncingNews, lastNewsSyncTime } = useApp();
+  const { news, autoFetchNewsNow, isAutoSyncingNews, lastNewsSyncTime, language } = useApp();
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [newsSearch, setNewsSearch] = useState('');
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -48,13 +52,16 @@ export const LocalNews = () => {
       item.headline.toLowerCase().includes(q) ||
       (item.englishTitle && item.englishTitle.toLowerCase().includes(q)) ||
       item.description.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q);
+      item.category.toLowerCase().includes(q) ||
+      (item.sourceName && item.sourceName.toLowerCase().includes(q));
 
     return matchesCat && matchesSearch;
   });
 
   const handleShare = (item) => {
-    const text = `📰 *शेख़पुरा बुलेटिन न्यूज़*\n\n🔥 *${item.headline}*\n📅 तारीख: ${item.date} | रिपोर्टर: ${item.author}\n\n${item.description.slice(0, 160)}...\n\n📲 पूरी खबर और ताज़ा शेखपुरा अपडेट देखें:\n👉 https://sheikhpura.vercel.app/`;
+    const timeStr = formatTimeAgo(item.publishedAt || item.date, 'hi');
+    const sourceStr = item.sourceName ? `\n📌 स्रोत: ${item.sourceName}` : '';
+    const text = `📰 *शेख़पुरा बुलेटिन न्यूज़* (⏱️ ${timeStr})\n\n🔥 *${item.headline}*${sourceStr}\n📅 तारीख: ${item.date} | रिपोर्टर: ${item.author}\n\n${item.description.slice(0, 160)}...\n\n📲 पूरी खबर और ताज़ा शेखपुरा अपडेट देखें:\n👉 https://sheikhpura.vercel.app/`;
     const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
     window.open(waUrl, '_blank');
   };
@@ -194,19 +201,51 @@ export const LocalNews = () => {
                 {/* Content */}
                 <div className="p-4 flex-1 flex flex-col justify-between">
                   <div>
-                    {/* Meta info */}
-                    <div className="flex items-center space-x-3 text-slate-400 text-xs mb-2">
-                      <span className="flex items-center space-x-1">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{item.date}</span>
+                    {/* Meta info with Relative Time ("Kitne der pehle ka hai") */}
+                    <div className="flex items-center flex-wrap gap-y-1 gap-x-2.5 text-slate-400 text-xs mb-2">
+                      <span className="flex items-center space-x-1 text-amber-300 font-bold bg-amber-950/40 border border-amber-800/40 px-2 py-0.5 rounded-lg">
+                        <Clock className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{formatTimeAgo(item.publishedAt || item.date, language)}</span>
                       </span>
-                      <span className="flex items-center space-x-1">
-                        <User className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{item.author}</span>
+                      <span className="flex items-center space-x-1 text-slate-400">
+                        <Calendar className="w-3 h-3 text-slate-500" />
+                        <span className="text-[11px]">{item.date}</span>
                       </span>
-                      <span className="text-slate-600">•</span>
-                      <span className="text-[11px] text-sky-400 font-medium">2 मिनट पढ़ें</span>
+                      <span className="flex items-center space-x-1 text-slate-400">
+                        <User className="w-3 h-3 text-slate-500" />
+                        <span className="text-[11px]">{item.author}</span>
+                      </span>
                     </div>
+
+                    {/* Trusted Facebook Source Attribution Badge */}
+                    {item.sourceName && (
+                      <div className="flex items-center flex-wrap gap-1.5 mb-2.5">
+                        <div className="inline-flex items-center space-x-1.5 text-xs text-sky-200 bg-sky-950/70 border border-sky-800/60 px-2.5 py-1 rounded-xl shadow-sm">
+                          <FacebookIcon className="w-3.5 h-3.5 text-[#1877F2] flex-shrink-0" />
+                          <span className="font-bold text-[11px] truncate max-w-[220px] sm:max-w-none">
+                            स्रोत: {item.sourceName}
+                          </span>
+                          {item.isTrustedSource && (
+                            <span className="flex items-center text-emerald-400 text-[10px] font-black pl-0.5" title="सत्यापित फेसबुक पेज / Trusted Source">
+                              <CheckCircle2 className="w-3 h-3 mr-0.5" />
+                              सत्यापित
+                            </span>
+                          )}
+                        </div>
+                        {item.sourceUrl && (
+                          <a
+                            href={item.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center space-x-1 text-[11px] font-bold text-sky-300 hover:text-white bg-slate-800/80 hover:bg-sky-600 px-2.5 py-1 rounded-xl border border-slate-700 hover:border-sky-500 transition-colors active:scale-95 shadow-sm"
+                            title="मूल फेसबुक पोस्ट देखें"
+                          >
+                            <span>मूल फेसबुक पोस्ट देखें ➔</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
 
                     {/* Headline */}
                     <h2 

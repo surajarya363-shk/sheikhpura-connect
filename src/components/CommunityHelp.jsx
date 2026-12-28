@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { PostHelpAlertModal } from './PostHelpAlertModal';
+import { formatTimeAgo } from '../utils/timeAgo';
 import { 
   AlertTriangle, 
   Search, 
@@ -65,10 +66,11 @@ export const CommunityHelp = () => {
   };
 
   const handleShare = (item) => {
-    const text = `📢 *शेखपुरा कम्युनिटी अलर्ट (Khoya-Paya & Help)*\n\n` +
+    const timeStr = formatTimeAgo(item.publishedAt || item.date, 'hi');
+    const text = `📢 *शेखपुरा कम्युनिटी अलर्ट (Khoya-Paya & Help)* (⏱️ ${timeStr})\n\n` +
       `🚨 *${item.title}*\n` +
       `📍 स्थान: ${item.location}\n` +
-      `📅 तारीख: ${item.date}\n` +
+      `📅 तारीख: ${item.date} (${timeStr})\n` +
       `📞 संपर्क: ${item.contactName} (${item.contactPhone})\n\n` +
       `📝 विवरण:\n${item.description}\n\n` +
       (item.reward ? `🎁 इनाम/पुरस्कार: *${item.reward}*\n\n` : '') +
@@ -157,8 +159,8 @@ export const CommunityHelp = () => {
               }`}
             >
               <div>
-                {/* Top Badge & Date */}
-                <div className="flex items-center justify-between gap-2 mb-2">
+                {/* Top Badge & Date with Relative Time ("Kitne der pehle ka hai") */}
+                <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                   <div className="flex items-center space-x-2">
                     {getCategoryBadge(item.category)}
                     {item.reward && (
@@ -167,10 +169,16 @@ export const CommunityHelp = () => {
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-400 flex items-center space-x-1">
-                    <Calendar className="w-3 h-3 text-slate-400" />
-                    <span>{item.date}</span>
-                  </span>
+                  <div className="flex items-center space-x-2 text-[11px]">
+                    <span className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
+                      <Clock className="w-3 h-3 text-amber-400" />
+                      <span>{formatTimeAgo(item.publishedAt || item.date, language)}</span>
+                    </span>
+                    <span className="text-slate-400 flex items-center space-x-1">
+                      <Calendar className="w-3 h-3 text-slate-500" />
+                      <span>{item.date}</span>
+                    </span>
+                  </div>
                 </div>
 
                 {/* Title */}
