@@ -15,7 +15,9 @@ import {
   Cpu, 
   Award,
   CheckCircle2,
-  Copy
+  Copy,
+  Smartphone,
+  Download
 } from 'lucide-react';
 
 export const AboutFounderModal = () => {
@@ -145,11 +147,41 @@ export const AboutFounderModal = () => {
           </div>
 
           {/* Official Website & App Details */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
               <Globe className="w-4 h-4 text-sky-400" />
               <span>Official Web & App Links (आधिकारिक वेब एवं लिंक)</span>
             </h4>
+
+            {/* Native Android APK Download Card */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 border border-emerald-500/50 flex items-center justify-between flex-wrap gap-2 shadow-lg">
+              <div className="flex items-center space-x-2.5">
+                <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center space-x-1.5">
+                    <p className="text-xs font-black text-white">Android ऐप डाउनलोड करें (Native APK)</p>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300">
+                      4.6 MB
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    अपने Android Tablet या फोन में सीधे इंस्टॉल करने के लिए
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href="https://drive.google.com/file/d/1-pvVpjetQt2Uyd-cAlsXbIPARJpBpkD1/view"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow-md active:scale-95 transition-all"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>APK डाउनलोड (Google Drive)</span>
+              </a>
+            </div>
 
             {/* Website Link Card */}
             <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between flex-wrap gap-2">

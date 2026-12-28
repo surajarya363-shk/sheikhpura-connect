@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sheikhpura Connect</string>
+    <string name="title_activity_main">Sheikhpura Connect</string>
+    <string name="package_name">in.sheikhpuraconnect.app</string>
+    <string name="custom_url_scheme">in.sheikhpuraconnect.app</string>
+</resources>
