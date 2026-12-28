@@ -47,6 +47,7 @@ export const HomeDashboard = () => {
     news, 
     studentsCorner,
     mandiBhav,
+    goldSilverRates,
     utilities,
     communityHelp,
     setSelectedBusForBooking,
@@ -548,6 +549,61 @@ export const HomeDashboard = () => {
                 <span>बिजली (1912)</span>
               </a>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2B. GOLD & SILVER RATES CARD (शेखपुरा सर्राफा भाव - 24K, 22K, 18K & Silver) */}
+      <div className="px-4">
+        <div className="rounded-3xl bg-gradient-to-br from-yellow-950/50 via-slate-900 to-amber-950/40 border border-yellow-600/30 p-4 sm:p-5 shadow-xl">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center space-x-2">
+              <span className="p-2 rounded-xl bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
+                <Sparkles className="w-5 h-5 text-yellow-400" />
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white flex items-center space-x-1.5 flex-wrap">
+                  <span>{language === 'hi' ? 'सोना एवं चांदी का ताज़ा भाव' : 'Gold & Silver Bullion Rates'}</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 font-bold">हॉलमार्क 916</span>
+                </h3>
+                <p className="text-[11px] text-yellow-300/80 font-bold">
+                  ⏱️ {goldSilverRates?.lastUpdated || 'आज का भाव'} • शेखपुरा सर्राफा बाजार
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setCurrentTab('mandi')}
+              className="text-xs text-yellow-400 hover:text-yellow-300 font-bold flex items-center space-x-1 flex-shrink-0"
+            >
+              <span>{language === 'hi' ? 'पूरा भाव' : 'All Rates'}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Bullion Rates Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
+            {(goldSilverRates?.items || []).slice(0, 4).map((g) => (
+              <div
+                key={g.id}
+                onClick={() => setCurrentTab('mandi')}
+                className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-yellow-500/40 cursor-pointer transition-all active:scale-95"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-slate-300 font-bold">{g.shortName}</span>
+                  {g.trend === 'up' && <span className="text-[10px] text-rose-400 font-black">▲ तेजी</span>}
+                  {g.trend === 'down' && <span className="text-[10px] text-emerald-400 font-black">▼ गिरावट</span>}
+                  {g.trend === 'stable' && <span className="text-[10px] text-slate-400 font-bold">- स्थिर</span>}
+                </div>
+                <div className="mt-1">
+                  <span className="text-sm font-black text-yellow-400">₹{Number(g.rate).toLocaleString('en-IN')}</span>
+                  <span className="text-[10px] text-slate-400 ml-1">/{g.unit?.includes('10') ? '10g' : '1kg'}</span>
+                </div>
+                <div className="flex items-center justify-between mt-0.5">
+                  <span className="text-[10px] text-slate-400 truncate">{g.purity}</span>
+                  {g.change && <span className="text-[10px] text-amber-300/80 font-medium">{g.change}</span>}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

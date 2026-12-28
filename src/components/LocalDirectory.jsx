@@ -77,6 +77,10 @@ https://sheikhpura.vercel.app/`;
       (item.address && item.address.toLowerCase().includes(q));
 
     return matchesCat && matchesSearch;
+  }).sort((a, b) => {
+    if (a.featured && !b.featured) return -1;
+    if (!a.featured && b.featured) return 1;
+    return 0;
   });
 
   // Filter Blood Donors
@@ -283,18 +287,31 @@ https://sheikhpura.vercel.app/`;
               filteredDirectory.map((item) => (
                 <div
                   key={item.id}
-                  className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800/90 hover:border-slate-700 shadow-md transition-all"
+                  className={`p-4 rounded-2xl shadow-md transition-all relative ${
+                    item.featured 
+                      ? 'bg-gradient-to-br from-amber-950/30 via-slate-900 to-slate-900 border-2 border-amber-500/60 shadow-amber-500/10' 
+                      : 'bg-slate-900/90 border border-slate-800/90 hover:border-slate-700'
+                  }`}
                 >
+                  {item.featured && (
+                    <div className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow flex items-center space-x-1">
+                      <Star className="w-3 h-3 fill-slate-950" />
+                      <span>Featured • प्रमुख</span>
+                    </div>
+                  )}
+
                   <div className="flex items-start justify-between">
                     <div className="flex items-start space-x-3">
-                      <div className="p-2.5 rounded-2xl bg-slate-950 border border-slate-800 flex-shrink-0 mt-0.5">
+                      <div className={`p-2.5 rounded-2xl border flex-shrink-0 mt-0.5 ${
+                        item.featured ? 'bg-amber-500/20 border-amber-500/40' : 'bg-slate-950 border-slate-800'
+                      }`}>
                         {getCategoryIcon(item.category)}
                       </div>
                       <div>
-                        <div className="flex items-center space-x-1.5">
+                        <div className="flex items-center space-x-1.5 flex-wrap">
                           <h3 className="text-sm sm:text-base font-bold text-white">{item.name}</h3>
                           {item.verified && (
-                            <CheckCircle className="w-4 h-4 text-sky-400" title="Verified" />
+                            <CheckCircle className="w-4 h-4 text-sky-400" title="Verified (प्रमाणित)" />
                           )}
                         </div>
                         <p className="text-xs font-medium text-slate-300 mt-0.5">{item.specialty}</p>

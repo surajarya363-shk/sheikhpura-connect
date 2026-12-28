@@ -290,7 +290,8 @@ export const initialDirectory = [
     whatsapp: "9431801234",
     fee: "₹300",
     rating: 4.8,
-    verified: true
+    verified: true,
+    featured: true
   },
   {
     id: "dir-2",
@@ -943,6 +944,88 @@ export const initialCommunityHelp = [
     location: "कटरा चौक, शेखपुरा",
     date: "2026-12-28",
     imageUrl: ""
+  }
+];
+
+export const initialGoldSilverRates = {
+  lastUpdated: "28 दिसंबर 2026, सुबह 09:30 AM",
+  source: "शेखपुरा सर्राफा बाजार (हॉलमार्क 916 शुद्धता दरें)",
+  items: [
+    {
+      id: "gold-24k",
+      metal: "gold",
+      name: "सोना 24 कैरेट (शुद्ध 99.9%)",
+      shortName: "24K Gold",
+      rate: 79250,
+      unit: "प्रति 10 ग्राम",
+      trend: "up", // up, down, stable
+      change: "+₹350",
+      purity: "99.9% फाइन",
+      note: "फाइन गोल्ड बार / बिस्कुट दर"
+    },
+    {
+      id: "gold-22k",
+      metal: "gold",
+      name: "सोना 22 कैरेट (गहना 916)",
+      shortName: "22K Gold (Hallmark)",
+      rate: 72650,
+      unit: "प्रति 10 ग्राम",
+      trend: "up",
+      change: "+₹320",
+      purity: "91.6% हॉलमार्क",
+      note: "पारंपरिक आभूषण निर्माण दर"
+    },
+    {
+      id: "gold-18k",
+      metal: "gold",
+      name: "सोना 18 कैरेट (फैंसी 750)",
+      shortName: "18K Gold",
+      rate: 59450,
+      unit: "प्रति 10 ग्राम",
+      trend: "stable",
+      change: "₹0",
+      purity: "75.0% हॉलमार्क",
+      note: "डायमंड एवं स्टोन ज्वेलरी"
+    },
+    {
+      id: "silver-1kg",
+      metal: "silver",
+      name: "चांदी सिल्ली (999 फाइन)",
+      shortName: "Silver (1 Kg)",
+      rate: 93500,
+      unit: "प्रति 1 किलोग्राम",
+      trend: "down",
+      change: "-₹400",
+      purity: "99.9% शुद्ध",
+      note: "सिल्वर बार एवं थोक सिल्लियां"
+    },
+    {
+      id: "silver-10g",
+      metal: "silver",
+      name: "चांदी खुदरा / सिक्का",
+      shortName: "Silver (10g)",
+      rate: 935,
+      unit: "प्रति 10 ग्राम",
+      trend: "down",
+      change: "-₹4",
+      purity: "99.9% शुद्ध",
+      note: "चांदी के सिक्के एवं खुदरा आभूषण"
+    }
+  ]
+};
+
+export const initialBlockedNumbers = [
+  {
+    id: "blk-1",
+    phone: "9999999999",
+    reason: "फेक बुकिंग एवं परीक्षण स्पैम",
+    blockedAt: "2026-12-20"
+  },
+  {
+    id: "blk-2",
+    phone: "8888888888",
+    reason: "भ्रामक समाचार एवं अफवाह",
+    blockedAt: "2026-12-22"
   }
 ];
 

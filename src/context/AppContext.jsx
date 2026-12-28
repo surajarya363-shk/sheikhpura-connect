@@ -27,7 +27,9 @@ import {
   initialStudentsCorner,
   initialMandiBhav,
   initialUtilities,
-  initialCommunityHelp
+  initialCommunityHelp,
+  initialGoldSilverRates,
+  initialBlockedNumbers
 } from '../data/initialData';
 import { 
   fetchAutomatedNewsUpdates, 
@@ -125,6 +127,16 @@ export const AppProvider = ({ children }) => {
   const [communityHelp, setCommunityHelp] = useState(() => {
     const saved = localStorage.getItem('shk_community_help');
     return saved ? JSON.parse(saved) : initialCommunityHelp;
+  });
+
+  const [goldSilverRates, setGoldSilverRates] = useState(() => {
+    const saved = localStorage.getItem('shk_gold_silver_rates');
+    return saved ? JSON.parse(saved) : initialGoldSilverRates;
+  });
+
+  const [blockedNumbers, setBlockedNumbers] = useState(() => {
+    const saved = localStorage.getItem('shk_blocked_numbers');
+    return saved ? JSON.parse(saved) : initialBlockedNumbers;
   });
 
   // Admin authentication state
@@ -334,6 +346,14 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('shk_community_help', JSON.stringify(communityHelp));
   }, [communityHelp]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_gold_silver_rates', JSON.stringify(goldSilverRates));
+  }, [goldSilverRates]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_blocked_numbers', JSON.stringify(blockedNumbers));
+  }, [blockedNumbers]);
 
   // --- AUTOMATION 1: DAILY MIDNIGHT BUS SEATS RESET ---
   useEffect(() => {
@@ -550,8 +570,97 @@ export const AppProvider = ({ children }) => {
     showToast("सभी बसों की सीटें रीसेट कर दी गईं!", "success");
   };
 
+  const toggleSeatBlock = async (busId, seatNumber) => {
+    assertAdminPrivilege("सीट ब्लॉक / अनब्लॉक करना");
+    const targetBus = buses.find(b => b.id === busId);
+    if (!targetBus) return;
+
+    const booked = targetBus.bookedSeats || [];
+    const isAlreadyBooked = booked.includes(seatNumber);
+    const updatedSeats = isAlreadyBooked 
+      ? booked.filter(s => s !== seatNumber) 
+      : [...booked, seatNumber];
+
+    setBuses(prev => prev.map(b => b.id === busId ? { ...b, bookedSeats: updatedSeats } : b));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "buses", busId), { bookedSeats: updatedSeats });
+      } catch (err) {
+        console.error("Firestore toggleSeatBlock error:", err);
+      }
+    }
+    showToast(`सीट नं. ${seatNumber} ${isAlreadyBooked ? 'अनब्लॉक (उपलब्ध)' : 'ब्लॉक (काउंटर सीट)'} कर दी गई!`, "info");
+  };
+
+  const duplicateBus = async (busId) => {
+    assertAdminPrivilege("बस शेड्यूल डुप्लिकेट करना");
+    const original = buses.find(b => b.id === busId);
+    if (!original) return;
+
+    const cloned = {
+      ...original,
+      id: `bus-${Date.now()}`,
+      name: `${original.name} (कॉपी)`,
+      bookedSeats: []
+    };
+
+    setBuses(prev => [cloned, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "buses", cloned.id), cloned);
+      } catch (err) {
+        console.error("Firestore duplicateBus error:", err);
+      }
+    }
+    showToast(`बस "${cloned.name}" का शेड्यूल डुप्लिकेट तैयार हो गया!`, "success");
+    return cloned;
+  };
+
+  const isNumberBlocked = (phone) => {
+    if (!phone) return false;
+    const clean = phone.replace(/[^0-9]/g, '').slice(-10);
+    return (blockedNumbers || []).some(b => {
+      const bClean = (b.phone || '').replace(/[^0-9]/g, '').slice(-10);
+      return bClean && clean && bClean === clean;
+    });
+  };
+
+  const addBlockedNumber = (phone, reason) => {
+    assertAdminPrivilege("नंबर ब्लॉक करना");
+    const clean = (phone || '').replace(/[^0-9]/g, '').slice(-10);
+    if (clean.length < 10) {
+      throw new Error("कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।");
+    }
+    if (isNumberBlocked(clean)) {
+      throw new Error("यह नंबर पहले से ब्लॉक सूची में है।");
+    }
+
+    const newBlocked = {
+      id: `blk-${Date.now()}`,
+      phone: clean,
+      reason: reason?.trim() || "स्पैम गतिविधि एवं फेक रिक्वेस्ट",
+      blockedAt: new Date().toISOString().split('T')[0]
+    };
+
+    setBlockedNumbers(prev => [newBlocked, ...prev]);
+    showToast(`नंबर +91 ${clean} ब्लॉक सूची में जोड़ दिया गया!`, "success");
+    return newBlocked;
+  };
+
+  const removeBlockedNumber = (idOrPhone) => {
+    assertAdminPrivilege("नंबर अनब्लॉक करना");
+    setBlockedNumbers(prev => prev.filter(b => b.id !== idOrPhone && b.phone !== idOrPhone));
+    showToast("नंबर अनब्लॉक कर दिया गया।", "info");
+  };
+
   // --- Seat Booking Flow ---
   const createBooking = async ({ busId, seats, passengerName, passengerPhone, boardingPoint, paymentMode, journeyDate }) => {
+    if (isNumberBlocked(passengerPhone)) {
+      throw new Error("⚠️ आपका मोबाइल नंबर ब्लॉक सूची में है। कृपया सहायता हेतु एडमिन से संपर्क करें।");
+    }
+
     const bus = buses.find(b => b.id === busId);
     if (!bus) throw new Error("Bus not found");
 
@@ -736,6 +845,48 @@ export const AppProvider = ({ children }) => {
     showToast("डायरेक्टरी संपर्क हटाया गया।", "info");
   };
 
+  const toggleDirectoryFeatured = async (itemId) => {
+    assertAdminPrivilege("डायरेक्टरी प्रमुख (Featured) स्थिति बदलना");
+    let nextStatus = false;
+    setDirectory(prev => prev.map(d => {
+      if (d.id === itemId) {
+        nextStatus = !d.featured;
+        return { ...d, featured: nextStatus };
+      }
+      return d;
+    }));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "directory", itemId), { featured: nextStatus });
+      } catch (err) {
+        console.error("Firestore toggleDirectoryFeatured error:", err);
+      }
+    }
+    showToast(nextStatus ? "व्यवसाय को Featured (प्रमुख) चिन्हित किया गया!" : "Featured स्थिति हटाई गई।", "info");
+  };
+
+  const toggleDirectoryVerified = async (itemId) => {
+    assertAdminPrivilege("डायरेक्टरी सत्यापन स्थिति बदलना");
+    let nextStatus = false;
+    setDirectory(prev => prev.map(d => {
+      if (d.id === itemId) {
+        nextStatus = !d.verified;
+        return { ...d, verified: nextStatus };
+      }
+      return d;
+    }));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "directory", itemId), { verified: nextStatus });
+      } catch (err) {
+        console.error("Firestore toggleDirectoryVerified error:", err);
+      }
+    }
+    showToast(nextStatus ? "व्यवसाय को Verified (प्रमाणित) किया गया!" : "सत्यापन हटाया गया।", "info");
+  };
+
   const addBloodDonor = async (donor) => {
     // If admin is logged in, mark as officially verified, otherwise citizen volunteer
     const isOfficialAdmin = adminAuth.isAuthenticated;
@@ -801,6 +952,10 @@ export const AppProvider = ({ children }) => {
 
   // --- News & Citizen Reporting Operations ---
   const submitCitizenNews = async (reportData) => {
+    if (reportData.authorPhone && isNumberBlocked(reportData.authorPhone)) {
+      throw new Error("⚠️ आपका मोबाइल नंबर ब्लॉक सूची में है। सहायता हेतु एडमिन से संपर्क करें।");
+    }
+
     const newReport = {
       ...reportData,
       id: `rep-${Date.now()}`,
@@ -995,6 +1150,60 @@ export const AppProvider = ({ children }) => {
     showToast("मंडी समय ताज़ा किया गया!", "success");
   };
 
+  const updateMandiAllRates = async (newItems, newTimestamp) => {
+    assertAdminPrivilege("सभी मंडी भाव एक साथ सेव करना");
+    const now = new Date();
+    const timeStr = newTimestamp || (`आज का ताज़ा भाव • ${now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' })}, ${now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}`);
+    setMandiBhav(prev => ({
+      ...prev,
+      lastUpdated: timeStr,
+      items: newItems.map(it => ({ ...it, rate: Number(it.rate) }))
+    }));
+    showToast("सभी 12+ मंडी दरें सफलतापूर्वक एक साथ सेव हो गईं!", "success");
+  };
+
+  // --- Gold & Silver Bullion Rates Operations ---
+  const updateGoldSilverRate = async (itemId, newRate, newTrend, newChange, newNote) => {
+    assertAdminPrivilege("सोना/चांदी दर अपडेट करना");
+    const now = new Date();
+    const timeStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }) + 
+      ", " + now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+    
+    setGoldSilverRates(prev => ({
+      ...prev,
+      lastUpdated: `आज का ताज़ा भाव • ${timeStr}`,
+      items: prev.items.map(it => it.id === itemId ? {
+        ...it,
+        rate: Number(newRate),
+        trend: newTrend || it.trend,
+        change: newChange !== undefined ? newChange : it.change,
+        note: newNote !== undefined ? newNote : it.note
+      } : it)
+    }));
+    showToast("सर्राफा दर अपडेट हो गई!", "success");
+  };
+
+  const updateGoldSilverAllRates = async (newItems, newTimestamp) => {
+    assertAdminPrivilege("सभी सोना-चांदी भाव सेव करना");
+    const now = new Date();
+    const timeStr = newTimestamp || (`आज का ताज़ा भाव • ${now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' })}, ${now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}`);
+    setGoldSilverRates(prev => ({
+      ...prev,
+      lastUpdated: timeStr,
+      items: newItems.map(it => ({ ...it, rate: Number(it.rate) }))
+    }));
+    showToast("सोना एवं चांदी के सभी भाव सफलतापूर्वक सेव हो गए!", "success");
+  };
+
+  const updateGoldSilverTimestamp = async (newTimestamp) => {
+    assertAdminPrivilege("सर्राफा भाव समय अपडेट करना");
+    setGoldSilverRates(prev => ({
+      ...prev,
+      lastUpdated: newTimestamp || `आज का ताज़ा भाव • ${new Date().toLocaleTimeString('hi-IN')}`
+    }));
+    showToast("सर्राफा समय अपडेट हो गया!", "success");
+  };
+
   // --- Utilities Operations ---
   const updateUtilityItem = async (category, id, updatedData) => {
     assertAdminPrivilege("उपयोगिता संपर्क अपडेट करना");
@@ -1034,6 +1243,9 @@ export const AppProvider = ({ children }) => {
     }
     if (!alertData.contactName?.trim() || !alertData.contactPhone?.trim()) {
       throw new Error("कृपया आपका नाम और 10 अंकों का मोबाइल नंबर अवश्य दर्ज करें।");
+    }
+    if (isNumberBlocked(alertData.contactPhone)) {
+      throw new Error("⚠️ आपका मोबाइल नंबर ब्लॉक सूची में है। कृपया सहायता हेतु एडमिन से संपर्क करें।");
     }
 
     const newAlert = {
@@ -1201,6 +1413,8 @@ export const AppProvider = ({ children }) => {
     setMandiBhav(initialMandiBhav);
     setUtilities(initialUtilities);
     setCommunityHelp(initialCommunityHelp);
+    setGoldSilverRates(initialGoldSilverRates);
+    setBlockedNumbers(initialBlockedNumbers);
     showToast("सभी डेटा मूल शेख़पुरा सैंपल डेटा पर रीसेट हो गया!", "info");
   };
 
@@ -1369,9 +1583,18 @@ export const AppProvider = ({ children }) => {
       deleteStudentItem,
       mandiBhav,
       updateMandiRate,
+      updateMandiAllRates,
       addMandiItem,
       deleteMandiItem,
       updateMandiTimestamp,
+      goldSilverRates,
+      updateGoldSilverRate,
+      updateGoldSilverAllRates,
+      updateGoldSilverTimestamp,
+      blockedNumbers,
+      addBlockedNumber,
+      removeBlockedNumber,
+      isNumberBlocked,
       utilities,
       updateUtilityItem,
       addUtilityItem,
@@ -1385,6 +1608,8 @@ export const AppProvider = ({ children }) => {
       addBus,
       updateBus,
       deleteBus,
+      duplicateBus,
+      toggleSeatBlock,
       resetBusSeats,
       resetAllBusSeats,
 
@@ -1397,6 +1622,8 @@ export const AppProvider = ({ children }) => {
 
       addDirectoryItem,
       deleteDirectoryItem,
+      toggleDirectoryFeatured,
+      toggleDirectoryVerified,
       addBloodDonor,
       deleteBloodDonor,
 

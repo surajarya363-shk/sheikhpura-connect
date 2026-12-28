@@ -22,13 +22,24 @@ import {
 } from 'lucide-react';
 
 export const MandiUtilities = () => {
-  const { mandiBhav, utilities, language, t } = useApp();
-  const [activeMainTab, setActiveMainTab] = useState('mandi'); // 'mandi' or 'utilities'
+  const { mandiBhav, goldSilverRates, utilities, language, t } = useApp();
+  const [activeMainTab, setActiveMainTab] = useState('mandi'); // 'mandi', 'gold', 'utilities'
   const [mandiFilter, setMandiFilter] = useState('all'); // 'all', 'sabzi', 'anaj'
   const [searchQuery, setSearchQuery] = useState('');
 
   const { items = [], lastUpdated = 'आज का ताज़ा भाव', mandiLocation = 'शेखपुरा मंडी' } = mandiBhav || {};
   const { gasAgencies = [], waterSupply = [], electricity = [] } = utilities || {};
+
+  const handleShareGoldSilver = () => {
+    const list = (goldSilverRates?.items || []).map(g => `• *${g.shortName}*: ₹${Number(g.rate).toLocaleString('en-IN')} (${g.unit}) ${g.change ? `[${g.change}]` : ''}`).join('\n');
+    const text = `🪙 *शेखपुरा सर्राफा बाजार दैनिक भाव (Gold & Silver Rates)*\n\n` +
+      `📅 *अपडेट:* ${goldSilverRates?.lastUpdated || 'आज का भाव'}\n` +
+      `📍 *स्रोत:* शेखपुरा ज्वेलर्स एसोसिएशन (हॉलमार्क 916)\n\n` +
+      `${list}\n\n` +
+      `📲 शेखपुरा मंडी, सर्राफा भाव व नागरिक सेवाएं देखें:\n👉 https://sheikhpura.vercel.app/`;
+
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+  };
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -71,30 +82,42 @@ export const MandiUtilities = () => {
           {t('mandiSub')}
         </p>
 
-        {/* Main Tab Toggle: Mandi Bhav vs Daily Utilities */}
-        <div className="mt-4 flex p-1 bg-slate-950/80 rounded-2xl border border-slate-800 max-w-md">
+        {/* Main Tab Toggle: Mandi Bhav vs Gold/Silver vs Daily Utilities */}
+        <div className="mt-4 flex p-1 bg-slate-950/80 rounded-2xl border border-slate-800 max-w-lg">
           <button
             onClick={() => setActiveMainTab('mandi')}
-            className={`flex-1 flex items-center justify-center space-x-2 py-2 rounded-xl text-xs font-black transition-all ${
+            className={`flex-1 flex items-center justify-center space-x-1.5 py-2 rounded-xl text-xs font-black transition-all ${
               activeMainTab === 'mandi'
                 ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Wheat className="w-4 h-4" />
-            <span>{language === 'hi' ? 'आज का मंडी भाव' : 'Mandi Rates'}</span>
+            <span>{language === 'hi' ? 'मंडी भाव' : 'Mandi'}</span>
+          </button>
+
+          <button
+            onClick={() => setActiveMainTab('gold')}
+            className={`flex-1 flex items-center justify-center space-x-1.5 py-2 rounded-xl text-xs font-black transition-all ${
+              activeMainTab === 'gold'
+                ? 'bg-gradient-to-r from-yellow-500 to-amber-500 text-slate-950 shadow-md shadow-yellow-500/20'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{language === 'hi' ? 'सोना-चांदी' : 'Gold/Silver'}</span>
           </button>
 
           <button
             onClick={() => setActiveMainTab('utilities')}
-            className={`flex-1 flex items-center justify-center space-x-2 py-2 rounded-xl text-xs font-black transition-all ${
+            className={`flex-1 flex items-center justify-center space-x-1.5 py-2 rounded-xl text-xs font-black transition-all ${
               activeMainTab === 'utilities'
                 ? 'bg-sky-500 text-white shadow-md shadow-sky-500/20'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Zap className="w-4 h-4" />
-            <span>{language === 'hi' ? 'गैस, बिजली & पानी' : 'Utilities & Gas'}</span>
+            <span>{language === 'hi' ? 'दैनिक सेवाएं' : 'Utilities'}</span>
           </button>
         </div>
       </div>
@@ -201,7 +224,96 @@ export const MandiUtilities = () => {
         </div>
       )}
 
-      {/* VIEW 2: DAILY UTILITIES & GAS BOOKING */}
+      {/* VIEW 2: GOLD & SILVER BULLION RATES (सर्राफा भाव) */}
+      {activeMainTab === 'gold' && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* Metadata & Share Bar */}
+          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-yellow-950/40 via-slate-900 to-amber-950/30 border border-yellow-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+            <div className="space-y-1">
+              <div className="flex items-center space-x-2 text-xs">
+                <span className="flex items-center space-x-1 text-yellow-300 font-bold bg-yellow-500/10 px-2.5 py-0.5 rounded-full border border-yellow-500/20">
+                  <Clock className="w-3.5 h-3.5 text-yellow-400" />
+                  <span>{goldSilverRates?.lastUpdated || 'आज का भाव'}</span>
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 font-bold">
+                  हॉलमार्क 916
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 flex items-center space-x-1">
+                <MapPin className="w-3 h-3 text-amber-400 flex-shrink-0" />
+                <span>{goldSilverRates?.source || 'शेखपुरा सर्राफा बाजार एसोसिएशन'}</span>
+              </p>
+            </div>
+
+            <button
+              onClick={handleShareGoldSilver}
+              className="flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/30 active:scale-95 transition-all self-start sm:self-auto"
+            >
+              <Share2 className="w-4 h-4 text-emerald-200" />
+              <span>{language === 'hi' ? 'सर्राफा बुलेटिन WhatsApp करें' : 'Share on WhatsApp'}</span>
+            </button>
+          </div>
+
+          {/* Rates Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {(goldSilverRates?.items || []).map((bullion) => (
+              <div
+                key={bullion.id}
+                className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-yellow-500/40 shadow-lg transition-all"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                      bullion.metal === 'gold' 
+                        ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' 
+                        : 'bg-slate-700/40 text-slate-200 border-slate-600'
+                    }`}>
+                      {bullion.metal === 'gold' ? '🪙 स्वर्ण / Gold' : '⚪ रजत / Silver'}
+                    </span>
+                    <h3 className="text-sm font-black text-white mt-1.5">{bullion.name}</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">{bullion.purity}</p>
+                  </div>
+
+                  <div className="text-right">
+                    {getTrendIcon(bullion.trend)}
+                    {bullion.change && (
+                      <span className="text-[10px] text-amber-300 font-bold block mt-0.5">{bullion.change}</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-baseline justify-between">
+                  <div>
+                    <span className="text-lg sm:text-xl font-black text-yellow-400">
+                      ₹{Number(bullion.rate).toLocaleString('en-IN')}
+                    </span>
+                    <span className="text-xs text-slate-400 ml-1 font-medium">/{bullion.unit}</span>
+                  </div>
+                </div>
+
+                {bullion.note && (
+                  <p className="text-[11px] text-slate-400 mt-2 italic bg-slate-950/60 p-2 rounded-xl border border-slate-800/60">
+                    💡 {bullion.note}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Hallmarking & Purity Guide Note */}
+          <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-xs text-slate-300 flex items-start space-x-3">
+            <CheckCircle2 className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+            <div>
+              <h4 className="font-bold text-white text-xs">हॉलमार्क एवं शुद्धता गाइड (Bureau of Indian Standards)</h4>
+              <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                24K = 99.9% शुद्ध (गोल्ड बार), 22K = 91.6% (पारंपरिक हॉलमार्क 916 आभूषण), 18K = 75.0% (स्टोन ज्वेलरी)। शेखपुरा के मान्यता प्राप्त ज्वेलर्स से ही खरीदारी करें।
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* VIEW 3: DAILY UTILITIES & GAS BOOKING */}
       {activeMainTab === 'utilities' && (
         <div className="space-y-5 animate-in fade-in">
           {/* 1. Gas Agencies Section */}

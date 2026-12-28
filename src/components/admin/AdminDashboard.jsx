@@ -45,7 +45,16 @@ import {
   TrendingUp,
   TrendingDown,
   HelpCircle,
-  HeartPulse
+  HeartPulse,
+  Copy,
+  Download,
+  Ban,
+  LayoutDashboard,
+  Star,
+  Coins,
+  AlertCircle,
+  CheckSquare,
+  Square
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
@@ -56,6 +65,8 @@ export const AdminDashboard = () => {
     addBus, 
     updateBus, 
     deleteBus, 
+    duplicateBus,
+    toggleSeatBlock,
     resetBusSeats,
     resetAllBusSeats,
     bookings,
@@ -67,6 +78,8 @@ export const AdminDashboard = () => {
     directory,
     addDirectoryItem,
     deleteDirectoryItem,
+    toggleDirectoryFeatured,
+    toggleDirectoryVerified,
     bloodDonors,
     addBloodDonor,
     deleteBloodDonor,
@@ -106,9 +119,17 @@ export const AdminDashboard = () => {
     // Mandi Bhav & Utilities
     mandiBhav,
     updateMandiRate,
+    updateMandiAllRates,
     addMandiItem,
     deleteMandiItem,
     updateMandiTimestamp,
+    goldSilverRates,
+    updateGoldSilverRate,
+    updateGoldSilverAllRates,
+    updateGoldSilverTimestamp,
+    blockedNumbers,
+    addBlockedNumber,
+    removeBlockedNumber,
     utilities,
     updateUtilityItem,
     addUtilityItem,
@@ -122,8 +143,61 @@ export const AdminDashboard = () => {
     deleteHelpAlert
   } = useApp();
 
-  // Admin sub-tabs: 'buses', 'bookings', 'news', 'trains', 'directory', 'alert', 'students', 'mandi', 'help', 'automations', 'bulk', 'branding'
-  const [activeTab, setActiveTab] = useState('buses');
+  // Admin active sub-tab: 'overview', 'buses', 'bookings', 'mandi', 'directory', 'news', 'help', 'trains', 'students', 'alert', 'security', 'automations', 'bulk', 'branding'
+  const [activeTab, setActiveTab] = useState('overview');
+
+  // Seat Management modal for counter / offline seat booking
+  const [managingSeatsBus, setManagingSeatsBus] = useState(null);
+
+  // Reset all bus seats confirmation modal
+  const [showResetSeatsModal, setShowResetSeatsModal] = useState(false);
+
+  // Mandi Bhav bulk editing table state
+  const [mandiRatesTable, setMandiRatesTable] = useState(() => (mandiBhav?.items || []));
+  React.useEffect(() => {
+    if (mandiBhav?.items) {
+      setMandiRatesTable(mandiBhav.items);
+    }
+  }, [mandiBhav?.items]);
+
+  // Gold & Silver rates editing state
+  const [goldSilverTable, setGoldSilverTable] = useState(() => (goldSilverRates?.items || []));
+  const [goldSilverTimeInput, setGoldSilverTimeInput] = useState(goldSilverRates?.lastUpdated || '');
+  React.useEffect(() => {
+    if (goldSilverRates?.items) {
+      setGoldSilverTable(goldSilverRates.items);
+      setGoldSilverTimeInput(goldSilverRates.lastUpdated || '');
+    }
+  }, [goldSilverRates]);
+
+  // Daily Rates sub-tab in admin: 'mandi' or 'gold'
+  const [ratesSubTab, setRatesSubTab] = useState('mandi');
+
+  // Blocked Numbers state
+  const [newBlockedPhone, setNewBlockedPhone] = useState('');
+  const [newBlockedReason, setNewBlockedReason] = useState('');
+
+  // Quick Live City Alert Banner state for Overview
+  const [quickAlertText, setQuickAlertText] = useState(cityAlert?.message || '');
+  const [quickAlertTitle, setQuickAlertTitle] = useState(cityAlert?.title || '');
+  const [quickAlertActive, setQuickAlertActive] = useState(cityAlert?.active ?? true);
+  const [quickAlertPriority, setQuickAlertPriority] = useState(cityAlert?.priority || 'high');
+  React.useEffect(() => {
+    if (cityAlert) {
+      setQuickAlertText(cityAlert.message || '');
+      setQuickAlertTitle(cityAlert.title || '');
+      setQuickAlertActive(cityAlert.active ?? true);
+      setQuickAlertPriority(cityAlert.priority || 'high');
+    }
+  }, [cityAlert]);
+
+  // Calculations for overview metrics
+  const todayStr = new Date().toISOString().split('T')[0];
+  const pendingBookings = bookings.filter(b => b.status === 'Pending' || b.status === 'pending');
+  const pendingBookingsCount = pendingBookings.length;
+  const todayBookings = bookings.filter(b => b.journeyDate === todayStr || (b.bookedAt && b.bookedAt.startsWith(todayStr)));
+  const todayBookingsCount = todayBookings.length;
+  const todayRevenue = todayBookings.reduce((sum, b) => sum + (Number(b.totalAmount) || 0), 0);
 
   // Founder profile form state
   const [founderForm, setFounderForm] = useState(() => ({
@@ -313,6 +387,127 @@ export const AdminDashboard = () => {
     await updateCityAlert(alertForm);
   };
 
+  const handleQuickAlertSave = async (e) => {
+    if (e) e.preventDefault();
+    await updateCityAlert({
+      ...cityAlert,
+      active: quickAlertActive,
+      priority: quickAlertPriority,
+      title: quickAlertTitle.trim() || 'शहर अलर्ट',
+      message: quickAlertText.trim(),
+      issuedAt: `${new Date().toLocaleDateString('hi-IN')}, ${new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}`
+    });
+  };
+
+  const handleSaveAllMandiRates = async (e) => {
+    if (e) e.preventDefault();
+    await updateMandiAllRates(mandiRatesTable, mandiTimeInput);
+  };
+
+  const handleSaveAllGoldSilverRates = async (e) => {
+    if (e) e.preventDefault();
+    await updateGoldSilverAllRates(goldSilverTable, goldSilverTimeInput);
+  };
+
+  const handleAddBlockedNumber = (e) => {
+    e.preventDefault();
+    if (!newBlockedPhone) return;
+    try {
+      addBlockedNumber(newBlockedPhone, newBlockedReason);
+      setNewBlockedPhone('');
+      setNewBlockedReason('');
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleExportJSON = () => {
+    const fullBackup = {
+      exportedAt: new Date().toISOString(),
+      sheikhpuraConnectVersion: "2.5.0",
+      buses,
+      trains,
+      directory,
+      bloodDonors,
+      news,
+      bookings,
+      emergencyContacts,
+      cityAlert,
+      studentsCorner,
+      mandiBhav,
+      goldSilverRates,
+      utilities,
+      communityHelp,
+      blockedNumbers
+    };
+    const blob = new Blob([JSON.stringify(fullBackup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sheikhpura_connect_backup_${todayStr}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportBookingsCSV = () => {
+    if (bookings.length === 0) {
+      alert("कोई बुकिंग रिकॉर्ड नहीं है।");
+      return;
+    }
+    const headers = ["Booking ID", "Passenger Name", "Phone", "Bus Name", "From", "To", "Journey Date", "Seats", "Total Fare", "Payment Mode", "Status", "Booked At"];
+    const rows = bookings.map(b => [
+      `"${b.id}"`,
+      `"${b.passengerName}"`,
+      `"${b.passengerPhone}"`,
+      `"${b.busName}"`,
+      `"${b.from}"`,
+      `"${b.to}"`,
+      `"${b.journeyDate}"`,
+      `"${(b.seats || []).join(';')}"`,
+      `"${b.totalAmount}"`,
+      `"${b.paymentMode}"`,
+      `"${b.status}"`,
+      `"${b.bookedAt}"`
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sheikhpura_bookings_${todayStr}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportBusesCSV = () => {
+    if (buses.length === 0) {
+      alert("कोई बस रिकॉर्ड नहीं है।");
+      return;
+    }
+    const headers = ["Bus ID", "Bus Name", "Bus Number", "From", "To", "Departure", "Arrival", "Fare", "Total Seats", "Booked Seats Count", "Operator Phone"];
+    const rows = buses.map(b => [
+      `"${b.id}"`,
+      `"${b.name}"`,
+      `"${b.busNumber}"`,
+      `"${b.from}"`,
+      `"${b.to}"`,
+      `"${b.departureTime}"`,
+      `"${b.arrivalTime}"`,
+      `"${b.price}"`,
+      `"${b.totalSeats}"`,
+      `"${(b.bookedSeats || []).length}"`,
+      `"${b.operatorPhone}"`
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sheikhpura_buses_${todayStr}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   // Filter bookings
   const filteredBookings = bookings.filter(b => {
     const matchesStatus = bookingFilterStatus === 'ALL' || b.status === bookingFilterStatus;
@@ -372,8 +567,25 @@ export const AdminDashboard = () => {
   // Community Help Admin state
   const [helpAdminFilter, setHelpAdminFilter] = useState('all');
 
+  const adminNavItems = [
+    { id: 'overview', label: 'ओवरव्यू & अलर्ट', icon: LayoutDashboard, badge: 0 },
+    { id: 'buses', label: `बसें & सीटें (${buses.length})`, icon: Bus, badge: 0 },
+    { id: 'bookings', label: `बुकिंग सूची (${bookings.length})`, icon: Ticket, badge: pendingBookingsCount },
+    { id: 'mandi', label: 'दैनिक भाव (मंडी + सर्राफा)', icon: Wheat, badge: 0 },
+    { id: 'directory', label: `डायरेक्टरी (${directory.length})`, icon: BookOpen, badge: 0 },
+    { id: 'news', label: 'समाचार मॉडरेशन', icon: Newspaper, badge: pendingNewsCount },
+    { id: 'help', label: 'खोया-पाया', icon: HelpCircle, badge: pendingHelpCount },
+    { id: 'trains', label: `ट्रेनें (${trains.length})`, icon: Train, badge: 0 },
+    { id: 'students', label: 'छात्र कॉर्नर', icon: GraduationCap, badge: 0 },
+    { id: 'alert', label: 'शहर अलर्ट बैनर', icon: AlertTriangle, badge: 0 },
+    { id: 'security', label: `स्पैम & बैकअप (${(blockedNumbers || []).length})`, icon: Shield, badge: 0 },
+    { id: 'automations', label: '🤖 AI ऑटोमेशन', icon: Bot, badge: 0 },
+    { id: 'bulk', label: 'बल्क इम्पोर्ट', icon: Upload, badge: 0 },
+    { id: 'branding', label: 'संस्थापक व ब्रांडिंग', icon: Award, badge: 0 }
+  ];
+
   return (
-    <div className="space-y-4 pb-24 px-3 sm:px-4 pt-2 max-w-4xl mx-auto">
+    <div className="space-y-4 pb-24 px-3 sm:px-4 lg:px-6 pt-2 max-w-7xl mx-auto">
       {/* Top Admin Navigation & Status Bar */}
       <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -403,7 +615,7 @@ export const AdminDashboard = () => {
             {firebaseStatus.configured ? (
               <button
                 onClick={seedToFirestore}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all min-h-[38px]"
                 title="Push all data to Live Firebase Firestore"
               >
                 <CloudUpload className="w-3.5 h-3.5" />
@@ -412,7 +624,7 @@ export const AdminDashboard = () => {
             ) : (
               <button
                 onClick={resetAllToSampleData}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 active:scale-95"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 active:scale-95 min-h-[38px]"
                 title="Reset sample data"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -422,7 +634,7 @@ export const AdminDashboard = () => {
 
             <button
               onClick={logoutAdmin}
-              className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold active:scale-95 transition-all"
+              className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold active:scale-95 transition-all min-h-[38px]"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Logout</span>
@@ -430,163 +642,263 @@ export const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Sub Navigation Bar Tabs */}
-        <div className="mt-4 flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none border-t border-slate-800/80 pt-3 text-xs font-bold">
-          <button
-            onClick={() => setActiveTab('buses')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'buses'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Bus className="w-4 h-4" />
-            <span>बस & सीट प्रबंधक ({buses.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('automations')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border relative ${
-              activeTab === 'automations'
-                ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white border-sky-400 font-black shadow-md'
-                : 'bg-slate-950 text-sky-300 border-sky-900/40 hover:bg-slate-800'
-            }`}
-          >
-            <Bot className="w-4 h-4 text-amber-400" />
-            <span>🤖 ऑटोमेशन हब (AI & Automations)</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('bookings')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'bookings'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Ticket className="w-4 h-4" />
-            <span>बुकिंग सूची ({bookings.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('news')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border relative ${
-              activeTab === 'news'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Newspaper className="w-4 h-4" />
-            <span>समाचार मॉडरेशन</span>
-            {pendingNewsCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px]">
-                {pendingNewsCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('trains')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'trains'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Train className="w-4 h-4" />
-            <span>ट्रेन समय ({trains.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('directory')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'directory'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>डायरेक्टरी & ब्लड बैंक</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('alert')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'alert'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <AlertTriangle className="w-4 h-4" />
-            <span>शहर अलर्ट बैनर</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('students')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'students'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span>छात्र कॉर्नर</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('mandi')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'mandi'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Wheat className="w-4 h-4" />
-            <span>मंडी भाव & सेवाएं</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('help')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border relative ${
-              activeTab === 'help'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <HelpCircle className="w-4 h-4" />
-            <span>खोया-पाया</span>
-            {pendingHelpCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px]">
-                {pendingHelpCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('bulk')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'bulk'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Upload className="w-4 h-4" />
-            <span>बल्क इम्पोर्ट (CSV/JSON)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('branding')}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
-              activeTab === 'branding'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Award className="w-4 h-4" />
-            <span>संस्थापक व वेबसाइट</span>
-          </button>
+        {/* Mobile Horizontal Sub Navigation (< md) */}
+        <div className="md:hidden mt-3 flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none border-t border-slate-800/80 pt-3 text-xs font-bold">
+          {adminNavItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border min-h-[44px] ${
+                activeTab === item.id
+                  ? 'bg-amber-500 text-slate-950 border-amber-400 font-black shadow-md'
+                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+              }`}
+            >
+              <item.icon className="w-4 h-4" />
+              <span>{item.label}</span>
+              {item.badge > 0 && (
+                <span className="ml-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px]">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       </div>
+
+      {/* TABLET & DESKTOP SPLIT-PANE CONTAINER */}
+      <div className="flex flex-col md:flex-row md:items-start gap-4 lg:gap-6">
+        {/* Left Navigation Sidebar for Tablet / Desktop (Split-Pane) */}
+        <div className="hidden md:block md:w-64 md:shrink-0 sticky top-4 bg-slate-900 border border-slate-800 rounded-3xl p-3 shadow-xl space-y-1.5 max-h-[calc(100vh-2rem)] overflow-y-auto">
+          <div className="px-3 py-2 text-[11px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-800 mb-1 flex items-center justify-between">
+            <span>एडमिन नेविगेशन</span>
+            <Shield className="w-3.5 h-3.5 text-amber-400" />
+          </div>
+          {adminNavItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all min-h-[44px] text-left active:scale-95 ${
+                activeTab === item.id
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <div className="flex items-center space-x-2.5">
+                <item.icon className={`w-4 h-4 ${activeTab === item.id ? 'text-slate-950' : 'text-amber-400'}`} />
+                <span>{item.label}</span>
+              </div>
+              {item.badge > 0 && (
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                  activeTab === item.id ? 'bg-slate-950 text-amber-400' : 'bg-rose-600 text-white animate-pulse'
+                }`}>
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Right Main Content Area */}
+        <div className="flex-1 min-w-0 space-y-4">
+          {/* ============================================================== */}
+          {/* 0. ADMIN OVERVIEW & QUICK CONTROLS */}
+          {/* ============================================================== */}
+          {activeTab === 'overview' && (
+            <div className="space-y-4 animate-in fade-in">
+              {/* 1. THREE TOP SUMMARY CARDS */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Pending Bus Bookings Card */}
+                <div 
+                  onClick={() => { setActiveTab('bookings'); setBookingFilterStatus('Pending'); }}
+                  className="p-4 rounded-3xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 cursor-pointer shadow-lg transition-all active:scale-95 group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 group-hover:scale-110 transition-transform">
+                      <Ticket className="w-5 h-5" />
+                    </span>
+                    <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-amber-500/10 text-amber-300">
+                      Pending
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <span className="text-2xl sm:text-3xl font-black text-white">{pendingBookingsCount}</span>
+                    <h4 className="text-xs font-bold text-slate-300 mt-0.5">लंबित बस बुकिंग्स (Pending)</h4>
+                    <p className="text-[11px] text-slate-400 mt-1">स्वीकृति एवं WhatsApp टिकट भेजने हेतु टैप करें ➔</p>
+                  </div>
+                </div>
+
+                {/* Pending News & Community Alerts Card */}
+                <div 
+                  onClick={() => setActiveTab(pendingNewsCount > 0 ? 'news' : 'help')}
+                  className="p-4 rounded-3xl bg-slate-900 border border-slate-800 hover:border-rose-500/50 cursor-pointer shadow-lg transition-all active:scale-95 group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="p-2.5 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 group-hover:scale-110 transition-transform">
+                      <Newspaper className="w-5 h-5" />
+                    </span>
+                    <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-rose-500/10 text-rose-300">
+                      Review
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <span className="text-2xl sm:text-3xl font-black text-white">{pendingNewsCount + pendingHelpCount}</span>
+                    <h4 className="text-xs font-bold text-slate-300 mt-0.5">लंबित समाचार व सहायता पोस्ट्स</h4>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      {pendingNewsCount} समाचार • {pendingHelpCount} खोया-पाया अलर्ट
+                    </p>
+                  </div>
+                </div>
+
+                {/* Today's Total Bookings & Revenue Card */}
+                <div 
+                  onClick={() => setActiveTab('bookings')}
+                  className="p-4 rounded-3xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 cursor-pointer shadow-lg transition-all active:scale-95 group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 group-hover:scale-110 transition-transform">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </span>
+                    <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">
+                      Today
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <div className="flex items-baseline space-x-2">
+                      <span className="text-2xl sm:text-3xl font-black text-white">{todayBookingsCount}</span>
+                      <span className="text-xs font-bold text-emerald-400">(₹{todayRevenue.toLocaleString('en-IN')})</span>
+                    </div>
+                    <h4 className="text-xs font-bold text-slate-300 mt-0.5">आज की कुल बुकिंग्स (Today)</h4>
+                    <p className="text-[11px] text-slate-400 mt-1">आज की यात्रा एवं बुक टिकट सूची ➔</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. QUICK "LIVE CITY ALERT BANNER" EDITOR WITH ON/OFF TOGGLE */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-900 border border-amber-500/40 shadow-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                      <AlertTriangle className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h3 className="text-sm sm:text-base font-black text-white">
+                        लाइव शहर अलर्ट बैनर (Live City Announcement)
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        होम स्क्रीन पर बिजली कटौती, सड़क मरम्मत या आपातकालीन सूचना तुरंत लाइव करें
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* ON / OFF Toggle Switch */}
+                  <div className="flex items-center space-x-3 bg-slate-950 p-2 rounded-2xl border border-slate-800 self-start sm:self-auto">
+                    <span className="text-xs font-bold text-slate-300">बैनर स्थिति:</span>
+                    <button
+                      type="button"
+                      onClick={() => setQuickAlertActive(!quickAlertActive)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 min-h-[36px] ${
+                        quickAlertActive
+                          ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                          : 'bg-rose-900/60 text-rose-300 border border-rose-700/50'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${quickAlertActive ? 'bg-white animate-pulse' : 'bg-rose-400'}`}></span>
+                      <span>{quickAlertActive ? 'बैनर चालू (ON)' : 'बैनर बंद (OFF)'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">अलर्ट प्राथमिकता (Priority):</label>
+                    <select
+                      value={quickAlertPriority}
+                      onChange={(e) => setQuickAlertPriority(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                    >
+                      <option value="high">🚨 High Priority (आपातकाल / बिजली / ब्रेकडाउन)</option>
+                      <option value="info">ℹ️ Normal Notice (सामान्य नगर सूचना)</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-300 mb-1">अलर्ट शीर्षक (Title):</label>
+                    <input
+                      type="text"
+                      value={quickAlertTitle}
+                      onChange={(e) => setQuickAlertTitle(e.target.value)}
+                      placeholder="उदा. 33KV ग्रिड लाइन मरम्मत - बिजली कटौती सूचना"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">अलर्ट का पूरा संदेश (Message):</label>
+                  <textarea
+                    rows={2}
+                    value={quickAlertText}
+                    onChange={(e) => setQuickAlertText(e.target.value)}
+                    placeholder="उदा. 33KV शेखपुरा ग्रिड में लाइन मरम्मत कार्य के कारण आज दोपहर 2:00 बजे से शाम 5:00 बजे तक कटरा, चांदनी चौक में बिजली बंद रहेगी।"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[11px] text-slate-400">
+                    अंतिम अपडेट: {cityAlert?.issuedAt || 'हाल ही में'}
+                  </span>
+                  <button
+                    onClick={handleQuickAlertSave}
+                    className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center space-x-1.5 min-h-[44px]"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>तुरंत शहर बैनर पर लागू करें (Publish Alert)</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 3. QUICK ACTION BUTTONS: RESET DAILY BUS SEATS */}
+              <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-sm font-bold text-white flex items-center space-x-2">
+                    <RotateCcw className="w-4 h-4 text-amber-400" />
+                    <span>कल के लिए बस सीटें रीसेट (Daily Seat Clear)</span>
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    रात 12 बजे के बाद या अगले दिन की यात्रा के लिए सभी 14+ बसों की सीटें एक क्लिक में खाली करें।
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setShowResetSeatsModal(true)}
+                  className="px-4 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-black active:scale-95 transition-all flex items-center justify-center space-x-2 min-h-[44px] shrink-0"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>कल के लिए सभी सीटें खाली करें (Reset Seats)</span>
+                </button>
+              </div>
+
+              {/* 4. QUICK SHORTCUTS GRID */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {[
+                  { label: '🚌 नई बस जोड़ें', action: () => { setActiveTab('buses'); setShowAddBusModal(true); } },
+                  { label: '🌾 मंडी भाव अपडेट', action: () => setActiveTab('mandi') },
+                  { label: '🪙 सोना-चांदी भाव', action: () => { setActiveTab('mandi'); setRatesSubTab('gold'); } },
+                  { label: '🚫 स्पैम नंबर ब्लॉक', action: () => setActiveTab('security') },
+                ].map((btn, idx) => (
+                  <button
+                    key={idx}
+                    onClick={btn.action}
+                    className="p-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-xs font-bold text-slate-200 text-center shadow-md active:scale-95 transition-all min-h-[44px]"
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
       {/* ============================================================== */}
       {/* 1. BUS & SEAT MANAGER (WITH EDIT MODAL INTEGRATION) */}
@@ -665,20 +977,40 @@ export const AdminDashboard = () => {
                       )}
                     </div>
 
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-1.5 flex-wrap gap-y-1.5">
+                      {/* SEAT MANAGER: BLOCK / UNBLOCK SPECIFIC SEATS */}
+                      <button
+                        onClick={() => setManagingSeatsBus(bus)}
+                        className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-xs font-bold transition-all active:scale-95 min-h-[38px]"
+                        title="Block or Unblock Seats for Offline / Counter Bookings"
+                      >
+                        <CheckSquare className="w-3.5 h-3.5" />
+                        <span>सीटें ब्लॉक/खोलें</span>
+                      </button>
+
+                      {/* DUPLICATE BUS SCHEDULE BUTTON */}
+                      <button
+                        onClick={() => duplicateBus(bus.id)}
+                        className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold transition-all active:scale-95 min-h-[38px]"
+                        title="Duplicate this bus schedule to create similar route"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>डुप्लिकेट</span>
+                      </button>
+
                       {/* EDIT BUS DETAILS BUTTON */}
                       <button
                         onClick={() => setEditingBus(bus)}
-                        className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/40 text-xs font-bold transition-all active:scale-95"
+                        className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/40 text-xs font-bold transition-all active:scale-95 min-h-[38px]"
                         title="Edit Bus Timings, Fare, Route and Seats"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        <span>Edit (संशोधन)</span>
+                        <span>Edit</span>
                       </button>
 
                       <button
                         onClick={() => resetBusSeats(bus.id)}
-                        className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-bold"
+                        className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-bold min-h-[38px]"
                         title="Reset all booked seats for next day"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -691,7 +1023,7 @@ export const AdminDashboard = () => {
                             deleteBus(bus.id);
                           }
                         }}
-                        className="p-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition-colors"
+                        className="p-2 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition-colors min-h-[38px]"
                         title="Delete Bus"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -973,33 +1305,54 @@ export const AdminDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Action Bar for Admin */}
-                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex space-x-2">
+                  {/* Action Bar for Admin with WhatsApp Ticket Dispatch */}
+                  <div className="pt-2.5 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center space-x-2 flex-wrap gap-y-2">
                       <a
                         href={`tel:${bk.passengerPhone}`}
-                        className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold active:scale-95"
+                        className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold active:scale-95 min-h-[40px] border border-slate-700"
                       >
-                        <PhoneCall className="w-3.5 h-3.5" />
+                        <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
                         <span>कॉल ({bk.passengerPhone})</span>
                       </a>
 
-                      <a
-                        href={`https://wa.me/91${bk.passengerPhone}?text=${encodeURIComponent(`नमस्ते ${bk.passengerName} जी, शेखपुरा कनेक्ट बस बुकिंग (ID: ${bk.id}) की पुष्टि के संबंध में संपर्क किया गया है।`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-700/60 hover:bg-emerald-700 text-emerald-200 border border-emerald-500/30 text-xs font-bold active:scale-95"
+                      {/* CONFIRM & SEND WHATSAPP TICKET BUTTON */}
+                      <button
+                        onClick={() => {
+                          if (bk.status !== 'Confirmed') {
+                            updateBookingStatus(bk.id, 'Confirmed');
+                          }
+                          const cleanPhone = (bk.passengerPhone || '').replace(/\D/g, '');
+                          const ticketMsg = `🎫 *शेखपुरा कनेक्ट - बस ई-टिकट कन्फर्मेशन* 🎫
+----------------------------------------
+यात्री का नाम: *${bk.passengerName}*
+बुकिंग आईडी: *${bk.id}*
+बस: *${bk.busName}*
+मार्ग: *${bk.from} ➔ ${bk.to}*
+यात्रा तिथि: *${bk.journeyDate}*
+सीट संख्या: *${(bk.seats || []).join(', ')}*
+बोर्डिंग पॉइंट: *${bk.boardingPoint || 'शेखपुरा बस स्टैंड'}*
+कुल किराया: *₹${bk.totalAmount}* (${bk.paymentMode || 'Cash'})
+स्थिति: *Confirmed (स्वीकृत)*
+----------------------------------------
+आपकी यात्रा सुखद व सुरक्षित रहे!
+🔗 शेखपुरा कनेक्ट पोर्टल: https://sheikhpura.vercel.app/
+📞 सहायता नंबर: +91 6201558789 (सूरज कुमार)`;
+                          window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(ticketMsg)}`, '_blank');
+                        }}
+                        className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/30 active:scale-95 transition-all min-h-[42px]"
+                        title="Confirm Booking and Send Formatted WhatsApp E-Ticket"
                       >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>WhatsApp</span>
-                      </a>
+                        <MessageSquare className="w-4 h-4" />
+                        <span>{bk.status === 'Confirmed' ? 'WhatsApp टिकट पुनः भेजें' : 'कन्फर्म & WhatsApp टिकट भेजें'}</span>
+                      </button>
                     </div>
 
-                    <div className="flex space-x-2">
+                    <div className="flex items-center space-x-2">
                       {bk.status !== 'Confirmed' && (
                         <button
                           onClick={() => updateBookingStatus(bk.id, 'Confirmed')}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold"
+                          className="px-3 py-2 rounded-xl bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold min-h-[40px] hover:bg-emerald-600 hover:text-white"
                         >
                           Confirm
                         </button>
@@ -1011,9 +1364,9 @@ export const AdminDashboard = () => {
                               cancelBooking(bk.id);
                             }
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/30 text-xs font-bold"
+                          className="px-3 py-2 rounded-xl bg-rose-600/20 text-rose-300 border border-rose-500/30 text-xs font-bold min-h-[40px] hover:bg-rose-600 hover:text-white"
                         >
-                          Cancel Booking
+                          Cancel
                         </button>
                       )}
                     </div>
@@ -1245,23 +1598,79 @@ export const AdminDashboard = () => {
             <h3 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
               डायरेक्टरी लिस्टिंग्स ({directory.length})
             </h3>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {directory.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between"
+                  className={`p-3.5 rounded-2xl bg-slate-900 border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    item.featured ? 'border-amber-500/50 bg-gradient-to-r from-amber-950/20 to-slate-900' : 'border-slate-800'
+                  }`}
                 >
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-white">{item.name}</h4>
+                  <div className="space-y-1">
+                    <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                      <h4 className="text-xs sm:text-sm font-black text-white">{item.name}</h4>
+                      {item.featured && (
+                        <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black">
+                          <Star className="w-3 h-3 fill-amber-400" />
+                          <span>Featured • प्रमुख</span>
+                        </span>
+                      )}
+                      {item.verified && (
+                        <span className="flex items-center space-x-0.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                          <span>सत्यापित</span>
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-slate-300">{item.specialty} • {item.address}</p>
-                    <p className="text-[10px] text-slate-400">कॉल: {item.phone}</p>
+                    <p className="text-[11px] text-slate-400">
+                      फोन: <strong className="text-slate-200">{item.phone}</strong> {item.fee && `• शुल्क: ${item.fee}`}
+                    </p>
                   </div>
-                  <button
-                    onClick={() => deleteDirectoryItem(item.id)}
-                    className="p-1.5 rounded text-slate-400 hover:text-rose-400"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+
+                  {/* Toggle Controls: Featured & Verified */}
+                  <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleDirectoryFeatured(item.id)}
+                      className={`flex items-center space-x-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all min-h-[38px] active:scale-95 ${
+                        item.featured
+                          ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20'
+                          : 'bg-slate-800 text-slate-400 hover:text-white border border-slate-700'
+                      }`}
+                      title="Toggle Featured status"
+                    >
+                      <Star className={`w-3.5 h-3.5 ${item.featured ? 'fill-slate-950 text-slate-950' : 'text-slate-400'}`} />
+                      <span>{item.featured ? 'Featured ON' : 'Make Featured'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleDirectoryVerified(item.id)}
+                      className={`flex items-center space-x-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all min-h-[38px] active:scale-95 ${
+                        item.verified
+                          ? 'bg-emerald-600 text-white font-black'
+                          : 'bg-slate-800 text-slate-400 hover:text-white border border-slate-700'
+                      }`}
+                      title="Toggle Verified badge"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{item.verified ? 'Verified' : 'Unverified'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`क्या आप ${item.name} को डायरेक्टरी से हटाना चाहते हैं?`)) {
+                          deleteDirectoryItem(item.id);
+                        }
+                      }}
+                      className="p-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition-colors min-h-[38px]"
+                      title="Delete Listing"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1357,6 +1766,203 @@ export const AdminDashboard = () => {
               अलर्ट बैनर सहेजें (Update Banner)
             </button>
           </form>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 7.5 SPAM MODERATION, BLOCKED NUMBERS & DATABASE BACKUP */}
+      {/* ============================================================== */}
+      {activeTab === 'security' && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* Header */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center space-x-3">
+              <div className="p-2.5 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                <Shield className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-base font-black text-white">
+                  स्पैम नियंत्रण, ब्लैकलिस्ट एवं डेटा बैकअप
+                </h2>
+                <p className="text-xs text-slate-400">
+                  फर्जी बुकिंग या फेक न्यूज पोस्ट करने वाले नंबरों को ब्लॉक करें तथा सम्पूर्ण डेटा सुरक्षित डाउनलोड करें
+                </p>
+              </div>
+            </div>
+
+            <span className="text-xs font-mono font-bold px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 text-rose-300 self-start sm:self-auto">
+              ब्लॉक नंबर: {(blockedNumbers || []).length}
+            </span>
+          </div>
+
+          {/* Section 1: Add Number to Blocklist */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+            <h3 className="text-sm font-black text-white flex items-center space-x-2">
+              <Ban className="w-4 h-4 text-rose-400" />
+              <span>नया स्पैम नंबर ब्लॉक करें (Add to Blocklist)</span>
+            </h3>
+            <p className="text-xs text-slate-400">
+              ब्लॉक किया गया नंबर शेखपुरा कनेक्ट पर बस सीट बुक नहीं कर सकेगा और न ही नागरिक समाचार या खोया-पाया अलर्ट पोस्ट कर सकेगा।
+            </p>
+
+            <form onSubmit={handleAddBlockedNumber} className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">10-अंकीय मोबाइल नंबर *</label>
+                <input
+                  type="tel"
+                  required
+                  pattern="[0-9]{10}"
+                  value={newBlockedPhone}
+                  onChange={(e) => setNewBlockedPhone(e.target.value)}
+                  placeholder="उदा. 9876543210"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">ब्लॉक करने का कारण (Reason)</label>
+                <input
+                  type="text"
+                  value={newBlockedReason}
+                  onChange={(e) => setNewBlockedReason(e.target.value)}
+                  placeholder="उदा. बार-बार फर्जी बुकिंग, स्पैम मैसेज"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-md shadow-rose-600/30 active:scale-95 transition-all flex items-center justify-center space-x-1.5 min-h-[44px]"
+                >
+                  <Ban className="w-4 h-4" />
+                  <span>ब्लॉक सूची में जोड़ें</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Section 2: Active Blocklist Table */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+            <h3 className="text-sm font-black text-white flex items-center space-x-2">
+              <Shield className="w-4 h-4 text-amber-400" />
+              <span>सक्रिय ब्लॉक सूची (Blocked Numbers List)</span>
+            </h3>
+
+            {(blockedNumbers || []).length === 0 ? (
+              <div className="p-6 text-center bg-slate-950 rounded-2xl border border-slate-800 text-xs text-slate-400">
+                कोई नंबर ब्लॉक नहीं है। सभी नागरिक सेवाएं सुचारू रूप से चालू हैं।
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {blockedNumbers.map((item) => (
+                  <div
+                    key={item.id || item.phone}
+                    className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs"
+                  >
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <span className="font-mono font-black text-rose-400 text-sm">{item.phone}</span>
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                          Blocked
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        कारण: <span className="text-slate-300">{item.reason || 'स्पैम गतिविधि'}</span> • दिनांक: {item.blockedAt || 'हाल ही में'}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`क्या आप ${item.phone} को अनब्लॉक करना चाहते हैं?`)) {
+                          removeBlockedNumber(item.id || item.phone);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all min-h-[38px]"
+                    >
+                      अनब्लॉक करें (Remove)
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Section 3: Data Export & Offline Backup */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+            <div className="flex items-center space-x-2">
+              <Database className="w-4 h-4 text-emerald-400" />
+              <h3 className="text-sm font-black text-white">
+                डेटाबेस बैकअप एवं CSV/JSON एक्सपोर्ट (Download Database Backup)
+              </h3>
+            </div>
+            <p className="text-xs text-slate-400">
+              शेखपुरा कनेक्ट का सम्पूर्ण डेटा (बसें, ट्रेनें, बुकिंग्स, डायरेक्टरी, मंडी भाव, सोना-चांदी भाव, समाचार) अपने कंप्यूटर या मोबाइल में सुरक्षित डाउनलोड करें।
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              {/* Full JSON Backup */}
+              <button
+                type="button"
+                onClick={handleExportJSON}
+                className="p-4 rounded-2xl bg-slate-950 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700 text-left space-y-2 group transition-all min-h-[44px] active:scale-95"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 group-hover:scale-110 transition-transform">
+                    <Download className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-black text-amber-300 px-2 py-0.5 rounded bg-amber-500/10">
+                    JSON Backup
+                  </span>
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-white">पूर्ण डेटाबेस डाउनलोड (Full JSON)</h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">सभी 12+ टेबल्स और सेटिंग्स का कम्प्लीट बैकअप</p>
+                </div>
+              </button>
+
+              {/* Bookings CSV */}
+              <button
+                type="button"
+                onClick={handleExportBookingsCSV}
+                className="p-4 rounded-2xl bg-slate-950 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700 text-left space-y-2 group transition-all min-h-[44px] active:scale-95"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 group-hover:scale-110 transition-transform">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-black text-emerald-300 px-2 py-0.5 rounded bg-emerald-500/10">
+                    CSV Excel
+                  </span>
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-white">बुकिंग सूची (Bookings CSV)</h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{bookings.length} यात्रियों के नाम, फोन, किराया डेटा</p>
+                </div>
+              </button>
+
+              {/* Buses CSV */}
+              <button
+                type="button"
+                onClick={handleExportBusesCSV}
+                className="p-4 rounded-2xl bg-slate-950 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700 text-left space-y-2 group transition-all min-h-[44px] active:scale-95"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 group-hover:scale-110 transition-transform">
+                    <Bus className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-black text-sky-300 px-2 py-0.5 rounded bg-sky-500/10">
+                    CSV Excel
+                  </span>
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-white">बस समय-सारणी (Buses CSV)</h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{buses.length} बसों का रूट, समय, किराया सूची</p>
+                </div>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1751,204 +2357,424 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
       )}
 
       {/* ============================================================== */}
-      {/* 11. MANDI BHAV & UTILITIES MANAGER */}
+      {/* 11. MANDI BHAV & GOLD-SILVER BULLION RATES MANAGER */}
       {/* ============================================================== */}
       {activeTab === 'mandi' && (
         <div className="space-y-4 animate-in fade-in">
-          {/* Header with Timestamp Update */}
-          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xl">
-            <div className="space-y-1">
-              <h3 className="text-sm font-black text-white flex items-center space-x-2">
-                <Wheat className="w-4 h-4 text-amber-400" />
-                <span>शेखपुरा थोक मंडी भाव नियंत्रण (Mandi Rates Admin)</span>
-              </h3>
-              <p className="text-xs text-slate-400">
-                वर्तमान समय टैग: <span className="text-emerald-400 font-bold">{mandiBhav?.lastUpdated}</span>
-              </p>
-            </div>
+          {/* Main Subtab Switcher: Mandi Bhav vs Gold & Silver */}
+          <div className="flex items-center space-x-2 p-1.5 rounded-2xl bg-slate-900 border border-slate-800">
+            <button
+              type="button"
+              onClick={() => setRatesSubTab('mandi')}
+              className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center space-x-2 min-h-[44px] ${
+                ratesSubTab === 'mandi'
+                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <Wheat className="w-4 h-4" />
+              <span>सब्जी एवं अनाज मंडी भाव ({(mandiBhav?.items || []).length})</span>
+            </button>
 
-            <div className="flex items-center space-x-2">
-              <input
-                type="text"
-                value={mandiTimeInput}
-                onChange={(e) => setMandiTimeInput(e.target.value)}
-                placeholder="समय टैग लिखें..."
-                className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs w-52"
-              />
-              <button
-                onClick={() => updateMandiTimestamp(mandiTimeInput)}
-                className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs active:scale-95"
-              >
-                समय अपडेट करें
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setRatesSubTab('gold')}
+              className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center space-x-2 min-h-[44px] ${
+                ratesSubTab === 'gold'
+                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <Coins className="w-4 h-4 text-amber-900" />
+              <span>सोना एवं चांदी भाव (Bullion Rates)</span>
+            </button>
           </div>
 
-          {/* Quick Add Mandi Item Card */}
-          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase text-amber-400 tracking-wider">
-                नया मंडी भाव उत्पाद जोड़ें (Add Mandi Item)
-              </h4>
-              <button
-                onClick={() => setShowAddMandiModal(!showAddMandiModal)}
-                className="text-xs text-sky-400 font-bold hover:underline"
-              >
-                {showAddMandiModal ? 'फॉर्म छिपाएं' : '+ नया जोड़ें'}
-              </button>
-            </div>
+          {/* ============================================================== */}
+          {/* 11A. MANDI BHAV FAST INLINE SINGLE TABLE VIEW */}
+          {/* ============================================================== */}
+          {ratesSubTab === 'mandi' && (
+            <div className="space-y-4">
+              {/* Header with Timestamp Update and Single "Save All Rates" Button */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white flex items-center space-x-2">
+                      <Wheat className="w-4 h-4 text-amber-400" />
+                      <span>शेखपुरा थोक मंडी भाव - फास्ट टेबल एडिटर</span>
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      सभी वस्तुओं की कीमतें एक ही टेबल में बदलें और एक क्लिक में सभी दरें सहेजें।
+                    </p>
+                  </div>
 
-            {showAddMandiModal && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newMandiItem.name || !newMandiItem.rate) return;
-                  addMandiItem(newMandiItem);
-                  setNewMandiItem({ name: '', hindiName: '', category: 'sabzi', rate: 20, unit: 'प्रति किलो', trend: 'stable', note: '' });
-                  setShowAddMandiModal(false);
-                }}
-                className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs"
-              >
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <div>
-                    <label className="block text-slate-400 mb-0.5">नाम (English)</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="उदा. Potato"
-                      value={newMandiItem.name}
-                      onChange={(e) => setNewMandiItem({ ...newMandiItem, name: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-slate-400 mb-0.5">नाम (हिन्दी)</label>
-                    <input
-                      type="text"
-                      placeholder="उदा. आलू नया"
-                      value={newMandiItem.hindiName}
-                      onChange={(e) => setNewMandiItem({ ...newMandiItem, hindiName: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-slate-400 mb-0.5">श्रेणी (Category)</label>
-                    <select
-                      value={newMandiItem.category}
-                      onChange={(e) => setNewMandiItem({ ...newMandiItem, category: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
-                    >
-                      <option value="sabzi">सब्जी (Vegetable)</option>
-                      <option value="anaj">अनाज व दलहन (Grain)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-slate-400 mb-0.5">दर (₹ Rate)</label>
-                    <input
-                      type="number"
-                      required
-                      value={newMandiItem.rate}
-                      onChange={(e) => setNewMandiItem({ ...newMandiItem, rate: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-slate-400 mb-0.5">इकाई (Unit)</label>
-                    <input
-                      type="text"
-                      value={newMandiItem.unit}
-                      onChange={(e) => setNewMandiItem({ ...newMandiItem, unit: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-slate-400 mb-0.5">ट्रेंड (Trend)</label>
-                    <select
-                      value={newMandiItem.trend}
-                      onChange={(e) => setNewMandiItem({ ...newMandiItem, trend: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
-                    >
-                      <option value="stable">स्थिर (Stable)</option>
-                      <option value="up">तेजी (Up)</option>
-                      <option value="down">गिरावट (Down)</option>
-                    </select>
-                  </div>
+                  {/* ONE-TAP SAVE ALL MANDI RATES BUTTON */}
+                  <button
+                    type="button"
+                    onClick={handleSaveAllMandiRates}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 active:scale-95 transition-all flex items-center justify-center space-x-1.5 min-h-[44px] shrink-0"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>सभी मंडी दरें सहेजें (Save All Rates)</span>
+                  </button>
                 </div>
 
-                <button
-                  type="submit"
-                  className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs"
-                >
-                  सुरक्षित करें (Save Mandi Item)
-                </button>
-              </form>
-            )}
-          </div>
-
-          {/* Mandi Items Rates Quick Editor Table */}
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 shadow-xl space-y-3">
-            <h4 className="text-xs font-bold uppercase text-slate-400">
-              दैनिक भाव त्वरित संपादन (Edit Mandi Rates Directly)
-            </h4>
-
-            <div className="space-y-2">
-              {(mandiBhav?.items || []).map((it) => (
-                <div
-                  key={it.id}
-                  className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs"
-                >
-                  <div className="min-w-[140px]">
-                    <span className="font-bold text-white block">{it.hindiName || it.name}</span>
-                    <span className="text-[11px] text-slate-400">{it.unit} • {it.category}</span>
+                {/* Timestamp Bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                  <div className="text-xs text-slate-400">
+                    वर्तमान समय टैग: <span className="text-emerald-400 font-bold">{mandiBhav?.lastUpdated}</span>
                   </div>
-
                   <div className="flex items-center space-x-2">
-                    <span className="text-slate-400">₹</span>
                     <input
-                      type="number"
-                      defaultValue={it.rate}
-                      id={`mandi-rate-${it.id}`}
-                      className="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold font-mono text-xs"
+                      type="text"
+                      value={mandiTimeInput}
+                      onChange={(e) => setMandiTimeInput(e.target.value)}
+                      placeholder="समय टैग लिखें..."
+                      className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs w-48 sm:w-60"
                     />
-
-                    <select
-                      defaultValue={it.trend}
-                      id={`mandi-trend-${it.id}`}
-                      className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
-                    >
-                      <option value="stable">स्थिर</option>
-                      <option value="up">तेजी</option>
-                      <option value="down">गिरावट</option>
-                    </select>
-
                     <button
-                      onClick={() => {
-                        const rateEl = document.getElementById(`mandi-rate-${it.id}`);
-                        const trendEl = document.getElementById(`mandi-trend-${it.id}`);
-                        if (rateEl && trendEl) {
-                          updateMandiRate(it.id, rateEl.value, trendEl.value);
-                        }
-                      }}
-                      className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs"
+                      type="button"
+                      onClick={() => updateMandiTimestamp(mandiTimeInput)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-bold text-xs active:scale-95"
                     >
-                      सहेजें
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        if (window.confirm("क्या आप इसे हटाना चाहते हैं?")) {
-                          deleteMandiItem(it.id);
-                        }
-                      }}
-                      className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      समय सहेजें
                     </button>
                   </div>
                 </div>
-              ))}
+              </div>
+
+              {/* Single Table View for Fast Multi-Price Editing */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 shadow-xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase text-amber-400 tracking-wider">
+                    मंडी दर सूची (फास्ट टेबल संपादन)
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddMandiModal(!showAddMandiModal)}
+                    className="text-xs text-sky-400 font-bold hover:underline"
+                  >
+                    {showAddMandiModal ? 'फॉर्म छिपाएं' : '+ नया उत्पाद जोड़ें'}
+                  </button>
+                </div>
+
+                {/* Add Item Collapsible */}
+                {showAddMandiModal && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newMandiItem.name || !newMandiItem.rate) return;
+                      addMandiItem(newMandiItem);
+                      setNewMandiItem({ name: '', hindiName: '', category: 'sabzi', rate: 20, unit: 'प्रति किलो', trend: 'stable', note: '' });
+                      setShowAddMandiModal(false);
+                    }}
+                    className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs"
+                  >
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-slate-400 mb-0.5">नाम (English)</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="उदा. Potato"
+                          value={newMandiItem.name}
+                          onChange={(e) => setNewMandiItem({ ...newMandiItem, name: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-0.5">नाम (हिन्दी)</label>
+                        <input
+                          type="text"
+                          placeholder="उदा. आलू नया"
+                          value={newMandiItem.hindiName}
+                          onChange={(e) => setNewMandiItem({ ...newMandiItem, hindiName: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-0.5">श्रेणी (Category)</label>
+                        <select
+                          value={newMandiItem.category}
+                          onChange={(e) => setNewMandiItem({ ...newMandiItem, category: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                        >
+                          <option value="sabzi">सब्जी (Vegetable)</option>
+                          <option value="anaj">अनाज व दलहन (Grain)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-0.5">दर (₹ Rate)</label>
+                        <input
+                          type="number"
+                          required
+                          value={newMandiItem.rate}
+                          onChange={(e) => setNewMandiItem({ ...newMandiItem, rate: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-0.5">इकाई (Unit)</label>
+                        <input
+                          type="text"
+                          value={newMandiItem.unit}
+                          onChange={(e) => setNewMandiItem({ ...newMandiItem, unit: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-0.5">ट्रेंड (Trend)</label>
+                        <select
+                          value={newMandiItem.trend}
+                          onChange={(e) => setNewMandiItem({ ...newMandiItem, trend: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                        >
+                          <option value="stable">स्थिर (Stable)</option>
+                          <option value="up">तेजी (Up)</option>
+                          <option value="down">गिरावट (Down)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs min-h-[40px]"
+                    >
+                      सुरक्षित करें (Save Mandi Item)
+                    </button>
+                  </form>
+                )}
+
+                {/* Table of items bound to mandiRatesTable */}
+                <div className="space-y-2.5">
+                  {mandiRatesTable.map((it, idx) => (
+                    <div
+                      key={it.id || idx}
+                      className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs"
+                    >
+                      <div className="min-w-[130px] sm:w-44">
+                        <span className="font-bold text-white block text-sm">{it.hindiName || it.name}</span>
+                        <span className="text-[11px] text-slate-400">{it.name} • {it.category}</span>
+                      </div>
+
+                      <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+                        {/* Rate Input */}
+                        <div className="flex items-center space-x-1">
+                          <span className="text-slate-400 font-bold">₹</span>
+                          <input
+                            type="number"
+                            value={it.rate}
+                            onChange={(e) => {
+                              const updated = [...mandiRatesTable];
+                              updated[idx] = { ...updated[idx], rate: Number(e.target.value) || 0 };
+                              setMandiRatesTable(updated);
+                            }}
+                            className="w-20 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-400 font-black font-mono text-sm"
+                          />
+                        </div>
+
+                        {/* Unit Input */}
+                        <input
+                          type="text"
+                          value={it.unit}
+                          onChange={(e) => {
+                            const updated = [...mandiRatesTable];
+                            updated[idx] = { ...updated[idx], unit: e.target.value };
+                            setMandiRatesTable(updated);
+                          }}
+                          className="w-24 px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 text-xs"
+                        />
+
+                        {/* Trend Select */}
+                        <select
+                          value={it.trend || 'stable'}
+                          onChange={(e) => {
+                            const updated = [...mandiRatesTable];
+                            updated[idx] = { ...updated[idx], trend: e.target.value };
+                            setMandiRatesTable(updated);
+                          }}
+                          className="px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-bold"
+                        >
+                          <option value="stable">स्थिर ➔</option>
+                          <option value="up">तेजी ▲</option>
+                          <option value="down">गिरावट ▼</option>
+                        </select>
+
+                        {/* Delete row */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`क्या आप ${it.hindiName || it.name} को हटाना चाहते हैं?`)) {
+                              deleteMandiItem(it.id);
+                            }
+                          }}
+                          className="p-2 rounded-xl bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white transition-colors"
+                          title="हटाएं"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Bottom Save All Button */}
+                <div className="pt-3 border-t border-slate-800 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleSaveAllMandiRates}
+                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 active:scale-95 transition-all flex items-center justify-center space-x-2 min-h-[44px]"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>सभी मंडी दरें सहेजें (Save All Rates)</span>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* 11B. GOLD & SILVER BULLION RATES INLINE EDITOR */}
+          {/* ============================================================== */}
+          {ratesSubTab === 'gold' && (
+            <div className="space-y-4">
+              {/* Header */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-900 border border-amber-500/40 shadow-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white flex items-center space-x-2">
+                      <Coins className="w-4 h-4 text-amber-400" />
+                      <span>सोना एवं चांदी दैनिक सर्राफा दर (Bullion Rates)</span>
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      शेखपुरा सर्राफा बाजार के दैनिक सोने (24K, 22K, 18K) एवं चांदी के भाव अपडेट करें
+                    </p>
+                  </div>
+
+                  {/* ONE-TAP SAVE BULLION RATES BUTTON */}
+                  <button
+                    type="button"
+                    onClick={handleSaveAllGoldSilverRates}
+                    className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center justify-center space-x-1.5 min-h-[44px] shrink-0"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>सोना-चांदी भाव सहेजें (Save Bullion Rates)</span>
+                  </button>
+                </div>
+
+                {/* Timestamp Bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                  <div className="text-xs text-slate-400">
+                    स्रोत: <span className="text-amber-300 font-bold">{goldSilverRates?.source || 'शेखपुरा सर्राफा एसोसिएशन'}</span>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="text"
+                      value={goldSilverTimeInput}
+                      onChange={(e) => setGoldSilverTimeInput(e.target.value)}
+                      placeholder="समय टैग लिखें (उदा. 28 दिसम्बर 2026, 11:30 AM)..."
+                      className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs w-56 sm:w-72"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateGoldSilverTimestamp(goldSilverTimeInput)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-bold text-xs active:scale-95"
+                    >
+                      समय सहेजें
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bullion Rates Table */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 shadow-xl space-y-3">
+                <div className="space-y-3">
+                  {goldSilverTable.map((item, idx) => (
+                    <div
+                      key={item.id || idx}
+                      className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between flex-wrap gap-3 text-xs"
+                    >
+                      <div className="min-w-[160px] sm:w-56 space-y-0.5">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-black text-white text-sm">{item.nameHindi}</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            {item.purity}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400">{item.name} • {item.unit}</p>
+                      </div>
+
+                      <div className="flex items-center space-x-2.5 flex-wrap gap-y-2">
+                        {/* Rate Input */}
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-0.5">दर (₹ Rate)</label>
+                          <div className="flex items-center space-x-1">
+                            <span className="text-amber-400 font-bold">₹</span>
+                            <input
+                              type="number"
+                              value={item.rate}
+                              onChange={(e) => {
+                                const updated = [...goldSilverTable];
+                                updated[idx] = { ...updated[idx], rate: Number(e.target.value) || 0 };
+                                setGoldSilverTable(updated);
+                              }}
+                              className="w-28 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 font-black font-mono text-sm"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Trend Select */}
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-0.5">ट्रेंड (Trend)</label>
+                          <select
+                            value={item.trend || 'stable'}
+                            onChange={(e) => {
+                              const updated = [...goldSilverTable];
+                              updated[idx] = { ...updated[idx], trend: e.target.value };
+                              setGoldSilverTable(updated);
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-bold"
+                          >
+                            <option value="stable">स्थिर ➔</option>
+                            <option value="up">तेजी ▲</option>
+                            <option value="down">गिरावट ▼</option>
+                          </select>
+                        </div>
+
+                        {/* Daily Change */}
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-0.5">बदलाव (Change)</label>
+                          <input
+                            type="text"
+                            value={item.change || ''}
+                            onChange={(e) => {
+                              const updated = [...goldSilverTable];
+                              updated[idx] = { ...updated[idx], change: e.target.value };
+                              setGoldSilverTable(updated);
+                            }}
+                            placeholder="+350 / -100"
+                            className="w-24 px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Bottom Save Button */}
+                <div className="pt-3 border-t border-slate-800 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleSaveAllGoldSilverRates}
+                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center justify-center space-x-2 min-h-[44px]"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>सोना-चांदी भाव सहेजें (Save Bullion Rates)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -2068,6 +2894,8 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
           </div>
         </div>
       )}
+        </div>
+      </div>
 
       {/* ============================================================== */}
       {/* MODAL: ADD STUDENT CORNER ITEM */}
@@ -2595,6 +3423,156 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
                 तुरंत प्रकाशित करें (Publish Now)
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL: SEAT MANAGER (BLOCK / UNBLOCK SEATS FOR COUNTER BOOKINGS) */}
+      {/* ============================================================== */}
+      {managingSeatsBus && (() => {
+        const currentBus = buses.find(b => b.id === managingSeatsBus.id) || managingSeatsBus;
+        const totalSeats = currentBus.totalSeats || 36;
+        const bookedList = currentBus.bookedSeats || [];
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+            <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl relative">
+              <button
+                onClick={() => setManagingSeatsBus(null)}
+                className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="flex items-center space-x-2.5 mb-1">
+                <span className="p-2 rounded-xl bg-amber-500/20 text-amber-400">
+                  <CheckSquare className="w-5 h-5" />
+                </span>
+                <div>
+                  <h3 className="text-base font-black text-white">
+                    बस सीट नियंत्रण: {currentBus.name}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    {currentBus.busNumber} • {currentBus.from} ➔ {currentBus.to} ({currentBus.departureTime})
+                  </p>
+                </div>
+              </div>
+
+              {/* Instructions */}
+              <div className="p-3 my-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-slate-300 space-y-1">
+                <p className="font-bold text-amber-300">💡 निर्देश (Seat Block Guide):</p>
+                <p>
+                  किसी भी सीट पर टैप करके उसे <strong>ऑफ़लाइन / काउंटर बुकिंग हेतु ब्लॉक</strong> करें। ब्लॉक की गई सीट ऑनलाइन यात्रियों को बुक करने हेतु नहीं दिखेगी।
+                </p>
+                <div className="flex items-center space-x-4 pt-1 text-[11px]">
+                  <span className="flex items-center space-x-1.5">
+                    <span className="w-3.5 h-3.5 rounded bg-slate-900 border border-slate-700 inline-block"></span>
+                    <span className="text-emerald-400 font-bold">उपलब्ध (Available)</span>
+                  </span>
+                  <span className="flex items-center space-x-1.5">
+                    <span className="w-3.5 h-3.5 rounded bg-amber-500 text-slate-950 inline-block"></span>
+                    <span className="text-amber-300 font-bold">ब्लॉक / बुक (Blocked)</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Seat Matrix Grid */}
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 p-3 bg-slate-950 rounded-2xl border border-slate-800 my-3">
+                {Array.from({ length: totalSeats }, (_, i) => i + 1).map((seatNum) => {
+                  const isBlocked = bookedList.includes(seatNum);
+                  return (
+                    <button
+                      key={seatNum}
+                      type="button"
+                      onClick={() => toggleSeatBlock(currentBus.id, seatNum)}
+                      className={`p-3 rounded-xl font-bold text-xs flex flex-col items-center justify-center transition-all min-h-[44px] active:scale-90 ${
+                        isBlocked
+                          ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20'
+                          : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700'
+                      }`}
+                      title={isBlocked ? `सीट ${seatNum} अनब्लॉक करें` : `सीट ${seatNum} ब्लॉक करें`}
+                    >
+                      <span className="text-sm">{seatNum}</span>
+                      <span className="text-[9px] uppercase tracking-tighter">
+                        {isBlocked ? 'Blocked' : 'Free'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Summary & Actions */}
+              <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+                <span className="text-slate-400">
+                  कुल बुक/ब्लॉक: <strong className="text-amber-400 font-mono">{bookedList.length}</strong> / {totalSeats}
+                </span>
+
+                <div className="flex space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm(`क्या आप ${currentBus.name} की सभी सीटें खाली करना चाहते हैं?`)) {
+                        resetBusSeats(currentBus.id);
+                      }
+                    }}
+                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-bold active:scale-95 min-h-[38px]"
+                  >
+                    सभी सीटें खाली करें
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setManagingSeatsBus(null)}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs active:scale-95 min-h-[38px]"
+                  >
+                    पूर्ण (Done)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ============================================================== */}
+      {/* MODAL: CONFIRM RESET ALL BUS SEATS */}
+      {/* ============================================================== */}
+      {showResetSeatsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-slate-900 border border-rose-500/40 rounded-3xl p-6 shadow-2xl space-y-4 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 mx-auto flex items-center justify-center">
+              <RotateCcw className="w-7 h-7" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-black text-white">
+                कल के लिए सभी बस सीटें रीसेट करें?
+              </h3>
+              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+                यह कार्रवाई सभी <strong>{buses.length} बसों की बुक की गई सीटों को 0 कर देगी</strong> ताकि अगले दिन के यात्री नई सीटें बुक कर सकें। मौजूदा बुकिंग इतिहास सुरक्षित रहेगा।
+              </p>
+            </div>
+
+            <div className="flex items-center space-x-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowResetSeatsModal(false)}
+                className="flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs active:scale-95 min-h-[44px]"
+              >
+                रद्द करें (Cancel)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetAllBusSeats();
+                  setShowResetSeatsModal(false);
+                  alert("सफलतापूर्वक सभी बसों की सीटें कल के लिए खाली कर दी गईं!");
+                }}
+                className="flex-1 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-lg shadow-rose-600/30 active:scale-95 min-h-[44px]"
+              >
+                हाँ, सीटें रीसेट करें
+              </button>
+            </div>
           </div>
         </div>
       )}
