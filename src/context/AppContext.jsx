@@ -23,7 +23,11 @@ import {
   initialNews, 
   initialBookings, 
   initialEmergencyContacts, 
-  initialCityAlert 
+  initialCityAlert,
+  initialStudentsCorner,
+  initialMandiBhav,
+  initialUtilities,
+  initialCommunityHelp
 } from '../data/initialData';
 import { 
   fetchAutomatedNewsUpdates, 
@@ -101,6 +105,26 @@ export const AppProvider = ({ children }) => {
   const [cityAlert, setCityAlert] = useState(() => {
     const saved = localStorage.getItem('shk_city_alert');
     return saved ? JSON.parse(saved) : initialCityAlert;
+  });
+
+  const [studentsCorner, setStudentsCorner] = useState(() => {
+    const saved = localStorage.getItem('shk_students_corner');
+    return saved ? JSON.parse(saved) : initialStudentsCorner;
+  });
+
+  const [mandiBhav, setMandiBhav] = useState(() => {
+    const saved = localStorage.getItem('shk_mandi_bhav');
+    return saved ? JSON.parse(saved) : initialMandiBhav;
+  });
+
+  const [utilities, setUtilities] = useState(() => {
+    const saved = localStorage.getItem('shk_utilities');
+    return saved ? JSON.parse(saved) : initialUtilities;
+  });
+
+  const [communityHelp, setCommunityHelp] = useState(() => {
+    const saved = localStorage.getItem('shk_community_help');
+    return saved ? JSON.parse(saved) : initialCommunityHelp;
   });
 
   // Admin authentication state
@@ -294,6 +318,22 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('shk_founder_info', JSON.stringify(founderInfo));
   }, [founderInfo]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_students_corner', JSON.stringify(studentsCorner));
+  }, [studentsCorner]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_mandi_bhav', JSON.stringify(mandiBhav));
+  }, [mandiBhav]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_utilities', JSON.stringify(utilities));
+  }, [utilities]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_community_help', JSON.stringify(communityHelp));
+  }, [communityHelp]);
 
   // --- AUTOMATION 1: DAILY MIDNIGHT BUS SEATS RESET ---
   useEffect(() => {
@@ -870,6 +910,175 @@ export const AppProvider = ({ children }) => {
     showToast("संस्थापक एवं वेबसाइट जानकारी सफलतापूर्वक अपडेट हो गई!", "success");
   };
 
+  // --- Students Corner Operations ---
+  const addStudentItem = async (section, item) => {
+    assertAdminPrivilege("छात्र कॉर्नर में नया विवरण जोड़ना");
+    const newItem = {
+      ...item,
+      id: item.id || `stu-${section}-${Date.now()}`
+    };
+    setStudentsCorner(prev => ({
+      ...prev,
+      [section]: [newItem, ...(prev[section] || [])]
+    }));
+    showToast("छात्र कॉर्नर में प्रविष्टि जोड़ी गई!", "success");
+    return newItem;
+  };
+
+  const updateStudentItem = async (section, id, updatedData) => {
+    assertAdminPrivilege("छात्र कॉर्नर प्रविष्टि अपडेट करना");
+    setStudentsCorner(prev => ({
+      ...prev,
+      [section]: (prev[section] || []).map(item => item.id === id ? { ...item, ...updatedData } : item)
+    }));
+    showToast("छात्र कॉर्नर प्रविष्टि अपडेट कर दी गई!", "success");
+  };
+
+  const deleteStudentItem = async (section, id) => {
+    assertAdminPrivilege("छात्र कॉर्नर प्रविष्टि हटाना");
+    setStudentsCorner(prev => ({
+      ...prev,
+      [section]: (prev[section] || []).filter(item => item.id !== id)
+    }));
+    showToast("प्रविष्टि हटा दी गई।", "info");
+  };
+
+  // --- Mandi Bhav Operations ---
+  const updateMandiRate = async (itemId, newRate, newTrend, newNote) => {
+    assertAdminPrivilege("मंडी भाव अपडेट करना");
+    const now = new Date();
+    const timeStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }) + 
+      ", " + now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+    
+    setMandiBhav(prev => ({
+      ...prev,
+      lastUpdated: `आज का ताज़ा भाव • ${timeStr}`,
+      items: prev.items.map(it => it.id === itemId ? {
+        ...it,
+        rate: Number(newRate),
+        trend: newTrend || it.trend,
+        note: newNote !== undefined ? newNote : it.note
+      } : it)
+    }));
+    showToast("मंडी भाव दर अपडेट कर दी गई!", "success");
+  };
+
+  const addMandiItem = async (item) => {
+    assertAdminPrivilege("नया मंडी भाव जोड़ना");
+    const newItem = {
+      ...item,
+      id: item.id || `mb-${Date.now()}`,
+      rate: Number(item.rate)
+    };
+    setMandiBhav(prev => ({
+      ...prev,
+      items: [...prev.items, newItem]
+    }));
+    showToast("नया उत्पाद मंडी भाव में जोड़ा गया!", "success");
+  };
+
+  const deleteMandiItem = async (itemId) => {
+    assertAdminPrivilege("मंडी भाव उत्पाद हटाना");
+    setMandiBhav(prev => ({
+      ...prev,
+      items: prev.items.filter(it => it.id !== itemId)
+    }));
+    showToast("मंडी उत्पाद हटा दिया गया।", "info");
+  };
+
+  const updateMandiTimestamp = async (newTimestamp) => {
+    assertAdminPrivilege("मंडी समय अपडेट करना");
+    setMandiBhav(prev => ({
+      ...prev,
+      lastUpdated: newTimestamp || `आज का ताज़ा भाव • ${new Date().toLocaleTimeString('hi-IN')}`
+    }));
+    showToast("मंडी समय ताज़ा किया गया!", "success");
+  };
+
+  // --- Utilities Operations ---
+  const updateUtilityItem = async (category, id, updatedData) => {
+    assertAdminPrivilege("उपयोगिता संपर्क अपडेट करना");
+    setUtilities(prev => ({
+      ...prev,
+      [category]: (prev[category] || []).map(item => item.id === id ? { ...item, ...updatedData } : item)
+    }));
+    showToast("उपयोगिता संपर्क अपडेट हो गया!", "success");
+  };
+
+  const addUtilityItem = async (category, item) => {
+    assertAdminPrivilege("नया उपयोगिता संपर्क जोड़ना");
+    const newItem = {
+      ...item,
+      id: item.id || `util-${Date.now()}`
+    };
+    setUtilities(prev => ({
+      ...prev,
+      [category]: [...(prev[category] || []), newItem]
+    }));
+    showToast("नया उपयोगिता संपर्क जोड़ा गया!", "success");
+  };
+
+  const deleteUtilityItem = async (category, id) => {
+    assertAdminPrivilege("उपयोगिता संपर्क हटाना");
+    setUtilities(prev => ({
+      ...prev,
+      [category]: (prev[category] || []).filter(item => item.id !== id)
+    }));
+    showToast("संपर्क हटा दिया गया।", "info");
+  };
+
+  // --- Community Help (Khoya-Paya) Operations ---
+  const submitHelpAlert = async (alertData) => {
+    if (!alertData.title?.trim() || !alertData.description?.trim()) {
+      throw new Error("शीर्षक और विवरण आवश्यक है।");
+    }
+    if (!alertData.contactName?.trim() || !alertData.contactPhone?.trim()) {
+      throw new Error("कृपया आपका नाम और 10 अंकों का मोबाइल नंबर अवश्य दर्ज करें।");
+    }
+
+    const newAlert = {
+      id: `help-${Date.now()}`,
+      title: alertData.title.trim(),
+      category: alertData.category || 'lost',
+      status: adminAuth.isAuthenticated ? 'approved' : 'pending',
+      description: alertData.description.trim(),
+      contactName: alertData.contactName.trim(),
+      contactPhone: alertData.contactPhone.trim(),
+      location: alertData.location?.trim() || 'शेखपुरा',
+      date: new Date().toISOString().split('T')[0],
+      imageUrl: alertData.imageUrl || '',
+      reward: alertData.reward?.trim() || '',
+      urgent: alertData.category === 'urgent_blood' || Boolean(alertData.urgent)
+    };
+
+    setCommunityHelp(prev => [newAlert, ...prev]);
+
+    if (adminAuth.isAuthenticated) {
+      showToast("सूचना तुरंत प्रकाशित कर दी गई!", "success");
+    } else {
+      showToast("आपकी सूचना दर्ज हो गई है! एडमिन द्वारा सत्यापन के बाद यह सार्वजनिक बोर्ड पर दिखेगी।", "info");
+    }
+    return newAlert;
+  };
+
+  const approveHelpAlert = async (alertId) => {
+    assertAdminPrivilege("सूचना स्वीकृत करना");
+    setCommunityHelp(prev => prev.map(a => a.id === alertId ? { ...a, status: 'approved' } : a));
+    showToast("सूचना सार्वजनिक बोर्ड पर प्रकाशित कर दी गई!", "success");
+  };
+
+  const rejectHelpAlert = async (alertId) => {
+    assertAdminPrivilege("सूचना अस्वीकृत करना");
+    setCommunityHelp(prev => prev.map(a => a.id === alertId ? { ...a, status: 'rejected' } : a));
+    showToast("सूचना अस्वीकृत (Rejected) कर दी गई।", "info");
+  };
+
+  const deleteHelpAlert = async (alertId) => {
+    assertAdminPrivilege("सूचना हटाना");
+    setCommunityHelp(prev => prev.filter(a => a.id !== alertId));
+    showToast("सूचना हटा दी गई।", "info");
+  };
+
   // --- Bulk Import Engine ---
   const bulkImport = async (type, items) => {
     assertAdminPrivilege("डेटा बल्क आयात");
@@ -988,6 +1197,10 @@ export const AppProvider = ({ children }) => {
     setBookings(initialBookings);
     setEmergencyContacts(initialEmergencyContacts);
     setCityAlert(initialCityAlert);
+    setStudentsCorner(initialStudentsCorner);
+    setMandiBhav(initialMandiBhav);
+    setUtilities(initialUtilities);
+    setCommunityHelp(initialCommunityHelp);
     showToast("सभी डेटा मूल शेख़पुरा सैंपल डेटा पर रीसेट हो गया!", "info");
   };
 
@@ -1150,6 +1363,24 @@ export const AppProvider = ({ children }) => {
       bookings,
       emergencyContacts,
       cityAlert,
+      studentsCorner,
+      addStudentItem,
+      updateStudentItem,
+      deleteStudentItem,
+      mandiBhav,
+      updateMandiRate,
+      addMandiItem,
+      deleteMandiItem,
+      updateMandiTimestamp,
+      utilities,
+      updateUtilityItem,
+      addUtilityItem,
+      deleteUtilityItem,
+      communityHelp,
+      submitHelpAlert,
+      approveHelpAlert,
+      rejectHelpAlert,
+      deleteHelpAlert,
 
       addBus,
       updateBus,

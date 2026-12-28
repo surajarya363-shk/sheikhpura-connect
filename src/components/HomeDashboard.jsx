@@ -26,7 +26,13 @@ import {
   Globe,
   Heart,
   Share2,
-  MessageSquare
+  MessageSquare,
+  GraduationCap,
+  Wheat,
+  HelpCircle,
+  Fuel,
+  TrendingUp,
+  TrendingDown
 } from 'lucide-react';
 
 export const HomeDashboard = () => {
@@ -39,6 +45,10 @@ export const HomeDashboard = () => {
     directory, 
     bloodDonors, 
     news, 
+    studentsCorner,
+    mandiBhav,
+    utilities,
+    communityHelp,
     setSelectedBusForBooking,
     setActiveTicket,
     setShowSOSModal,
@@ -162,6 +172,10 @@ export const HomeDashboard = () => {
             </p>
             <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
               {[
+                { label: language === 'hi' ? '🎓 छात्र कॉर्नर' : '🎓 Students', action: () => setCurrentTab('students') },
+                { label: language === 'hi' ? '🌾 मंडी भाव' : '🌾 Mandi Rates', action: () => setCurrentTab('mandi') },
+                { label: language === 'hi' ? '🚨 खोया-पाया' : '🚨 Lost & Found', action: () => setCurrentTab('help') },
+                { label: language === 'hi' ? '🔥 गैस & बिजली' : '🔥 Utilities', action: () => setCurrentTab('mandi') },
                 { label: language === 'hi' ? '🚌 पटना बस' : '🚌 Patna Bus', action: () => { setCurrentTab('buses'); setSearchQuery('Patna'); } },
                 { label: language === 'hi' ? '🚌 बिहारशरीफ' : '🚌 Bihar Sharif', action: () => { setCurrentTab('buses'); setSearchQuery('Bihar Sharif'); } },
                 { label: language === 'hi' ? '🚌 नवादा' : '🚌 Nawada', action: () => { setCurrentTab('buses'); setSearchQuery('Nawada'); } },
@@ -393,6 +407,210 @@ export const HomeDashboard = () => {
             <span className="text-xs font-black text-white mt-2">1912</span>
             <span className="text-[10px] text-yellow-300 font-medium">Electricity</span>
           </a>
+        </div>
+      </div>
+
+      {/* 1. STUDENT & EXAM SPECIAL CORNER CARD */}
+      <div className="px-4">
+        <div className="rounded-3xl bg-gradient-to-br from-indigo-950/70 via-slate-900 to-sky-950/50 border border-indigo-500/40 p-4 sm:p-5 shadow-xl">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center space-x-2">
+              <span className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+                <GraduationCap className="w-5 h-5" />
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white">
+                  {language === 'hi' ? 'छात्र एवं परीक्षा स्पेशल कॉर्नर' : 'Students & Exam Corner'}
+                </h3>
+                <p className="text-[11px] text-indigo-300">
+                  {language === 'hi' ? 'परीक्षा बसें, सुबह की ट्रेनें, लाइब्रेरी, कोचिंग व भर्ती लिंक' : 'Exam special buses, trains, libraries & govt jobs'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setCurrentTab('students')}
+              className="text-xs text-sky-400 hover:text-sky-300 font-bold flex items-center space-x-1 flex-shrink-0"
+            >
+              <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Exam Day Special Highlight Pill */}
+          <div className="mt-2.5 p-3 rounded-2xl bg-indigo-950/60 border border-indigo-700/40 flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center space-x-2">
+              <span className="text-xs font-black px-2 py-0.5 rounded bg-amber-500 text-slate-950">
+                ⚡ सुबह 04:30 AM
+              </span>
+              <span className="text-xs font-bold text-white">
+                पटना परीक्षा स्पेशल बस (Exam Express)
+              </span>
+            </div>
+            <span className="text-[11px] text-amber-300 font-medium">
+              10:00 AM परीक्षा शिफ्ट हेतु समयबद्ध
+            </span>
+          </div>
+
+          {/* 4 Quick Category Chips */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+            {[
+              { label: '🚌 परीक्षा बस/ट्रेन', action: () => setCurrentTab('students') },
+              { label: '📖 24x7 लाइब्रेरी', action: () => setCurrentTab('students') },
+              { label: '🏫 कोचिंग संस्थान', action: () => setCurrentTab('students') },
+              { label: '📑 भर्ती & रिजल्ट लिंक', action: () => setCurrentTab('students') },
+            ].map((btn, idx) => (
+              <button
+                key={idx}
+                onClick={btn.action}
+                className="py-2 px-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-bold text-center active:scale-95 transition-all shadow-sm hover:border-indigo-500"
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. AAJ KA BHAV & DAILY UTILITIES CARD */}
+      <div className="px-4">
+        <div className="rounded-3xl bg-gradient-to-br from-amber-950/50 via-slate-900 to-emerald-950/40 border border-amber-600/30 p-4 sm:p-5 shadow-xl">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center space-x-2">
+              <span className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                <Wheat className="w-5 h-5" />
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white">
+                  {language === 'hi' ? 'आज का मंडी भाव & दैनिक सेवाएं' : 'Mandi Rates & Utilities'}
+                </h3>
+                <p className="text-[11px] text-emerald-400 font-bold">
+                  ⏱️ {mandiBhav?.lastUpdated || 'आज सुबह 08:30 AM'} • कटरा चौक मंडी
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setCurrentTab('mandi')}
+              className="text-xs text-amber-400 hover:text-amber-300 font-bold flex items-center space-x-1 flex-shrink-0"
+            >
+              <span>{language === 'hi' ? 'पूरा भाव' : 'All Rates'}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* 4 Sample Live Mandi Items Ticker */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
+            {[
+              { name: 'आलू (नया)', rate: '₹22', unit: 'किलो' },
+              { name: 'प्याज (नासिक)', rate: '₹38', unit: 'किलो' },
+              { name: 'टमाटर (देसी)', rate: '₹25', unit: 'किलो' },
+              { name: 'गेहूं (शरबती)', rate: '₹2450', unit: 'क्विंटल' }
+            ].map((m, idx) => (
+              <div
+                key={idx}
+                onClick={() => setCurrentTab('mandi')}
+                className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 cursor-pointer transition-all"
+              >
+                <span className="text-[11px] text-slate-300 font-semibold block">{m.name}</span>
+                <span className="text-sm font-black text-amber-400">{m.rate}</span>
+                <span className="text-[10px] text-slate-400 ml-1">/{m.unit}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* One-Tap Utilities Quick Bar */}
+          <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
+            <span className="text-[11px] text-slate-400 font-bold">1-टैप उपयोगिताएं:</span>
+            <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
+              <a
+                href="tel:7718955555"
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                title="Indane / HP Gas Booking"
+              >
+                <Fuel className="w-3 h-3 text-amber-400" />
+                <span>गैस बुकिंग</span>
+              </a>
+
+              <a
+                href="tel:06341222100"
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                title="Nagar Parishad Water Helpline"
+              >
+                <Droplet className="w-3 h-3 text-sky-400" />
+                <span>जल आपूर्ति</span>
+              </a>
+
+              <a
+                href="tel:1912"
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                title="Electricity Breakdown"
+              >
+                <Zap className="w-3 h-3 text-yellow-400" />
+                <span>बिजली (1912)</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. KHOYA-PAYA & COMMUNITY HELP BOARD CARD */}
+      <div className="px-4">
+        <div className="rounded-3xl bg-gradient-to-br from-rose-950/40 via-slate-900 to-slate-900 border border-rose-500/30 p-4 sm:p-5 shadow-xl">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center space-x-2">
+              <span className="p-2 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                <HelpCircle className="w-5 h-5" />
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white">
+                  {language === 'hi' ? 'खोया-पाया & आपातकालीन नागरिक मदद' : 'Community Help & Lost-Found'}
+                </h3>
+                <p className="text-[11px] text-slate-300">
+                  {language === 'hi' ? 'खोए-पाए सामान, दस्तावेज, व तत्काल रक्त सहायता' : 'Lost items, found documents & blood help'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setCurrentTab('help')}
+              className="text-xs text-rose-400 hover:text-rose-300 font-bold flex items-center space-x-1 flex-shrink-0"
+            >
+              <span>{language === 'hi' ? 'बोर्ड खोलें' : 'Open Board'}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Latest Alert Preview */}
+          {(communityHelp || []).filter(h => h.status === 'approved').slice(0, 1).map(alert => (
+            <div
+              key={alert.id}
+              onClick={() => setCurrentTab('help')}
+              className="mt-2.5 p-3 rounded-2xl bg-slate-950/70 border border-slate-800/90 hover:border-rose-500/40 cursor-pointer transition-all"
+            >
+              <div className="flex items-center justify-between text-xs mb-1">
+                <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">
+                  {alert.category === 'lost' ? 'खोया (Lost)' : alert.category === 'found' ? 'पाया (Found)' : 'आपातकालीन'}
+                </span>
+                <span className="text-slate-400 text-[11px]">📍 {alert.location}</span>
+              </div>
+              <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-1">
+                {alert.title}
+              </h4>
+              <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                {alert.description}
+              </p>
+            </div>
+          ))}
+
+          <div className="mt-3 flex items-center justify-between">
+            <span className="text-[11px] text-slate-400">
+              सामान खोने या मिलने पर तुरंत सूचना दर्ज करें
+            </span>
+            <button
+              onClick={() => setCurrentTab('help')}
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:opacity-95 text-white font-bold text-xs shadow-md active:scale-95 transition-all"
+            >
+              + सूचना पोस्ट करें
+            </button>
+          </div>
         </div>
       </div>
 

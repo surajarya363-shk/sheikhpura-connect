@@ -37,7 +37,15 @@ import {
   RefreshCw,
   Sliders,
   Award,
-  Globe
+  Globe,
+  GraduationCap,
+  Wheat,
+  Fuel,
+  Droplet,
+  TrendingUp,
+  TrendingDown,
+  HelpCircle,
+  HeartPulse
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
@@ -87,10 +95,34 @@ export const AdminDashboard = () => {
 
     // Founder & Branding
     founderInfo,
-    updateFounderInfo
+    updateFounderInfo,
+
+    // Students Corner
+    studentsCorner,
+    addStudentItem,
+    updateStudentItem,
+    deleteStudentItem,
+
+    // Mandi Bhav & Utilities
+    mandiBhav,
+    updateMandiRate,
+    addMandiItem,
+    deleteMandiItem,
+    updateMandiTimestamp,
+    utilities,
+    updateUtilityItem,
+    addUtilityItem,
+    deleteUtilityItem,
+
+    // Community Help / Khoya-Paya
+    communityHelp,
+    submitHelpAlert,
+    approveHelpAlert,
+    rejectHelpAlert,
+    deleteHelpAlert
   } = useApp();
 
-  // Admin sub-tabs: 'buses', 'bookings', 'news', 'trains', 'directory', 'alert', 'automations', 'bulk', 'branding'
+  // Admin sub-tabs: 'buses', 'bookings', 'news', 'trains', 'directory', 'alert', 'students', 'mandi', 'help', 'automations', 'bulk', 'branding'
   const [activeTab, setActiveTab] = useState('buses');
 
   // Founder profile form state
@@ -295,6 +327,50 @@ export const AdminDashboard = () => {
   });
 
   const pendingNewsCount = news.filter(n => n.status === 'pending').length;
+  const pendingHelpCount = (communityHelp || []).filter(h => h.status === 'pending').length;
+
+  // Students Corner Admin state
+  const [studentAdminTab, setStudentAdminTab] = useState('coaching');
+  const [showAddStudentModal, setShowAddStudentModal] = useState(false);
+  const [newStudentItem, setNewStudentItem] = useState({
+    name: '',
+    specialty: '',
+    mentor: '',
+    phone: '',
+    whatsapp: '',
+    address: 'शेखपुरा',
+    batchTimings: 'सुबह 07:00 AM - 11:00 AM',
+    fee: '₹400 / महीना',
+    timing: 'सुबह 06:00 AM - 10:00 PM',
+    services: 'ऑनलाइन फॉर्म, कलर प्रिंट, रिजल्ट',
+    title: '',
+    route: 'शेखपुरा ➔ पटना',
+    departure: '04:30 AM',
+    arrival: '07:30 AM',
+    fare: '₹220',
+    days: 'परीक्षा दिवस',
+    contact: '9430123456',
+    url: 'https://',
+    category: 'Govt Recruitment',
+    sub: 'नवीनतम भर्ती सूचना'
+  });
+
+  // Mandi Bhav Admin state
+  const [mandiTimeInput, setMandiTimeInput] = useState(mandiBhav?.lastUpdated || '');
+  const [newMandiItem, setNewMandiItem] = useState({
+    name: '',
+    hindiName: '',
+    category: 'sabzi',
+    rate: 20,
+    unit: 'प्रति किलो',
+    trend: 'stable',
+    note: 'ताज़ा आवक'
+  });
+  const [showAddMandiModal, setShowAddMandiModal] = useState(false);
+  const [rateEditState, setRateEditState] = useState({});
+
+  // Community Help Admin state
+  const [helpAdminFilter, setHelpAdminFilter] = useState('all');
 
   return (
     <div className="space-y-4 pb-24 px-3 sm:px-4 pt-2 max-w-4xl mx-auto">
@@ -444,6 +520,46 @@ export const AdminDashboard = () => {
           >
             <AlertTriangle className="w-4 h-4" />
             <span>शहर अलर्ट बैनर</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('students')}
+            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
+              activeTab === 'students'
+                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
+                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>छात्र कॉर्नर</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('mandi')}
+            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border ${
+              activeTab === 'mandi'
+                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
+                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+            }`}
+          >
+            <Wheat className="w-4 h-4" />
+            <span>मंडी भाव & सेवाएं</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('help')}
+            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl whitespace-nowrap transition-all border relative ${
+              activeTab === 'help'
+                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
+                : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+            }`}
+          >
+            <HelpCircle className="w-4 h-4" />
+            <span>खोया-पाया</span>
+            {pendingHelpCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px]">
+                {pendingHelpCount}
+              </span>
+            )}
           </button>
 
           <button
@@ -1559,6 +1675,475 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
                 </span>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 10. STUDENTS CORNER MANAGER */}
+      {/* ============================================================== */}
+      {activeTab === 'students' && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* Sub Navigation */}
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
+              {[
+                { id: 'coaching', label: `कोचिंग (${(studentsCorner?.coaching || []).length})` },
+                { id: 'libraries', label: `लाइब्रेरी (${(studentsCorner?.libraries || []).length})` },
+                { id: 'cyberCafes', label: `साइबर कैफ़े (${(studentsCorner?.cyberCafes || []).length})` },
+                { id: 'examSpecials', label: `परीक्षा परिवहन (${(studentsCorner?.examSpecials || []).length})` },
+                { id: 'officialLinks', label: `सरकारी लिंक (${(studentsCorner?.officialLinks || []).length})` },
+              ].map(sub => (
+                <button
+                  key={sub.id}
+                  onClick={() => setStudentAdminTab(sub.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+                    studentAdminTab === sub.id
+                      ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
+                      : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setShowAddStudentModal(true)}
+              className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs shadow-md active:scale-95 transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              <span>नया जोड़ें (Add Item)</span>
+            </button>
+          </div>
+
+          {/* List of current sub-tab items */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(studentsCorner?.[studentAdminTab] || []).map((item) => (
+              <div
+                key={item.id}
+                className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="text-sm font-black text-white">{item.name || item.title}</h4>
+                    <button
+                      onClick={() => {
+                        if (window.confirm("क्या आप इस प्रविष्टि को हटाना चाहते हैं?")) {
+                          deleteStudentItem(studentAdminTab, item.id);
+                        }
+                      }}
+                      className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-colors"
+                      title="हटाएं (Delete)"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <p className="text-xs text-amber-300 mt-0.5">{item.specialty || item.services || item.route || item.sub || item.timing}</p>
+                  {item.address && <p className="text-[11px] text-slate-400 mt-1">📍 {item.address}</p>}
+                  {item.phone && <p className="text-[11px] text-slate-300 mt-0.5">📞 {item.phone}</p>}
+                  {item.contact && <p className="text-[11px] text-slate-300 mt-0.5">📞 {item.contact}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 11. MANDI BHAV & UTILITIES MANAGER */}
+      {/* ============================================================== */}
+      {activeTab === 'mandi' && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* Header with Timestamp Update */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xl">
+            <div className="space-y-1">
+              <h3 className="text-sm font-black text-white flex items-center space-x-2">
+                <Wheat className="w-4 h-4 text-amber-400" />
+                <span>शेखपुरा थोक मंडी भाव नियंत्रण (Mandi Rates Admin)</span>
+              </h3>
+              <p className="text-xs text-slate-400">
+                वर्तमान समय टैग: <span className="text-emerald-400 font-bold">{mandiBhav?.lastUpdated}</span>
+              </p>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <input
+                type="text"
+                value={mandiTimeInput}
+                onChange={(e) => setMandiTimeInput(e.target.value)}
+                placeholder="समय टैग लिखें..."
+                className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs w-52"
+              />
+              <button
+                onClick={() => updateMandiTimestamp(mandiTimeInput)}
+                className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs active:scale-95"
+              >
+                समय अपडेट करें
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Add Mandi Item Card */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase text-amber-400 tracking-wider">
+                नया मंडी भाव उत्पाद जोड़ें (Add Mandi Item)
+              </h4>
+              <button
+                onClick={() => setShowAddMandiModal(!showAddMandiModal)}
+                className="text-xs text-sky-400 font-bold hover:underline"
+              >
+                {showAddMandiModal ? 'फॉर्म छिपाएं' : '+ नया जोड़ें'}
+              </button>
+            </div>
+
+            {showAddMandiModal && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newMandiItem.name || !newMandiItem.rate) return;
+                  addMandiItem(newMandiItem);
+                  setNewMandiItem({ name: '', hindiName: '', category: 'sabzi', rate: 20, unit: 'प्रति किलो', trend: 'stable', note: '' });
+                  setShowAddMandiModal(false);
+                }}
+                className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs"
+              >
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-slate-400 mb-0.5">नाम (English)</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="उदा. Potato"
+                      value={newMandiItem.name}
+                      onChange={(e) => setNewMandiItem({ ...newMandiItem, name: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-0.5">नाम (हिन्दी)</label>
+                    <input
+                      type="text"
+                      placeholder="उदा. आलू नया"
+                      value={newMandiItem.hindiName}
+                      onChange={(e) => setNewMandiItem({ ...newMandiItem, hindiName: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-0.5">श्रेणी (Category)</label>
+                    <select
+                      value={newMandiItem.category}
+                      onChange={(e) => setNewMandiItem({ ...newMandiItem, category: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                    >
+                      <option value="sabzi">सब्जी (Vegetable)</option>
+                      <option value="anaj">अनाज व दलहन (Grain)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-0.5">दर (₹ Rate)</label>
+                    <input
+                      type="number"
+                      required
+                      value={newMandiItem.rate}
+                      onChange={(e) => setNewMandiItem({ ...newMandiItem, rate: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-0.5">इकाई (Unit)</label>
+                    <input
+                      type="text"
+                      value={newMandiItem.unit}
+                      onChange={(e) => setNewMandiItem({ ...newMandiItem, unit: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-0.5">ट्रेंड (Trend)</label>
+                    <select
+                      value={newMandiItem.trend}
+                      onChange={(e) => setNewMandiItem({ ...newMandiItem, trend: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                    >
+                      <option value="stable">स्थिर (Stable)</option>
+                      <option value="up">तेजी (Up)</option>
+                      <option value="down">गिरावट (Down)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs"
+                >
+                  सुरक्षित करें (Save Mandi Item)
+                </button>
+              </form>
+            )}
+          </div>
+
+          {/* Mandi Items Rates Quick Editor Table */}
+          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 shadow-xl space-y-3">
+            <h4 className="text-xs font-bold uppercase text-slate-400">
+              दैनिक भाव त्वरित संपादन (Edit Mandi Rates Directly)
+            </h4>
+
+            <div className="space-y-2">
+              {(mandiBhav?.items || []).map((it) => (
+                <div
+                  key={it.id}
+                  className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs"
+                >
+                  <div className="min-w-[140px]">
+                    <span className="font-bold text-white block">{it.hindiName || it.name}</span>
+                    <span className="text-[11px] text-slate-400">{it.unit} • {it.category}</span>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <span className="text-slate-400">₹</span>
+                    <input
+                      type="number"
+                      defaultValue={it.rate}
+                      id={`mandi-rate-${it.id}`}
+                      className="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold font-mono text-xs"
+                    />
+
+                    <select
+                      defaultValue={it.trend}
+                      id={`mandi-trend-${it.id}`}
+                      className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                    >
+                      <option value="stable">स्थिर</option>
+                      <option value="up">तेजी</option>
+                      <option value="down">गिरावट</option>
+                    </select>
+
+                    <button
+                      onClick={() => {
+                        const rateEl = document.getElementById(`mandi-rate-${it.id}`);
+                        const trendEl = document.getElementById(`mandi-trend-${it.id}`);
+                        if (rateEl && trendEl) {
+                          updateMandiRate(it.id, rateEl.value, trendEl.value);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs"
+                    >
+                      सहेजें
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        if (window.confirm("क्या आप इसे हटाना चाहते हैं?")) {
+                          deleteMandiItem(it.id);
+                        }
+                      }}
+                      className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 12. COMMUNITY HELP & LOST AND FOUND MODERATION */}
+      {/* ============================================================== */}
+      {activeTab === 'help' && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* Header & Filter */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xl">
+            <div>
+              <h3 className="text-sm font-black text-white flex items-center space-x-2">
+                <HelpCircle className="w-4 h-4 text-rose-400" />
+                <span>खोया-पाया & आपातकालीन मदद मॉडरेशन ({communityHelp.length})</span>
+              </h3>
+              <p className="text-xs text-slate-400">
+                नागरिकों द्वारा सबमिट की गई सूचनाओं का सत्यापन एवं प्रबंधन।
+              </p>
+            </div>
+
+            {/* Filter */}
+            <div className="flex space-x-1.5">
+              {[
+                { id: 'all', label: 'सभी' },
+                { id: 'pending', label: `प्रतीक्षारत (${pendingHelpCount})` },
+                { id: 'approved', label: 'स्वीकृत (Live)' },
+                { id: 'rejected', label: 'अस्वीकृत' },
+              ].map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => setHelpAdminFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                    helpAdminFilter === f.id
+                      ? 'bg-rose-600 text-white border-rose-500 font-black'
+                      : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* List of Alerts */}
+          <div className="space-y-3">
+            {(communityHelp || [])
+              .filter(h => helpAdminFilter === 'all' || h.status === helpAdminFilter)
+              .map((alert) => (
+                <div
+                  key={alert.id}
+                  className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-md flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center space-x-2">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                          alert.status === 'approved'
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : alert.status === 'pending'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
+                            : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                        }`}>
+                          {alert.status === 'approved' ? 'स्वीकृत (Live)' : alert.status === 'pending' ? 'प्रतीक्षारत (Pending)' : 'अस्वीकृत'}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                          {alert.category}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-400">{alert.date}</span>
+                    </div>
+
+                    <h4 className="text-sm font-black text-white">{alert.title}</h4>
+                    <p className="text-xs text-rose-300 mt-0.5">📍 {alert.location}</p>
+                    <p className="text-xs text-slate-300 mt-1 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+                      {alert.description}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      संपर्क: <strong className="text-white">{alert.contactName}</strong> (📞 {alert.contactPhone})
+                    </p>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center justify-between border-t border-slate-800 pt-2.5">
+                    <div className="flex items-center space-x-2">
+                      {alert.status !== 'approved' && (
+                        <button
+                          onClick={() => approveHelpAlert(alert.id)}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95"
+                        >
+                          ✓ स्वीकृत करें (Approve)
+                        </button>
+                      )}
+                      {alert.status !== 'rejected' && (
+                        <button
+                          onClick={() => rejectHelpAlert(alert.id)}
+                          className="px-3 py-1.5 rounded-xl bg-amber-600/30 hover:bg-amber-600 text-amber-200 hover:text-white font-bold text-xs active:scale-95"
+                        >
+                          अस्वीकृत करें (Reject)
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        if (window.confirm("क्या आप इस सूचना को हटाना चाहते हैं?")) {
+                          deleteHelpAlert(alert.id);
+                        }
+                      }}
+                      className="p-2 rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-colors"
+                      title="हटाएं"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL: ADD STUDENT CORNER ITEM */}
+      {/* ============================================================== */}
+      {showAddStudentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl relative text-xs">
+            <button
+              onClick={() => setShowAddStudentModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-base font-black text-white mb-3">
+              छात्र कॉर्नर में प्रविष्टि जोड़ें ({studentAdminTab})
+            </h3>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addStudentItem(studentAdminTab, newStudentItem);
+                setShowAddStudentModal(false);
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">नाम / शीर्षक *</label>
+                <input
+                  type="text"
+                  required
+                  value={newStudentItem.name || newStudentItem.title}
+                  onChange={(e) => setNewStudentItem({ ...newStudentItem, name: e.target.value, title: e.target.value })}
+                  placeholder="उदा. चाणक्य क्लासेज / विद्या भारती लाइब्रेरी"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">कोर्स / विशेषता / सेवाएं</label>
+                <input
+                  type="text"
+                  value={newStudentItem.specialty || newStudentItem.services}
+                  onChange={(e) => setNewStudentItem({ ...newStudentItem, specialty: e.target.value, services: e.target.value })}
+                  placeholder="उदा. BSSC स्पेशल / 24x7 AC लाइब्रेरी"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">फोन नंबर</label>
+                  <input
+                    type="text"
+                    value={newStudentItem.phone || newStudentItem.contact}
+                    onChange={(e) => setNewStudentItem({ ...newStudentItem, phone: e.target.value, contact: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">स्थान / पता</label>
+                  <input
+                    type="text"
+                    value={newStudentItem.address}
+                    onChange={(e) => setNewStudentItem({ ...newStudentItem, address: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs active:scale-95 transition-all mt-2"
+              >
+                प्रविष्टि सुरक्षित करें (Save Entry)
+              </button>
+            </form>
           </div>
         </div>
       )}

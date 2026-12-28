@@ -610,3 +610,339 @@ export const initialBookings = [
     operatorPhone: "9835678901"
   }
 ];
+
+export const initialStudentsCorner = {
+  coaching: [
+    {
+      id: "coach-1",
+      name: "Apex Classes & Competition Hub",
+      category: "coaching",
+      specialty: "SSC, BSSC, Railway & Bihar Police Special",
+      mentor: "आर. के. सिंह (Director)",
+      phone: "9835124001",
+      whatsapp: "9835124001",
+      address: "चांदनी चौक, बैंक ऑफ बड़ौदा के सामने, शेखपुरा",
+      batchTimings: "सुबह 06:30 AM - शाम 07:00 PM",
+      features: ["दैनिक टेस्ट सीरीज़", "डिजिटल क्लासरूम", "मुफ्त अध्ययन सामग्री"]
+    },
+    {
+      id: "coach-2",
+      name: "Chanakya Science Institute",
+      category: "coaching",
+      specialty: "11th, 12th Board & JEE/NEET Foundation",
+      mentor: "प्रो. विकास वर्मा (M.Sc Physics)",
+      phone: "9430112255",
+      whatsapp: "9430112255",
+      address: "कॉलेज रोड, आरडी कॉलेज मोड़, शेखपुरा",
+      batchTimings: "सुबह 07:00 AM - 12:00 PM, 03:00 PM - 06:00 PM",
+      features: ["व्यक्तिगत मार्गदर्शन", "फिजिक्स-केमिस्ट्री लैब", "साप्ताहिक मॉक टेस्ट"]
+    },
+    {
+      id: "coach-3",
+      name: "Target GS & Mathematics Point",
+      category: "coaching",
+      specialty: "General Studies & Advanced Maths for Competitive Exams",
+      mentor: "संजय सर",
+      phone: "9122334488",
+      whatsapp: "9122334488",
+      address: "स्टेशन रोड, गिरिहिंडा, शेखपुरा",
+      batchTimings: "सुबह 08:00 AM - शाम 05:00 PM",
+      features: ["शॉर्टकट ट्रिक्स", "करेंट अफेयर्स पत्रिका", "लाइब्रेरी सुविधा"]
+    }
+  ],
+  libraries: [
+    {
+      id: "lib-1",
+      name: "Vidyarthi Self-Study Library",
+      category: "library",
+      address: "कटरा चौक, पुरानी कचहरी रोड, शेखपुरा",
+      phone: "9835889900",
+      whatsapp: "9835889900",
+      timing: "सुबह 06:00 AM - रात्रि 10:00 PM (24x7 Available)",
+      fee: "₹400 / महीना (लचीले स्लॉट्स)",
+      amenities: ["फुल AC", "हाई-स्पीड 5G Wi-Fi", "पर्सनल केबिन व चार्जिंग पॉइंट", "RO शीतल जल", "शांतिपूर्ण माहौल"]
+    },
+    {
+      id: "lib-2",
+      name: "Dr. APJ Abdul Kalam Digital Study Zone",
+      category: "library",
+      address: "बाईपास रोड, बरबीघा, शेखपुरा",
+      phone: "9431556677",
+      whatsapp: "9431556677",
+      timing: "सुबह 07:00 AM - रात्रि 09:30 PM",
+      fee: "₹450 / महीना",
+      amenities: ["शांत स्टडी रूम", "प्रिंटआउट सुविधा", "समाचार पत्र व पत्रिकाएं", "अलग लंच एरिया"]
+    }
+  ],
+  cyberCafes: [
+    {
+      id: "cyber-1",
+      name: "Milan Cyber Cafe & CSC Center",
+      category: "cyber",
+      address: "कचहरी मोड़, समाहरणालय के पास, शेखपुरा",
+      phone: "9934221100",
+      whatsapp: "9934221100",
+      services: "BPSC, BSSC, Railway, SSC ऑनलाइन फॉर्म, रंगीन प्रिंट, लेमिनेशन, फोटोकॉपी",
+      timing: "सुबह 08:00 AM - रात्रि 08:00 PM",
+      note: "WhatsApp पर PDF भेजकर प्रिंट तैयार करवाएं"
+    },
+    {
+      id: "cyber-2",
+      name: "Arya Digital Seva Kendra",
+      category: "cyber",
+      address: "चांदनी चौक, मारवाड़ी धर्मशाला के बगल में, शेखपुरा",
+      phone: "9470123456",
+      whatsapp: "9470123456",
+      services: "सभी सरकारी नौकरी फॉर्म, छात्रवृत्ति आवेदन, एडमिट कार्ड, रिजल्ट प्रिंट",
+      timing: "सुबह 08:30 AM - रात्रि 08:30 PM",
+      note: "त्रुटिहीन फॉर्म भरने के लिए प्रसिद्ध"
+    }
+  ],
+  examSpecials: [
+    {
+      id: "exam-bus-1",
+      title: "सुबह 04:30 AM पटना परीक्षा स्पेशल बस (Exam Express)",
+      type: "bus",
+      route: "शेखपुरा ➔ बरबीघा ➔ सरमेरा ➔ पटना (ISBT / गांधी मैदान)",
+      departure: "04:30 AM (शेखपुरा बस स्टैंड)",
+      arrival: "07:45 AM (पटना)",
+      days: "सभी परीक्षा दिवस (रविवार व शनिवार को विशेष)",
+      fare: "₹220",
+      contact: "9430123456 (बाबा ट्रेवल्स)",
+      note: "पटना में 10:00 AM की पहली शिफ्ट परीक्षा वाले परीक्षार्थियों के लिए सबसे सुरक्षित एवं समयबद्ध सेवा।"
+    },
+    {
+      id: "exam-train-1",
+      title: "03615 गया - किऊल - पटना मेमू (Morning Exam Train)",
+      type: "train",
+      route: "शेखपुरा जंक्शन (SHK) ➔ किऊल जंक्शन ➔ मोकामा ➔ पटना",
+      departure: "05:40 AM (शेखपुरा जंक्शन)",
+      arrival: "08:50 AM (पटना जंक्शन)",
+      days: "प्रतिदिन (Daily)",
+      fare: "₹45",
+      contact: "139 (Railway Inquiry)",
+      note: "छात्रों के लिए सबसे किफायती व विश्वसनीय ट्रेन। प्लेटफॉर्म 1 से प्रस्थान।"
+    },
+    {
+      id: "exam-bus-2",
+      title: "सुबह 05:15 AM बिहार शरीफ कॉलेज व सेंटर बस",
+      type: "bus",
+      route: "शेखपुरा बस स्टैंड ➔ बरबीघा ➔ बिहार शरीफ (नालंदा कॉलेज / किसान कॉलेज)",
+      departure: "05:15 AM",
+      arrival: "06:30 AM",
+      days: "प्रतिदिन",
+      fare: "₹80",
+      contact: "9835678901 (जगदम्बा सर्विस)",
+      note: "बिहारशरीफ में परीक्षा केंद्रों पर सुबह समय से पहुंचने हेतु उपयुक्त।"
+    }
+  ],
+  officialLinks: [
+    {
+      id: "link-1",
+      name: "BPSC (बिहार लोक सेवा आयोग)",
+      sub: "शिक्षक भर्ती (TRE), 70वीं CCE, व अन्य भर्ती",
+      url: "https://www.bpsc.bih.nic.in/",
+      category: "Govt Recruitment"
+    },
+    {
+      id: "link-2",
+      name: "BSSC (बिहार कर्मचारी चयन आयोग)",
+      sub: "इंटर स्तरीय, स्नातक स्तरीय (CGL) भर्ती",
+      url: "https://bssc.bihar.gov.in/",
+      category: "Govt Recruitment"
+    },
+    {
+      id: "link-3",
+      name: "CSBC (बिहार पुलिस सिपाही भर्ती)",
+      sub: "कांस्टेबल, मद्यनिषेध व दरोगा भर्ती सूचना",
+      url: "https://csbc.bih.nic.in/",
+      category: "Police Jobs"
+    },
+    {
+      id: "link-4",
+      name: "BSEB (बिहार विद्यालय परीक्षा समिति)",
+      sub: "मैट्रिक / इंटर बोर्ड परीक्षा एवं एडमिट कार्ड",
+      url: "http://biharboardonline.bihar.gov.in/",
+      category: "Board Exam"
+    },
+    {
+      id: "link-5",
+      name: "OFSS Bihar (इंटर व डिग्री दाखिला)",
+      sub: "11वीं एवं कॉलेज एडमिशन ऑनलाइन पोर्टल",
+      url: "https://www.ofssbihar.org/",
+      category: "College Admission"
+    },
+    {
+      id: "link-6",
+      name: "Sarkari Result Bihar Jobs",
+      sub: "लेटेस्ट एडमिट कार्ड, रिजल्ट एवं फॉर्म लिंक",
+      url: "https://www.sarkariresult.com/",
+      category: "All Exam Alerts"
+    }
+  ]
+};
+
+export const initialMandiBhav = {
+  lastUpdated: "28 दिसंबर 2026, सुबह 08:30 AM",
+  mandiLocation: "शेखपुरा कृषि उत्पादन एवं सब्जी थोक मंडी (कटरा चौक / स्टेशन रोड)",
+  items: [
+    { id: "mb-1", name: "आलू नया (Potato)", hindiName: "आलू नया", category: "sabzi", rate: 22, unit: "प्रति किलो", trend: "stable", note: "स्थानीय शेखपुरा आवक" },
+    { id: "mb-2", name: "प्याज नासिक (Onion)", hindiName: "प्याज नासिक", category: "sabzi", rate: 38, unit: "प्रति किलो", trend: "down", note: "₹2 गिरावट" },
+    { id: "mb-3", name: "टमाटर देसी (Tomato)", hindiName: "टमाटर देसी", category: "sabzi", rate: 25, unit: "प्रति किलो", trend: "stable", note: "ताज़ा स्थानीय खेत" },
+    { id: "mb-4", name: "फूलगोभी (Cauliflower)", hindiName: "फूलगोभी", category: "sabzi", rate: 20, unit: "प्रति पीस", trend: "down", note: "भारी आवक" },
+    { id: "mb-5", name: "हरी मटर (Green Peas)", hindiName: "हरी मटर ताज़ा", category: "sabzi", rate: 45, unit: "प्रति किलो", trend: "down", note: "सर्दियों की नई आवक" },
+    { id: "mb-6", name: "बैंगन (Brinjal)", hindiName: "बैंगन गोल / लंबा", category: "sabzi", rate: 30, unit: "प्रति किलो", trend: "stable", note: "उपलब्ध" },
+    { id: "mb-7", name: "लहसुन (Garlic)", hindiName: "देसी लहसुन", category: "sabzi", rate: 240, unit: "प्रति किलो", trend: "up", note: "मांग अधिक" },
+    { id: "mb-8", name: "गेहूं (Wheat)", hindiName: "गेहूं शरबती / टुकड़ी", category: "anaj", rate: 2450, unit: "प्रति क्विंटल", trend: "stable", note: "मंडी थोक भाव" },
+    { id: "mb-9", name: "सरसों (Mustard)", hindiName: "काली सरसों (राई)", category: "anaj", rate: 5800, unit: "प्रति क्विंटल", trend: "up", note: "तेल मिल मांग तेज" },
+    { id: "mb-10", name: "चना (Gram)", hindiName: "देसी चना", category: "anaj", rate: 6200, unit: "प्रति क्विंटल", trend: "stable", note: "मंडी थोक भाव" },
+    { id: "mb-11", name: "मसूर (Lentils)", hindiName: "मसूर साबुत / दाल", category: "anaj", rate: 7100, unit: "प्रति क्विंटल", trend: "stable", note: "दाल मंडी भाव" },
+    { id: "mb-12", name: "मक्का (Maize)", hindiName: "पीली मक्का", category: "anaj", rate: 2150, unit: "प्रति क्विंटल", trend: "stable", note: "थोक आवक" }
+  ]
+};
+
+export const initialUtilities = {
+  gasAgencies: [
+    {
+      id: "gas-1",
+      company: "Indane Gas (इंडेन गैस)",
+      agencyName: "शेखपुरा इंडेन ग्रामीण वितरक",
+      address: "चांदनी चौक, मेन रोड, शेखपुरा",
+      bookingPhone: "7718955555",
+      contactPhone: "9431289123",
+      officePhone: "06341223456",
+      whatsappBooking: "7588888824",
+      timing: "सुबह 09:00 AM - शाम 05:00 PM",
+      leakageEmergency: "1906"
+    },
+    {
+      id: "gas-2",
+      company: "HP Gas (एचपी गैस)",
+      agencyName: "बरबीघा एचपी गैस सेवा केंद्र",
+      address: "पुरानी चौक, बाईपास रोड, बरबीघा",
+      bookingPhone: "9430112233",
+      contactPhone: "9835124567",
+      officePhone: "06341235678",
+      whatsappBooking: "9222201122",
+      timing: "सुबह 09:30 AM - शाम 05:30 PM",
+      leakageEmergency: "1906"
+    },
+    {
+      id: "gas-3",
+      company: "Bharat Gas (भारत गैस)",
+      agencyName: "माँ दुर्गे भारत गैस ग्रामीण एजेंसी",
+      address: "स्टेशन रोड, गिरिहिंडा, शेखपुरा",
+      bookingPhone: "7715012345",
+      contactPhone: "9430256789",
+      officePhone: "06341224890",
+      whatsappBooking: "1800224344",
+      timing: "सुबह 09:00 AM - शाम 05:00 PM",
+      leakageEmergency: "1906"
+    }
+  ],
+  waterSupply: [
+    {
+      id: "water-1",
+      authority: "Nagar Parishad Sheikhpura (नगर परिषद शेखपुरा)",
+      title: "पेयजल आपूर्ति एवं टैंकर आपातकालीन हेल्पलाइन",
+      phone: "06341222100",
+      altPhone: "9431822456",
+      officer: "सहायक नगर आयुक्त / जल प्रभारी",
+      address: "नगर परिषद कार्यालय, चांदनी चौक, शेखपुरा",
+      serviceNote: "वार्डों में पाइपलाइन लीकेज, चापाकल मरम्मत या आपातकालीन पानी टैंकर बुकिंग हेतु संपर्क करें।"
+    },
+    {
+      id: "water-2",
+      authority: "Nagar Parishad Barbigha (नगर परिषद बरबीघा)",
+      title: "बरबीघा जल आपूर्ति नियंत्रण कक्ष",
+      phone: "06341235100",
+      altPhone: "9431822458",
+      officer: "स्वच्छता व जल निरीक्षक",
+      address: "नगर परिषद भवन, बरबीघा",
+      serviceNote: "हर घर नल का जल शिकायत निवारण एवं मोटर फॉल्ट सूचना।"
+    }
+  ],
+  electricity: [
+    {
+      id: "elec-1",
+      title: "SBPDCL 24x7 बिजली शिकायत टोल-फ्री",
+      phone: "1912",
+      isTollFree: true,
+      note: "तार टूटने, पोल पर आग, या ट्रांसफॉर्मर फॉल्ट की त्वरित रिपोर्टिंग"
+    },
+    {
+      id: "elec-2",
+      title: "विद्युत सहायक अभियंता (SDO) शेखपुरा",
+      phone: "9431816543",
+      office: "विद्युत आपूर्ति प्रशाखा, गिरिहिंडा शेखपुरा",
+      note: "शहरी क्षेत्र विद्युत आपूर्ति प्रबंधन"
+    },
+    {
+      id: "elec-3",
+      title: "कनीय अभियंता (JE) टाउन फीडर (कटरा/चांदनी चौक)",
+      phone: "9264455888",
+      office: "टाउन सबस्टेशन शेखपुरा",
+      note: "स्थानीय लाइन फॉल्ट एवं फ्यूज कॉल"
+    },
+    {
+      id: "elec-4",
+      title: "कनीय अभियंता (JE) बरबीघा अनुमंडल",
+      phone: "9431816545",
+      office: "पावर सबस्टेशन, बरबीघा",
+      note: "बरबीघा ग्रामीण एवं शहरी फीडर"
+    }
+  ]
+};
+
+export const initialCommunityHelp = [
+  {
+    id: "help-1",
+    title: "काला लेदर पर्स खोया (Aadhaar & Driving Licence अंदर)",
+    category: "lost",
+    status: "approved",
+    description: "चांदनी चौक से आरडी कॉलेज जाते समय एक काला पर्स गिर गया है। इसमें अमित कुमार के नाम का आधार कार्ड, पैन कार्ड और ड्राइविंग लाइसेंस है। पाने वाले सज्जन कृपया सूचित करें, उचित इनाम दिया जाएगा।",
+    contactName: "अमित कुमार",
+    contactPhone: "9835123987",
+    location: "चांदनी चौक ➔ कॉलेज रोड, शेखपुरा",
+    date: "2026-12-28",
+    imageUrl: "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=600&q=80",
+    reward: "उचित पुरस्कार"
+  },
+  {
+    id: "help-2",
+    title: "आरडी कॉलेज का छात्र पहचान पत्र एवं चाबियाँ मिलीं",
+    category: "found",
+    status: "approved",
+    description: "शेखपुरा जंक्शन स्टेशन रोड पर चाय की दुकान के पास बाइक की चाबी और आरडी कॉलेज (B.A Part 2) का छात्र आई-कार्ड मिला है। जिनका हो, पहचान बताकर ले जाएं।",
+    contactName: "संजय किराना स्टोर",
+    contactPhone: "9430119988",
+    location: "स्टेशन रोड, गिरिहिंडा, शेखपुरा",
+    date: "2026-12-27",
+    imageUrl: "https://images.unsplash.com/photo-1582139329536-e7284fece509?auto=format&fit=crop&w=600&q=80"
+  },
+  {
+    id: "help-3",
+    title: "🚨 आपातकालीन: सदर अस्पताल में B+ नेगेटिव रक्त की सख्त आवश्यकता",
+    category: "urgent_blood",
+    status: "approved",
+    description: "सदर अस्पताल शेखपुरा के इमरजेंसी वार्ड (बेड नं. 14) में सड़क दुर्घटना पीड़ित मरीज के लिए तुरंत 1 यूनिट B Negative या O Negative रक्त की आवश्यकता है। कृपया निकटवर्ती रक्तदाता तुरंत कॉल करें।",
+    contactName: "राहुल सिंह (मरीज के परिजन)",
+    contactPhone: "9431887766",
+    location: "सदर अस्पताल शेखपुरा, इमरजेंसी वार्ड",
+    date: "2026-12-28",
+    urgent: true
+  },
+  {
+    id: "help-4",
+    title: "सड़क किनारे वृद्ध व्यक्ति को परिवार से मिलाने में सहायता",
+    category: "help",
+    status: "approved",
+    description: "कटरा चौक हनुमान मंदिर के समीप लगभग 70 वर्षीय बुजुर्ग भटक रहे हैं, जो अपना नाम रामदेव बता रहे हैं और अरियरी प्रखंड के रहने वाले लगते हैं। यदि कोई इन्हें पहचानता हो तो संपर्क करें।",
+    contactName: "रोहित कुमार (स्थानीय युवा)",
+    contactPhone: "9122336677",
+    location: "कटरा चौक, शेखपुरा",
+    date: "2026-12-28",
+    imageUrl: ""
+  }
+];
+

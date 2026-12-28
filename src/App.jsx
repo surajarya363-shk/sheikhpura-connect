@@ -15,6 +15,9 @@ import { UserAuthModal } from './components/UserAuthModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { AboutFounderModal } from './components/AboutFounderModal';
 import { InstallPromptBanner } from './components/InstallPromptBanner';
+import { StudentsCorner } from './components/StudentsCorner';
+import { MandiUtilities } from './components/MandiUtilities';
+import { CommunityHelp } from './components/CommunityHelp';
 import { WifiOff, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 const AppContent = () => {
@@ -54,6 +57,9 @@ const AppContent = () => {
         {currentTab === 'trains' && <TrainTimetable />}
         {currentTab === 'directory' && <LocalDirectory />}
         {currentTab === 'news' && <LocalNews />}
+        {currentTab === 'students' && <StudentsCorner />}
+        {currentTab === 'mandi' && <MandiUtilities />}
+        {currentTab === 'help' && <CommunityHelp />}
         {currentTab === 'admin' && (
           adminAuth.isAuthenticated ? <AdminDashboard /> : <AdminLogin />
         )}

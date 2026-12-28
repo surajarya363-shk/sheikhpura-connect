@@ -84,6 +84,22 @@ export const translations = {
     installBtn: "अभी इंस्टॉल करें",
     dismiss: "बाद में",
 
+    // Students Corner
+    tabStudents: "छात्र कॉर्नर",
+    studentsCornerTitle: "छात्र एवं परीक्षा स्पेशल कॉर्नर",
+    studentsCornerSub: "कोचिंग, लाइब्रेरी, साइबर कैफ़े, परीक्षा स्पेशल बसें और सरकारी भर्ती लिंक",
+
+    // Mandi Bhav & Utilities
+    tabMandi: "मंडी भाव व सेवाएं",
+    mandiTitle: "आज का मंडी भाव & दैनिक सेवाएं",
+    mandiSub: "शेखपुरा सब्जी व अनाज मंडी के ताज़ा भाव, गैस एजेंसी और बिजली-पानी हेल्पलाइन",
+
+    // Khoya-Paya & Community Help
+    tabHelp: "खोया-पाया",
+    communityHelpTitle: "खोया-पाया & आपातकालीन मदद बोर्ड",
+    communityHelpSub: "खोए-पाए सामान, दस्तावेज, आपातकालीन रक्त व नागरिक सहायता",
+    postAlertBtn: "सूचना पोस्ट करें",
+
     // Common
     close: "बंद करें",
     myTickets: "मेरी टिकट"
@@ -172,6 +188,22 @@ export const translations = {
     installPromptSub: "1-tap access to bus timings, doctors and emergency helplines offline!",
     installBtn: "Install Now",
     dismiss: "Maybe later",
+
+    // Students Corner
+    tabStudents: "Students",
+    studentsCornerTitle: "Student & Exam Special Corner",
+    studentsCornerSub: "Coaching institutes, libraries, cyber cafes, exam buses & govt job portals",
+
+    // Mandi Bhav & Utilities
+    tabMandi: "Mandi & Utilities",
+    mandiTitle: "Today's Mandi Bhav & Daily Utilities",
+    mandiSub: "Daily market rates, gas agency & municipal helplines",
+
+    // Khoya-Paya & Community Help
+    tabHelp: "Help Board",
+    communityHelpTitle: "Lost & Found / Community Help Board",
+    communityHelpSub: "Lost items, found documents, blood requirements & citizen alerts",
+    postAlertBtn: "Post Alert",
 
     // Common
     close: "Close",
