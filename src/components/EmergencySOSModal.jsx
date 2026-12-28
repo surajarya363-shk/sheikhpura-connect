@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { PhoneCall, ShieldAlert, X, Copy, Check, ExternalLink, Zap, HeartPulse, Flame } from 'lucide-react';
+import { PhoneCall, ShieldAlert, X, Copy, Check, ExternalLink, Zap, HeartPulse, Flame, Share2 } from 'lucide-react';
 
 export const EmergencySOSModal = () => {
   const { showSOSModal, setShowSOSModal, emergencyContacts } = useApp();
@@ -133,10 +133,10 @@ export const EmergencySOSModal = () => {
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2 flex-shrink-0">
+              <div className="flex items-center space-x-1.5 flex-shrink-0">
                 <button
                   onClick={() => copyToClipboard(contact.id, contact.number)}
-                  className="p-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 transition-colors"
+                  className="p-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 transition-colors"
                   title="Copy Number"
                 >
                   {copiedId === contact.id ? (
@@ -146,11 +146,20 @@ export const EmergencySOSModal = () => {
                   )}
                 </button>
                 <a
-                  href={`tel:${contact.number}`}
-                  className="flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 active:scale-95 transition-all"
+                  href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`🚨 *शेख़पुरा आपातकालीन हेल्पलाइन संपर्क*\n📞 ${contact.name}: *${contact.number}*\nℹ️ ${contact.note}\n\nशेखपुरा कनेक्ट ऐप लिंक: https://sheikhpura.vercel.app/`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-emerald-200 border border-emerald-500/30 transition-all active:scale-95"
+                  title="Share Helpline on WhatsApp"
                 >
-                  <PhoneCall className="w-3.5 h-3.5" />
-                  <span>Call</span>
+                  <Share2 className="w-4 h-4" />
+                </a>
+                <a
+                  href={`tel:${contact.number}`}
+                  className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow-md shadow-emerald-600/30 active:scale-95 transition-all"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  <span>Call ({contact.number})</span>
                 </a>
               </div>
             </div>

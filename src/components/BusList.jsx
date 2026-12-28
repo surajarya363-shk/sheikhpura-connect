@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { SeatBookingModal } from './SeatBookingModal';
+import { NextBusSmartCard } from './NextBusSmartCard';
 import { 
   Bus, 
   Search, 
@@ -12,27 +13,45 @@ import {
   PhoneCall, 
   ArrowRight, 
   Check, 
-  Sparkles,
-  Wifi,
-  Zap,
-  ChevronRight
+  Sparkles, 
+  Wifi, 
+  Zap, 
+  ChevronRight,
+  Share2,
+  MessageSquare
 } from 'lucide-react';
 
 export const BusList = () => {
-  const { buses, selectedBusForBooking, setSelectedBusForBooking, setActiveTicket } = useApp();
+  const { buses, selectedBusForBooking, setSelectedBusForBooking, setActiveTicket, language, t } = useApp();
   const [selectedRoute, setSelectedRoute] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showMyTickets, setShowMyTickets] = useState(false);
 
   const routes = [
-    { id: 'ALL', label: 'All Routes (सभी रूट)' },
-    { id: 'Patna', label: 'Patna (पटना)' },
-    { id: 'Bihar Sharif', label: 'Bihar Sharif (बिहारशरीफ)' },
-    { id: 'Nawada', label: 'Nawada (नवादा)' },
-    { id: 'Jamui', label: 'Jamui (जमुई)' },
-    { id: 'Gaya', label: 'Gaya (गया)' },
-    { id: 'Lakhisarai', label: 'Lakhisarai / Kiul (लखीसराय)' }
+    { id: 'ALL', hi: 'सभी रूट (All)', en: 'All Routes' },
+    { id: 'Patna', hi: 'पटना (Patna)', en: 'Patna' },
+    { id: 'Bihar Sharif', hi: 'बिहारशरीफ (Bihar Sharif)', en: 'Bihar Sharif' },
+    { id: 'Nawada', hi: 'नवादा (Nawada)', en: 'Nawada' },
+    { id: 'Jamui', hi: 'जमुई (Jamui)', en: 'Jamui' },
+    { id: 'Gaya', hi: 'गया (Gaya)', en: 'Gaya' },
+    { id: 'Lakhisarai', hi: 'लखीसराय / किऊल', en: 'Lakhisarai / Kiul' }
   ];
+
+  const handleShareBus = (bus, e) => {
+    if (e) e.stopPropagation();
+    const availableSeatsCount = (bus.totalSeats || 36) - (bus.bookedSeats || []).length;
+    const text = `🚌 *शेख़पुरा बस समय सारिणी: ${bus.name}*
+📍 रूट: ${bus.from} ➔ ${bus.to}
+⏰ रवानगी: ${bus.departureTime} | आगमन: ${bus.arrivalTime} (${bus.duration})
+💰 किराया: ₹${bus.price} प्रति सीट (${bus.busType})
+💺 उपलब्ध सीटें: ${availableSeatsCount > 0 ? `${availableSeatsCount}/${bus.totalSeats}` : 'फुल (Full)'}
+📞 ऑपरेटर: ${bus.operatorName} (${bus.operatorPhone || '6201558789'})
+
+📲 लाइव बस सीट बुक करने और शेखपुरा कनेक्ट ऐप के लिए यहाँ क्लिक करें:
+https://sheikhpura.vercel.app/`;
+
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+  };
 
   // Saved tickets from localStorage
   const myTickets = (() => {
@@ -70,10 +89,12 @@ export const BusList = () => {
               <span>Sheikhpura Bus Stand • ऑनलाइन सीट बुकिंग</span>
             </div>
             <h1 className="text-xl font-black text-white">
-              बस समय सारिणी एवं सीट आरक्षण
+              {language === 'hi' ? 'बस समय सारिणी एवं सीट आरक्षण' : 'Bus Timetable & Seat Booking'}
             </h1>
             <p className="text-xs text-slate-300 mt-0.5">
-              पटना, बिहारशरीफ, नवादा, जमुई एवं गया रूट की सभी बसें।
+              {language === 'hi' 
+                ? 'पटना, बिहारशरीफ, नवादा, जमुई एवं गया रूट की सभी बसें।'
+                : 'All buses for Patna, Bihar Sharif, Nawada, Jamui & Gaya routes.'}
             </p>
           </div>
 
@@ -84,7 +105,7 @@ export const BusList = () => {
               className="flex items-center space-x-1.5 px-3 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/30 active:scale-95 flex-shrink-0"
             >
               <Ticket className="w-4 h-4" />
-              <span>मेरी टिकट ({myTickets.length})</span>
+              <span>{t('myTickets')} ({myTickets.length})</span>
             </button>
           )}
         </div>
@@ -96,11 +117,14 @@ export const BusList = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="बस का नाम, नंबर या गंतव्य खोजें..."
+            placeholder={t('searchPlaceholderBus')}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:border-amber-500 shadow-inner"
           />
         </div>
       </div>
+
+      {/* HIGHLIGHTED NEXT BUS DEPARTING SOON SMART CARD */}
+      <NextBusSmartCard embeddedInBusTab={true} />
 
       {/* My Booked Tickets Section (Collapsible) */}
       {showMyTickets && myTickets.length > 0 && (
@@ -149,21 +173,27 @@ export const BusList = () => {
         </div>
       )}
 
-      {/* Destination Filter Tabs */}
-      <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-none">
-        {routes.map(r => (
-          <button
-            key={r.id}
-            onClick={() => setSelectedRoute(r.id)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
-              selectedRoute === r.id
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold shadow-md shadow-amber-500/30'
-                : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            {r.label}
-          </button>
-        ))}
+      {/* Destination Filter Tabs / Quick Route Chips */}
+      <div className="space-y-1.5">
+        <p className="text-xs font-bold text-slate-400 flex items-center space-x-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <span>{t('quickFilters')}</span>
+        </p>
+        <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-none">
+          {routes.map(r => (
+            <button
+              key={r.id}
+              onClick={() => setSelectedRoute(r.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap transition-all border active:scale-95 ${
+                selectedRoute === r.id
+                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 border-amber-400 font-black shadow-md shadow-amber-500/30 scale-105'
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              {language === 'hi' ? r.hi : r.en}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Bus Cards List */}
@@ -273,35 +303,50 @@ export const BusList = () => {
                   )}
                 </div>
 
-                {/* Available Seats & Booking Trigger */}
-                <div className="mt-3.5 pt-3 border-t border-slate-800 flex items-center justify-between">
-                  <div className="flex items-center space-x-1.5">
-                    <Users className="w-4 h-4 text-slate-400" />
-                    <span className={`text-xs font-bold ${
-                      isFull ? 'text-rose-400' : availableSeatsCount < 10 ? 'text-amber-400' : 'text-emerald-400'
-                    }`}>
-                      {isFull ? 'सीटें फुल (Full)' : `${availableSeatsCount} सीटें उपलब्ध (${availableSeatsCount}/${bus.totalSeats})`}
+                {/* Available Seats & Prominent Action Buttons */}
+                <div className="mt-3.5 pt-3 border-t border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-1.5">
+                      <Users className="w-4 h-4 text-slate-400" />
+                      <span className={`text-xs font-bold ${
+                        isFull ? 'text-rose-400' : availableSeatsCount < 10 ? 'text-amber-400' : 'text-emerald-400'
+                      }`}>
+                        {isFull ? t('full') : `${availableSeatsCount} ${t('seatsAvailable')} (${availableSeatsCount}/${bus.totalSeats})`}
+                      </span>
+                    </div>
+
+                    <span className="text-[11px] text-slate-400 font-mono">
+                      {bus.busNumber}
                     </span>
                   </div>
 
-                  <div className="flex items-center space-x-2">
-                    {bus.operatorPhone && (
-                      <a
-                        href={`tel:${bus.operatorPhone}`}
-                        className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
-                        title="Call Bus Operator"
-                      >
-                        <PhoneCall className="w-4 h-4" />
-                      </a>
-                    )}
-
+                  {/* Prominent Action Buttons: Book, Call, Share */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button
                       onClick={() => setSelectedBusForBooking(bus)}
                       disabled={isFull}
-                      className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-black transition-all shadow-md active:scale-95 disabled:opacity-40"
+                      className="sm:col-span-1 flex items-center justify-center space-x-2 py-3 px-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs sm:text-sm font-black transition-all shadow-md active:scale-95 disabled:opacity-40"
                     >
-                      <span>{isFull ? 'सीटें फुल' : 'सीट चुनें & बुक करें'}</span>
+                      <Bus className="w-4 h-4" />
+                      <span>{isFull ? t('full') : t('bookSeatNow')}</span>
                       <ChevronRight className="w-4 h-4" />
+                    </button>
+
+                    <a
+                      href={`tel:${bus.operatorPhone || '6201558789'}`}
+                      className="flex items-center justify-center space-x-1.5 py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all"
+                    >
+                      <PhoneCall className="w-4 h-4" />
+                      <span>{t('callNow')} ({bus.operatorPhone || '6201558789'})</span>
+                    </a>
+
+                    <button
+                      onClick={(e) => handleShareBus(bus, e)}
+                      className="flex items-center justify-center space-x-1.5 py-3 px-3 rounded-2xl bg-emerald-700/60 hover:bg-emerald-700 text-emerald-200 text-xs sm:text-sm font-bold border border-emerald-500/30 active:scale-95 transition-all"
+                      title="Share bus schedule on WhatsApp"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      <span>{t('shareOnWhatsApp')}</span>
                     </button>
                   </div>
                 </div>

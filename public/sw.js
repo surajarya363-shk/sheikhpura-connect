@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sheikhpura-connect-v1';
+const CACHE_NAME = 'sheikhpura-connect-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -33,16 +33,24 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch Event - Network First with Cache Fallback for dynamic content, Cache First for static
+// Fetch Event - Stale-while-revalidate / Cache First for static, Network First for navigation
 self.addEventListener('fetch', (event) => {
-  // Ignore non-GET and chrome-extension/firebase requests
+  // Ignore non-GET requests
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // If requesting static assets or fonts
+  // If requesting static assets, JS/CSS bundles, icons, or Google fonts
   if (
-    url.origin === self.location.origin &&
-    (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.png') || url.pathname.endsWith('.svg') || url.pathname.endsWith('.json'))
+    (url.origin === self.location.origin && (
+      url.pathname.startsWith('/assets/') || 
+      url.pathname.endsWith('.png') || 
+      url.pathname.endsWith('.svg') || 
+      url.pathname.endsWith('.json') ||
+      url.pathname.endsWith('.js') ||
+      url.pathname.endsWith('.css')
+    )) ||
+    url.hostname.includes('fonts.gstatic.com') ||
+    url.hostname.includes('fonts.googleapis.com')
   ) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
@@ -55,13 +63,16 @@ self.addEventListener('fetch', (event) => {
             });
           }
           return networkResponse;
+        }).catch(() => {
+          // If offline and request is an image, could return fallback or nothing
+          return cachedResponse;
         });
       })
     );
     return;
   }
 
-  // Network First for HTML and navigation
+  // Network First with Cache Fallback for HTML navigation (Ensures offline emergency contacts & schedules work)
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
@@ -78,7 +89,8 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         // Fallback to cached index.html for SPA routes
         if (event.request.mode === 'navigate') {
-          return caches.match('/');
+          const indexFallback = await caches.match('/index.html') || await caches.match('/');
+          if (indexFallback) return indexFallback;
         }
       })
   );

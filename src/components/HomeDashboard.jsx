@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CityAlertBanner } from './CityAlertBanner';
+import { NextBusSmartCard } from './NextBusSmartCard';
 import { 
   Search, 
   PhoneCall, 
@@ -23,7 +24,9 @@ import {
   AlertCircle,
   Award,
   Globe,
-  Heart
+  Heart,
+  Share2,
+  MessageSquare
 } from 'lucide-react';
 
 export const HomeDashboard = () => {
@@ -41,7 +44,9 @@ export const HomeDashboard = () => {
     setShowSOSModal,
     liveWeather,
     founderInfo,
-    setShowAboutModal
+    setShowAboutModal,
+    language,
+    t
   } = useApp();
 
   const [activeSearchFilter, setActiveSearchFilter] = useState('all'); // all, buses, trains, directory, blood
@@ -119,10 +124,12 @@ export const HomeDashboard = () => {
           </div>
 
           <h1 className="text-xl sm:text-2xl font-black text-white leading-tight">
-            शेख़पुरा नागरिक सुविधा एवं बस टिकट पोर्टल
+            {language === 'hi' ? 'शेख़पुरा नागरिक सुविधा एवं बस टिकट पोर्टल' : 'Sheikhpura Citizen Services & Bus Booking'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-md">
-            बस सीट बुक करें, शेखपुरा जंक्शन की ट्रेन समय देखें, स्थानीय डॉक्टर्स और ब्लड डोनर्स से सीधे संपर्क करें।
+            {language === 'hi'
+              ? 'बस सीट बुक करें, शेखपुरा जंक्शन की ट्रेन समय देखें, स्थानीय डॉक्टर्स और ब्लड डोनर्स से सीधे संपर्क करें।'
+              : 'Book bus seats, check live train schedules, and contact local doctors & blood donors directly.'}
           </p>
 
           {/* Quick Search Input */}
@@ -133,7 +140,7 @@ export const HomeDashboard = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="खोजें: बस, ट्रेन, पटना, डॉक्टर, B+ ब्लड, O+..."
+                placeholder={language === 'hi' ? "खोजें: बस, ट्रेन, पटना, डॉक्टर, B+ ब्लड..." : "Search: Bus, Train, Patna, Doctor, Blood..."}
                 className="w-full pl-11 pr-10 py-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 shadow-inner transition-all"
               />
               {searchQuery && (
@@ -144,6 +151,34 @@ export const HomeDashboard = () => {
                   Clear
                 </button>
               )}
+            </div>
+          </div>
+
+          {/* Quick-tap Filter Chips (Tap to filter without typing) */}
+          <div className="mt-3.5 pt-2.5 border-t border-slate-800/80">
+            <p className="text-[11px] font-bold text-slate-400 mb-1.5 flex items-center space-x-1">
+              <Sparkles className="w-3 h-3 text-amber-400" />
+              <span>{t('quickFilters')}</span>
+            </p>
+            <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
+              {[
+                { label: language === 'hi' ? '🚌 पटना बस' : '🚌 Patna Bus', action: () => { setCurrentTab('buses'); setSearchQuery('Patna'); } },
+                { label: language === 'hi' ? '🚌 बिहारशरीफ' : '🚌 Bihar Sharif', action: () => { setCurrentTab('buses'); setSearchQuery('Bihar Sharif'); } },
+                { label: language === 'hi' ? '🚌 नवादा' : '🚌 Nawada', action: () => { setCurrentTab('buses'); setSearchQuery('Nawada'); } },
+                { label: language === 'hi' ? '🚌 जमुई' : '🚌 Jamui', action: () => { setCurrentTab('buses'); setSearchQuery('Jamui'); } },
+                { label: language === 'hi' ? '🚆 ट्रेन समय' : '🚆 Trains', action: () => { setCurrentTab('trains'); } },
+                { label: language === 'hi' ? '🏥 डॉक्टर्स' : '🏥 Doctors', action: () => { setCurrentTab('directory'); } },
+                { label: language === 'hi' ? '💊 दवा दुकान' : '💊 Medical', action: () => { setCurrentTab('directory'); } },
+                { label: language === 'hi' ? '🩸 ब्लड डोनर' : '🩸 Blood', action: () => { setCurrentTab('directory'); } },
+              ].map((chip, idx) => (
+                <button
+                  key={idx}
+                  onClick={chip.action}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-bold whitespace-nowrap active:scale-95 transition-all shadow-sm hover:border-sky-500/50 hover:text-sky-300"
+                >
+                  {chip.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -287,6 +322,11 @@ export const HomeDashboard = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Highlighted Next Bus Departing Soon Smart Card */}
+      <div className="px-4">
+        <NextBusSmartCard onExploreAll={() => setCurrentTab('buses')} />
       </div>
 
       {/* Emergency SOS Quick Dial Cards (4 Crucial Helplines) */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { Shield, PhoneCall, Download, BellRing, Sparkles, Navigation, User, CheckCircle2 } from 'lucide-react';
+import { Shield, PhoneCall, Download, BellRing, Sparkles, Navigation, User, CheckCircle2, Languages } from 'lucide-react';
 
 export const Navbar = () => {
   const { 
@@ -12,7 +12,10 @@ export const Navbar = () => {
     userAuth,
     setShowUserAuthModal,
     setShowUserProfileModal,
-    setShowAboutModal
+    setShowAboutModal,
+    language,
+    toggleLanguage,
+    t
   } = useApp();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
@@ -70,63 +73,63 @@ export const Navbar = () => {
               </span>
             </div>
             <p className="text-[11px] text-slate-400 font-medium -mt-0.5 flex items-center space-x-1">
-              <span>शेख़पुरा सिटी & बस बुकिंग</span>
+              <span>{language === 'hi' ? 'शेख़पुरा सिटी & बस बुकिंग' : 'City & Bus Hub'}</span>
               <span className="w-1 h-1 rounded-full bg-emerald-400"></span>
               <span className="text-emerald-400 text-[10px]">बिहार</span>
             </p>
           </div>
         </div>
 
-        {/* Action icons: Citizen Login, Install, SOS, Admin */}
-        <div className="flex items-center space-x-2">
+        {/* Action icons: Language Toggle, Citizen Login, Install, SOS, Admin */}
+        <div className="flex items-center space-x-1.5 sm:space-x-2">
+          {/* Hindi / English Language Toggle */}
+          <button
+            onClick={toggleLanguage}
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-sky-500/20 hover:from-amber-500/30 hover:to-sky-500/30 border border-amber-500/40 text-amber-300 hover:text-white text-xs font-black transition-all active:scale-95 shadow-sm"
+            title={language === 'hi' ? "Switch to English" : "हिन्दी में बदलें"}
+          >
+            <Languages className="w-3.5 h-3.5 text-amber-400" />
+            <span>{language === 'hi' ? 'EN' : 'हिन्दी'}</span>
+          </button>
+
           {/* Citizen User Login / Profile Button */}
           {userAuth.isLoggedIn ? (
             <button
               onClick={() => setShowUserProfileModal(true)}
-              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 text-xs font-bold transition-all active:scale-95 shadow-sm"
-              title="मेरे टिकट & प्रोफाइल (My Profile & Tickets)"
+              className="flex items-center space-x-1.5 px-2 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 text-xs font-bold transition-all active:scale-95 shadow-sm"
+              title={language === 'hi' ? "मेरे टिकट & प्रोफाइल" : "My Profile & Tickets"}
             >
               <div className="w-5 h-5 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center text-[10px] font-black">
                 {userAuth.user?.name ? userAuth.user.name.charAt(0) : 'U'}
               </div>
-              <span className="hidden sm:inline max-w-[85px] truncate">{userAuth.user?.name?.split(' ')[0]}</span>
+              <span className="hidden sm:inline max-w-[70px] truncate">{userAuth.user?.name?.split(' ')[0]}</span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             </button>
           ) : (
             <button
               onClick={() => setShowUserAuthModal(true)}
               className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white border border-slate-700 text-xs font-bold transition-all active:scale-95 shadow-sm"
-              title="Citizen Login (नागरिक लॉगिन)"
+              title={language === 'hi' ? "नागरिक लॉगिन" : "Citizen Login"}
             >
               <User className="w-3.5 h-3.5" />
-              <span>लॉगिन</span>
+              <span>{t('login')}</span>
             </button>
           )}
-
-          {/* Install PWA Button */}
-          <button
-            onClick={handleInstallClick}
-            title="Install App on Phone"
-            className="flex items-center space-x-1 px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 hover:text-sky-300 border border-slate-700 text-xs font-semibold transition-all active:scale-95 shadow-sm"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Install</span>
-          </button>
 
           {/* About Founder & Web Link Button */}
           <button
             onClick={() => setShowAboutModal(true)}
-            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/15 via-slate-800 to-indigo-500/15 hover:from-amber-500/25 hover:to-indigo-500/25 border border-amber-500/30 text-amber-300 hover:text-white text-xs font-bold transition-all active:scale-95 shadow-sm"
-            title="संस्थापक परिचय एवं वेबसाइट (About Founder & Web)"
+            className="flex items-center space-x-1 px-2 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/15 via-slate-800 to-indigo-500/15 hover:from-amber-500/25 hover:to-indigo-500/25 border border-amber-500/30 text-amber-300 hover:text-white text-xs font-bold transition-all active:scale-95 shadow-sm"
+            title={language === 'hi' ? "संस्थापक परिचय एवं वेबसाइट" : "About Founder"}
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">संस्थापक</span>
+            <span className="hidden sm:inline">{t('founder')}</span>
           </button>
 
           {/* Emergency SOS Button */}
           <button
             onClick={() => setShowSOSModal(true)}
-            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-all shadow-md shadow-rose-600/30 active:scale-95 animate-pulse"
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black transition-all shadow-md shadow-rose-600/30 active:scale-95 animate-pulse"
             title="Emergency SOS Quick Call"
           >
             <PhoneCall className="w-3.5 h-3.5" />
@@ -141,7 +144,7 @@ export const Navbar = () => {
                 ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' 
                 : 'bg-slate-800/80 border-slate-700/80 text-slate-400 hover:text-slate-200 hover:bg-slate-700'
             }`}
-            title="Admin Dashboard (एडमिन पैनल - केवल अधिकृत एडमिन)"
+            title="Admin Dashboard"
           >
             <Shield className="w-4 h-4" />
           </button>

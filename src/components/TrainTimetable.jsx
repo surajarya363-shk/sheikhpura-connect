@@ -109,7 +109,7 @@ export const TrainTimetable = () => {
       `*प्लेटफॉर्म:* ${train.platform}\n\n` +
       `📍 *Where is My Train लाइव लोकेशन लिंक:*\n` +
       `https://www.google.com/search?q=where+is+my+train+${train.trainNumber}\n\n` +
-      `_शेखपुरा कनेक्ट नागरिक सेवा (Sheikhpura Connect PWA)_`;
+      `📲 शेखपुरा कनेक्ट ऐप डाउनलोड / इस्तेमाल करें:\n👉 https://sheikhpura.vercel.app/`;
 
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };

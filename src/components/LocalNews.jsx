@@ -53,22 +53,10 @@ export const LocalNews = () => {
     return matchesCat && matchesSearch;
   });
 
-  const handleShare = async (item) => {
-    const text = `*${item.headline}*\n\n${item.description.slice(0, 150)}...\n\nपूरी खबर शेखपुरा कनेक्ट ऐप पर पढ़ें!`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: item.headline,
-          text: text,
-          url: window.location.href
-        });
-      } catch (err) {
-        console.log("Share skipped:", err);
-      }
-    } else {
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-      window.open(waUrl, '_blank');
-    }
+  const handleShare = (item) => {
+    const text = `📰 *शेख़पुरा बुलेटिन न्यूज़*\n\n🔥 *${item.headline}*\n📅 तारीख: ${item.date} | रिपोर्टर: ${item.author}\n\n${item.description.slice(0, 160)}...\n\n📲 पूरी खबर और ताज़ा शेखपुरा अपडेट देखें:\n👉 https://sheikhpura.vercel.app/`;
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    window.open(waUrl, '_blank');
   };
 
   const toggleLike = (id) => {
@@ -262,7 +250,7 @@ export const LocalNews = () => {
 
                     <button
                       onClick={() => handleShare(item)}
-                      className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition-all active:scale-95"
+                      className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold transition-all active:scale-95 shadow-sm"
                     >
                       <Share2 className="w-3.5 h-3.5" />
                       <span>WhatsApp शेयर</span>

@@ -29,6 +29,7 @@ import {
   fetchAutomatedNewsUpdates, 
   fetchSheikhpuraLiveWeather 
 } from '../services/newsService';
+import { translations } from '../translations/translations';
 
 const AppContext = createContext();
 
@@ -40,6 +41,26 @@ export const AppProvider = ({ children }) => {
   const [activeTicket, setActiveTicket] = useState(null);
   const [showSOSModal, setShowSOSModal] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+
+  // Language state (Hindi / English)
+  const [language, setLanguageState] = useState(() => {
+    return localStorage.getItem('shk_lang') || 'hi';
+  });
+
+  const setLanguage = useCallback((lang) => {
+    setLanguageState(lang);
+    localStorage.setItem('shk_lang', lang);
+  }, []);
+
+  const toggleLanguage = useCallback(() => {
+    const nextLang = language === 'hi' ? 'en' : 'hi';
+    setLanguageState(nextLang);
+    localStorage.setItem('shk_lang', nextLang);
+  }, [language]);
+
+  const t = useCallback((key) => {
+    return translations[language]?.[key] || translations.hi?.[key] || key;
+  }, [language]);
 
   // Core Data States
   const [buses, setBuses] = useState(() => {
@@ -1194,7 +1215,13 @@ export const AppProvider = ({ children }) => {
       setFounderInfo,
       showAboutModal,
       setShowAboutModal,
-      updateFounderInfo
+      updateFounderInfo,
+
+      // Internationalization (Hindi / English)
+      language,
+      setLanguage,
+      toggleLanguage,
+      t
     }}>
       {children}
     </AppContext.Provider>

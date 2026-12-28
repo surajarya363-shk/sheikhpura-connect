@@ -14,10 +14,11 @@ import { TicketReceiptModal } from './components/TicketReceiptModal';
 import { UserAuthModal } from './components/UserAuthModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { AboutFounderModal } from './components/AboutFounderModal';
+import { InstallPromptBanner } from './components/InstallPromptBanner';
 import { WifiOff, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 const AppContent = () => {
-  const { currentTab, toastMessage, adminAuth } = useApp();
+  const { currentTab, toastMessage, adminAuth, t } = useApp();
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -39,7 +40,7 @@ const AppContent = () => {
       {!isOnline && (
         <div className="bg-amber-600 text-slate-950 px-4 py-1.5 text-center text-xs font-bold flex items-center justify-center space-x-1.5 sticky top-0 z-50">
           <WifiOff className="w-4 h-4" />
-          <span>आप ऑफ़लाइन हैं। सहेजे गए टिकट और आपातकालीन संपर्क ऑफ़लाइन उपलब्ध हैं।</span>
+          <span>{t('offlineNotice')}</span>
         </div>
       )}
 
@@ -67,6 +68,7 @@ const AppContent = () => {
       <UserAuthModal />
       <UserProfileModal />
       <AboutFounderModal />
+      <InstallPromptBanner />
 
       {/* Global Floating Toast Notification */}
       {toastMessage && (

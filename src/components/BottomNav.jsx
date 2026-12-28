@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Home, Bus, Train, BookOpen, Newspaper } from 'lucide-react';
 
 export const BottomNav = () => {
-  const { currentTab, setCurrentTab } = useApp();
+  const { currentTab, setCurrentTab, language } = useApp();
 
   const tabs = [
     {
@@ -68,11 +68,11 @@ export const BottomNav = () => {
                 )}
               </div>
 
-              <span className="text-[10px] mt-1 tracking-tight leading-none">
-                {tab.name}
+              <span className={`text-[11px] mt-1 tracking-tight leading-none ${isActive ? 'font-black text-sky-300' : ''}`}>
+                {language === 'hi' ? tab.hindiName : tab.name}
               </span>
               <span className="text-[9px] text-slate-400 leading-tight">
-                {tab.hindiName}
+                {language === 'hi' ? tab.name : tab.hindiName}
               </span>
             </button>
           );

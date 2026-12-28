@@ -20,17 +20,9 @@ export const NewsReaderModal = ({ article, isOpen, onClose, onToggleLike, isLike
   const currentLikes = (article.likes || 0) + (isLiked ? 1 : 0);
 
   const handleShare = () => {
-    const text = `*${article.headline}*\n\n${article.description}\n\n📰 शेख़पुरा कनेक्ट ऐप पर पढ़ें: https://sheikhpura.in`;
-    if (navigator.share) {
-      navigator.share({
-        title: article.headline,
-        text: text,
-        url: window.location.href
-      }).catch(() => {});
-    } else {
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-      window.open(waUrl, '_blank');
-    }
+    const text = `📰 *शेख़पुरा बुलेटिन न्यूज़*\n\n🔥 *${article.headline}*\n📅 तारीख: ${article.date} | रिपोर्टर: ${article.author}\n\n${article.description.slice(0, 200)}...\n\n📲 पूरी खबर और ताज़ा अपडेट शेखपुरा कनेक्ट ऐप पर देखें:\n👉 https://sheikhpura.vercel.app/`;
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    window.open(waUrl, '_blank');
   };
 
   return (
