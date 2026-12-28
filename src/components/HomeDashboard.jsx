@@ -186,20 +186,41 @@ export const HomeDashboard = () => {
                   {matchedTrains.slice(0, 3).map(t => (
                     <div 
                       key={t.id} 
-                      onClick={() => {
-                        setCurrentTab('trains');
-                        setSearchQuery('');
-                      }}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60"
                     >
-                      <div className="flex items-center space-x-2.5">
+                      <div 
+                        onClick={() => {
+                          setCurrentTab('trains');
+                          setSearchQuery('');
+                        }}
+                        className="flex items-center space-x-2.5 flex-1 cursor-pointer"
+                      >
                         <Train className="w-4 h-4 text-sky-400 flex-shrink-0" />
                         <div>
-                          <p className="text-xs font-bold text-white">{t.trainNumber} - {t.trainName}</p>
+                          <p className="text-xs font-bold text-white">{t.trainNumber} - {t.hindiName || t.trainName}</p>
                           <p className="text-[11px] text-slate-300">{t.depTime} • {t.toStation}</p>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            window.open(`https://www.google.com/search?q=where+is+my+train+${t.trainNumber}`, '_blank', 'noopener,noreferrer');
+                          }}
+                          className="px-2 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-[10px] font-bold flex items-center space-x-1 transition-all"
+                          title="Where is My Train में लाइव देखें"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                          <span>Where is My Train</span>
+                        </button>
+                        <ChevronRight 
+                          onClick={() => {
+                            setCurrentTab('trains');
+                            setSearchQuery('');
+                          }} 
+                          className="w-4 h-4 text-slate-400 cursor-pointer" 
+                        />
+                      </div>
                     </div>
                   ))}
 
