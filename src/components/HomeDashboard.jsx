@@ -637,13 +637,13 @@ export const HomeDashboard = () => {
           <div className="flex items-center space-x-3.5 mt-2">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-600 p-0.5 shadow-md flex-shrink-0">
               <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center font-black text-amber-300 text-base">
-                SA
+                SK
               </div>
             </div>
             <div>
               <div className="flex items-center space-x-1.5">
                 <h3 className="text-sm sm:text-base font-extrabold text-white">
-                  {founderInfo?.name || "सूरज आर्य (Suraj Arya)"}
+                  {founderInfo?.name || "सूरज कुमार (Suraj Kumar)"}
                 </h3>
                 <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
               </div>
@@ -651,7 +651,7 @@ export const HomeDashboard = () => {
                 {founderInfo?.role || "Founder & Creator"}
               </p>
               <p className="text-[10px] text-slate-400">
-                विचार, रूपरेखा एवं संपूर्ण विकास • शेखपुरा, बिहार
+                विचार, रूपरेखा एवं संपूर्ण विकास • 📞 +91 6201558789
               </p>
             </div>
           </div>
@@ -682,7 +682,7 @@ export const HomeDashboard = () => {
               </a>
 
               <a
-                href={`https://wa.me/${founderInfo?.whatsapp || "919835123456"}?text=${encodeURIComponent('नमस्ते सूरज जी, मैं शेखपुरा कनेक्ट ऐप के संबंध में संपर्क कर रहा हूँ।')}`}
+                href={`https://wa.me/${founderInfo?.whatsapp || "916201558789"}?text=${encodeURIComponent('नमस्ते सूरज जी, मैं शेखपुरा कनेक्ट ऐप के संबंध में संपर्क कर रहा हूँ।')}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 text-emerald-300 text-xs font-semibold transition-all active:scale-95"
@@ -713,7 +713,7 @@ export const HomeDashboard = () => {
         <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 max-w-md mx-auto text-xs text-slate-300 space-y-1">
           <p className="font-bold text-white flex items-center justify-center space-x-1">
             <Award className="w-3.5 h-3.5 text-amber-400" />
-            <span>परिकल्पना एवं निर्माण: {founderInfo?.name || "सूरज आर्य"}</span>
+            <span>परिकल्पना एवं निर्माण: {founderInfo?.name || "सूरज कुमार"}</span>
           </p>
           <p className="text-[11px] text-slate-400">
             कॉपीराइट © {founderInfo?.copyrightYear || '2026'} Sheikhpura Connect • सर्वाधिकार सुरक्षित

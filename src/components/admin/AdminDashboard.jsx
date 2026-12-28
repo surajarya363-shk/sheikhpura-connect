@@ -95,15 +95,15 @@ export const AdminDashboard = () => {
 
   // Founder profile form state
   const [founderForm, setFounderForm] = useState(() => ({
-    name: founderInfo?.name || "सूरज आर्य (Suraj Arya)",
+    name: founderInfo?.name || "सूरज कुमार (Suraj Kumar)",
     role: founderInfo?.role || "Founder & Lead Architect (संस्थापक)",
     location: founderInfo?.location || "शेखपुरा, बिहार",
     email: founderInfo?.email || "surajarya363@gmail.com",
-    phone: founderInfo?.phone || "+91 9835123456",
+    phone: founderInfo?.phone || "+91 6201558789",
     website: founderInfo?.website || "https://sheikhpuraconnect.web.app",
-    portfolioUrl: founderInfo?.portfolioUrl || "https://surajarya.in",
-    whatsapp: founderInfo?.whatsapp || "919835123456",
-    bio: founderInfo?.bio || "",
+    portfolioUrl: founderInfo?.portfolioUrl || "https://surajkumar.in",
+    whatsapp: founderInfo?.whatsapp || "916201558789",
+    bio: founderInfo?.bio || "शेखपुरा के नागरिकों, दूर-दराज के यात्रियों, मरीजों और स्थानीय दुकानदारों को एक ही आधुनिक डिजिटल मंच पर जोड़ने के उद्देश्य से इस स्मार्ट सिटी और बस बुकिंग प्लेटफॉर्म की सम्पूर्ण परिकल्पना और निर्माण सूरज कुमार द्वारा किया गया है। यह शेखपुरा जिले का अपना आत्मनिर्भर डिजिटल नवाचार है।",
     version: founderInfo?.version || "v2.5.0 Pro",
     copyrightYear: founderInfo?.copyrightYear || "2026"
   }));
@@ -1543,7 +1543,7 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
             <div className="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30 flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center space-x-3">
                 <div className="w-11 h-11 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/40 flex items-center justify-center font-black">
-                  SA
+                  SK
                 </div>
                 <div>
                   <h4 className="text-sm font-extrabold text-white flex items-center space-x-1.5">

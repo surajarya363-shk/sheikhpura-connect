@@ -127,22 +127,22 @@ export const AppProvider = ({ children }) => {
 
   // Founder, Creator & Ownership Information
   const defaultFounderInfo = {
-    name: "सूरज आर्य (Suraj Arya)",
+    name: "सूरज कुमार (Suraj Kumar)",
     role: "Founder & Lead Architect (संस्थापक एवं मुख्य निर्माता)",
-    tagline: "परिकल्पना, विचार एवं सम्पूर्ण निर्माण: सूरज आर्य",
+    tagline: "परिकल्पना, विचार एवं सम्पूर्ण निर्माण: सूरज कुमार",
     location: "शेखपुरा, बिहार (Sheikhpura, Bihar)",
     email: "surajarya363@gmail.com",
-    phone: "+91 9835123456",
+    phone: "+91 6201558789",
     website: "https://sheikhpuraconnect.web.app",
-    portfolioUrl: "https://surajarya.in",
-    whatsapp: "919835123456",
-    bio: "शेखपुरा के नागरिकों, दूर-दराज के यात्रियों, मरीजों और स्थानीय दुकानदारों को एक ही आधुनिक डिजिटल मंच पर जोड़ने के उद्देश्य से इस स्मार्ट सिटी और बस बुकिंग प्लेटफॉर्म की सम्पूर्ण परिकल्पना और निर्माण सूरज आर्य द्वारा किया गया है। यह शेखपुरा जिले का अपना आत्मनिर्भर डिजिटल नवाचार है।",
+    portfolioUrl: "https://surajkumar.in",
+    whatsapp: "916201558789",
+    bio: "शेखपुरा के नागरिकों, दूर-दराज के यात्रियों, मरीजों और स्थानीय दुकानदारों को एक ही आधुनिक डिजिटल मंच पर जोड़ने के उद्देश्य से इस स्मार्ट सिटी और बस बुकिंग प्लेटफॉर्म की सम्पूर्ण परिकल्पना और निर्माण सूरज कुमार द्वारा किया गया है। यह शेखपुरा जिले का अपना आत्मनिर्भर डिजिटल नवाचार है।",
     version: "v2.5.0 Pro (Official Release)",
     copyrightYear: "2026",
-    copyrightOwner: "Suraj Arya",
+    copyrightOwner: "Suraj Kumar",
     socialLinks: {
       website: "https://sheikhpuraconnect.web.app",
-      portfolio: "https://surajarya.in",
+      portfolio: "https://surajkumar.in",
       github: "https://github.com",
       linkedin: "https://linkedin.com",
       twitter: "https://twitter.com",
@@ -152,7 +152,18 @@ export const AppProvider = ({ children }) => {
 
   const [founderInfo, setFounderInfo] = useState(() => {
     const saved = localStorage.getItem('shk_founder_info');
-    return saved ? JSON.parse(saved) : defaultFounderInfo;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.name?.includes('सूरज आर्य') || parsed.whatsapp === '919835123456') {
+          return defaultFounderInfo;
+        }
+        return parsed;
+      } catch {
+        return defaultFounderInfo;
+      }
+    }
+    return defaultFounderInfo;
   });
 
   const [showAboutModal, setShowAboutModal] = useState(false);

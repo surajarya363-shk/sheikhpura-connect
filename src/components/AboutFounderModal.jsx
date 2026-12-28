@@ -101,7 +101,7 @@ export const AboutFounderModal = () => {
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-600 p-0.5 shadow-md flex-shrink-0">
                 <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
                   <span className="text-xl font-black bg-gradient-to-r from-amber-300 to-sky-400 bg-clip-text text-transparent">
-                    SA
+                    SK
                   </span>
                 </div>
               </div>
@@ -118,6 +118,7 @@ export const AboutFounderModal = () => {
                 </p>
                 <p className="text-[11px] text-slate-400 flex items-center space-x-1 mt-0.5">
                   <span>📍 {founderInfo.location}</span>
+                  {founderInfo.phone && <span className="text-slate-300 font-medium font-mono">• 📞 {founderInfo.phone}</span>}
                 </p>
               </div>
             </div>
