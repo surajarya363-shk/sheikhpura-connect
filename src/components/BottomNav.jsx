@@ -41,7 +41,7 @@ export const BottomNav = () => {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800/90 pb-[env(safe-area-inset-bottom,0px)] shadow-2xl">
-      <div className="max-w-md mx-auto grid grid-cols-5 px-1 py-1.5">
+      <div className="max-w-lg sm:max-w-xl mx-auto grid grid-cols-5 px-2 py-1.5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = currentTab === tab.id;

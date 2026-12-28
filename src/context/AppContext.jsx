@@ -629,11 +629,13 @@ export const AppProvider = ({ children }) => {
   };
 
   const addBloodDonor = async (donor) => {
-    assertAdminPrivilege("ब्लड डोनर जोड़ना");
+    // If admin is logged in, mark as officially verified, otherwise citizen volunteer
+    const isOfficialAdmin = adminAuth.isAuthenticated;
     const newDonor = {
       ...donor,
       id: donor.id || `bld-${Date.now()}`,
-      verified: true
+      verified: isOfficialAdmin,
+      isSelfRegistered: !isOfficialAdmin
     };
     setBloodDonors(prev => [newDonor, ...prev]);
 
@@ -644,7 +646,8 @@ export const AppProvider = ({ children }) => {
         console.error("Firestore addBloodDonor error:", err);
       }
     }
-    showToast("रक्तदाता सफलतापूर्वक पंजीकृत! धन्यवाद!", "success");
+    showToast("रक्तदाता के रूप में पंजीकरण सफल! इस नेक कार्य के लिए धन्यवाद!", "success");
+    return newDonor;
   };
 
   const deleteBloodDonor = async (donorId) => {

@@ -81,7 +81,7 @@ export const TicketReceiptModal = () => {
         </div>
 
         {/* Printable Ticket Body */}
-        <div ref={ticketRef} className="p-4 space-y-4">
+        <div id="printable-ticket" ref={ticketRef} className="p-4 space-y-4">
           {/* Ticket Header & PNR */}
           <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-950 to-slate-900 border border-slate-800 relative">
             <div className="flex items-start justify-between">

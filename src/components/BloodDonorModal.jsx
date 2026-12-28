@@ -3,16 +3,16 @@ import { useApp } from '../context/AppContext';
 import { Droplet, X, User, Phone, MapPin, CheckCircle2 } from 'lucide-react';
 
 export const BloodDonorModal = ({ isOpen, onClose }) => {
-  const { addBloodDonor } = useApp();
+  const { addBloodDonor, userAuth } = useApp();
 
-  const [formData, setFormData] = useState({
-    name: '',
+  const [formData, setFormData] = useState(() => ({
+    name: userAuth?.isLoggedIn && userAuth?.user?.name ? userAuth.user.name : '',
     bloodGroup: 'O+',
-    phone: '',
-    area: '',
+    phone: userAuth?.isLoggedIn && userAuth?.user?.phone ? userAuth.user.phone : '',
+    area: userAuth?.isLoggedIn && userAuth?.user?.locality ? userAuth.user.locality : '',
     lastDonated: 'Never / New Donor (नया रक्तदाता)',
     availability: 'Available (तत्काल उपलब्ध)'
-  });
+  }));
 
   const [submitting, setSubmitting] = useState(false);
 

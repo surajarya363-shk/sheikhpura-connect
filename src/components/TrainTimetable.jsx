@@ -16,6 +16,7 @@ import {
 export const TrainTimetable = () => {
   const { trains } = useApp();
   const [filterDestination, setFilterDestination] = useState('ALL');
+  const [trainType, setTrainType] = useState('ALL'); // 'ALL', 'EXPRESS', 'MEMU'
   const [trainSearch, setTrainSearch] = useState('');
 
   const destinations = [
@@ -32,6 +33,11 @@ export const TrainTimetable = () => {
       t.toStation.toLowerCase().includes(filterDestination.toLowerCase()) ||
       t.trainName.toLowerCase().includes(filterDestination.toLowerCase());
 
+    const isMemu = t.trainName.toLowerCase().includes('memu') || t.trainName.toLowerCase().includes('passenger') || (t.hindiName && t.hindiName.includes('मेमू'));
+    const matchesType = trainType === 'ALL' ||
+      (trainType === 'MEMU' && isMemu) ||
+      (trainType === 'EXPRESS' && !isMemu);
+
     const query = trainSearch.trim().toLowerCase();
     const matchesSearch = !query ||
       t.trainNumber.toLowerCase().includes(query) ||
@@ -40,12 +46,13 @@ export const TrainTimetable = () => {
       t.fromStation.toLowerCase().includes(query) ||
       t.toStation.toLowerCase().includes(query);
 
-    return matchesDest && matchesSearch;
+    return matchesDest && matchesType && matchesSearch;
   });
 
-  const openLiveStatus = (trainNumber) => {
-    // Official RailYatri / NTES live train query link
-    const url = `https://www.railyatri.in/live-train-status/${trainNumber}`;
+  const openLiveStatus = (trainNumber, provider = 'railyatri') => {
+    const url = provider === 'ntes'
+      ? `https://enquiry.indianrail.gov.in/mntes/`
+      : `https://www.railyatri.in/live-train-status/${trainNumber}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -90,6 +97,27 @@ export const TrainTimetable = () => {
             }`}
           >
             {d.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Train Type Filter (All, Express, MEMU) */}
+      <div className="flex space-x-2 pb-1">
+        {[
+          { id: 'ALL', label: 'सभी ट्रेनें (All)' },
+          { id: 'EXPRESS', label: '⚡ एक्सप्रेस / इंटरसिटी' },
+          { id: 'MEMU', label: '🚆 मेमू पैसेंजर (Local)' }
+        ].map(type => (
+          <button
+            key={type.id}
+            onClick={() => setTrainType(type.id)}
+            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all border ${
+              trainType === type.id
+                ? 'bg-sky-600 text-white border-sky-400 shadow-md'
+                : 'bg-slate-900/80 text-slate-400 border-slate-800 hover:bg-slate-800'
+            }`}
+          >
+            {type.label}
           </button>
         ))}
       </div>
@@ -179,19 +207,31 @@ export const TrainTimetable = () => {
               )}
 
               {/* Action: Check Live Running Status */}
-              <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
+              <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
                 <div className="text-[11px] text-slate-400 flex items-center space-x-1">
-                  <Info className="w-3.5 h-3.5 text-slate-400" />
-                  <span>NTES / RailYatri लाइव ट्रैकिंग</span>
+                  <Info className="w-3.5 h-3.5 text-sky-400" />
+                  <span>लाइव रनिंग स्टेटस (Live Status):</span>
                 </div>
 
-                <button
-                  onClick={() => openLiveStatus(train.trainNumber)}
-                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
-                >
-                  <span>लाइव स्टेटस देखें (Live Status)</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center space-x-1.5">
+                  <button
+                    onClick={() => openLiveStatus(train.trainNumber, 'railyatri')}
+                    className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
+                    title="Check Live Status on RailYatri"
+                  >
+                    <span>RailYatri</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </button>
+
+                  <button
+                    onClick={() => openLiveStatus(train.trainNumber, 'ntes')}
+                    className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold transition-all active:scale-95"
+                    title="Check Live Status on Indian Railways NTES"
+                  >
+                    <span>NTES</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
             </div>
           ))
