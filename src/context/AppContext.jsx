@@ -31,7 +31,8 @@ import {
   initialGoldSilverRates,
   initialBlockedNumbers,
   initialAppFeatures,
-  initialSchoolsColleges
+  initialSchoolsColleges,
+  initialVehicles
 } from '../data/initialData';
 import { 
   fetchAutomatedNewsUpdates, 
@@ -193,6 +194,35 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('shk_schools_colleges', JSON.stringify(schoolsColleges));
   }, [schoolsColleges]);
+
+  // Local Vehicles Directory State (E-Rickshaw, Auto, 5 & 7 Seater Cabs)
+  const [vehicles, setVehicles] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_vehicles');
+      return saved ? JSON.parse(saved) : initialVehicles;
+    } catch {
+      return initialVehicles;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_vehicles', JSON.stringify(vehicles));
+  }, [vehicles]);
+
+  // Show Vehicle Ratings Control (Admin toggle)
+  const [showVehicleRatings, setShowVehicleRatings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_show_vehicle_ratings');
+      if (saved !== null) return JSON.parse(saved);
+      return initialAppFeatures.showVehicleRatings ?? true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_show_vehicle_ratings', JSON.stringify(showVehicleRatings));
+  }, [showVehicleRatings]);
 
   // Admin authentication state
   const [adminAuth, setAdminAuth] = useState(() => {
@@ -1506,6 +1536,189 @@ export const AppProvider = ({ children }) => {
     showToast(`नामांकन स्थिति: ${nextStatus === 'open' ? 'Admissions Open (चालू)' : 'Admissions Closed (बंद)'}`, 'success');
   };
 
+  // --- Local Vehicles Directory Operations (E-Rickshaw, Auto, 5-Seater & 7-Seater Cabs) ---
+  const addVehicle = async (vehicleData) => {
+    assertAdminPrivilege("नया वाहन/गाड़ी जोड़ना");
+    const newId = `veh-${Date.now()}`;
+    const newVehicle = {
+      ...vehicleData,
+      id: vehicleData.id || newId,
+      rating: Number(vehicleData.rating) || 5.0,
+      ratingCount: Number(vehicleData.ratingCount) || 1,
+      reviews: vehicleData.reviews || [],
+      isAvailable: vehicleData.isAvailable !== undefined ? Boolean(vehicleData.isAvailable) : true,
+      verified: vehicleData.verified !== undefined ? Boolean(vehicleData.verified) : true
+    };
+    const updated = [newVehicle, ...vehicles];
+    setVehicles(updated);
+    localStorage.setItem('shk_vehicles', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "vehicles", newVehicle.id), newVehicle);
+      } catch (err) {
+        console.warn("Firestore vehicle add warning:", err.message);
+      }
+    }
+    showToast("नया वाहन/ड्राइवर सफलतापूर्वक जोड़ा गया!", 'success');
+    return newVehicle;
+  };
+
+  const updateVehicle = async (id, updatedData) => {
+    assertAdminPrivilege("वाहन विवरण अपडेट करना");
+    const updated = vehicles.map(v => v.id === id ? { ...v, ...updatedData } : v);
+    setVehicles(updated);
+    localStorage.setItem('shk_vehicles', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "vehicles", id), updatedData);
+      } catch (err) {
+        console.warn("Firestore vehicle update warning:", err.message);
+      }
+    }
+    showToast("वाहन विवरण सफलतापूर्वक अपडेट हुआ!", 'success');
+  };
+
+  const deleteVehicle = async (id) => {
+    assertAdminPrivilege("वाहन हटाना");
+    const updated = vehicles.filter(v => v.id !== id);
+    setVehicles(updated);
+    localStorage.setItem('shk_vehicles', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "vehicles", id));
+      } catch (err) {
+        console.warn("Firestore vehicle delete warning:", err.message);
+      }
+    }
+    showToast("वाहन हटा दिया गया।", 'info');
+  };
+
+  const toggleVehicleAvailability = async (id) => {
+    let nextStatus = true;
+    const updated = vehicles.map(v => {
+      if (v.id === id) {
+        nextStatus = !v.isAvailable;
+        return { ...v, isAvailable: nextStatus };
+      }
+      return v;
+    });
+    setVehicles(updated);
+    localStorage.setItem('shk_vehicles', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "vehicles", id), { isAvailable: nextStatus });
+      } catch (err) {
+        console.warn("Firestore vehicle availability toggle error:", err);
+      }
+    }
+    showToast(nextStatus ? "गाड़ी उपलब्ध (On Duty) चिह्नित की गई।" : "गाड़ी व्यस्त / अनअवेलेबल चिह्नित की गई।", 'info');
+  };
+
+  const toggleVehicleVerified = async (id) => {
+    assertAdminPrivilege("सत्यापन स्थिति बदलना");
+    let nextStatus = true;
+    const updated = vehicles.map(v => {
+      if (v.id === id) {
+        nextStatus = !v.verified;
+        return { ...v, verified: nextStatus };
+      }
+      return v;
+    });
+    setVehicles(updated);
+    localStorage.setItem('shk_vehicles', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "vehicles", id), { verified: nextStatus });
+      } catch (err) {
+        console.warn("Firestore vehicle verified toggle error:", err);
+      }
+    }
+    showToast(nextStatus ? "ड्राइवर को सत्यापित (Verified) किया गया।" : "सत्यापन हटाया गया।", 'info');
+  };
+
+  // User Rating & Review Submission
+  const rateVehicle = async (vehicleId, { rating, comment, userName, userPhone }) => {
+    const numRating = Number(rating);
+    if (isNaN(numRating) || numRating < 1 || numRating > 5) {
+      throw new Error("कृपया 1 से 5 स्टार के बीच रेटिंग चुनें।");
+    }
+
+    let updatedVehicle = null;
+    const updated = vehicles.map(v => {
+      if (v.id === vehicleId) {
+        const curCount = Number(v.ratingCount) || 0;
+        const curRating = Number(v.rating) || 5.0;
+        const newCount = curCount + 1;
+        const newAvg = Number(((curRating * curCount + numRating) / newCount).toFixed(1));
+        const newReview = {
+          id: `rev-${Date.now()}`,
+          userName: userName?.trim() || 'शेखपुरा यात्री',
+          userPhone: userPhone?.trim() || '',
+          rating: numRating,
+          comment: comment?.trim() || (numRating >= 4 ? 'समय पर पहुंचे और बहुत सुरक्षित ड्राइविंग की।' : 'सवारी सेवा ली गई।'),
+          date: new Date().toISOString().split('T')[0]
+        };
+        const newReviews = [newReview, ...(v.reviews || [])];
+
+        updatedVehicle = {
+          ...v,
+          rating: newAvg,
+          ratingCount: newCount,
+          reviews: newReviews
+        };
+        return updatedVehicle;
+      }
+      return v;
+    });
+
+    setVehicles(updated);
+    localStorage.setItem('shk_vehicles', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db && updatedVehicle) {
+      try {
+        await updateDoc(doc(db, "vehicles", vehicleId), {
+          rating: updatedVehicle.rating,
+          ratingCount: updatedVehicle.ratingCount,
+          reviews: updatedVehicle.reviews
+        });
+      } catch (err) {
+        console.warn("Firestore rateVehicle sync warning:", err);
+      }
+    }
+
+    showToast("धन्यवाद! आपकी रेटिंग एवं समीक्षा सफलतापूर्वक दर्ज हो गई।", 'success');
+    return updatedVehicle;
+  };
+
+  // Admin Rating Visibility Control
+  const toggleShowVehicleRatings = async (explicitVal) => {
+    assertAdminPrivilege("रेटिंग दृश्यता नियंत्रण");
+    const nextVal = typeof explicitVal === 'boolean' ? explicitVal : !showVehicleRatings;
+    setShowVehicleRatings(nextVal);
+    localStorage.setItem('shk_show_vehicle_ratings', JSON.stringify(nextVal));
+
+    const updatedFeatures = {
+      ...appFeatures,
+      showVehicleRatings: nextVal
+    };
+    setAppFeatures(updatedFeatures);
+    localStorage.setItem('shk_app_features', JSON.stringify(updatedFeatures));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "settings", "app_config"), updatedFeatures);
+      } catch (err) {
+        console.warn("Firestore showVehicleRatings sync warning:", err);
+      }
+    }
+    showToast(nextVal ? "वाहनों की रेटिंग अब उपयोगकर्ताओं को दिखेगी (ON)।" : "वाहनों की रेटिंग अब उपयोगकर्ताओं से छिपाई गई (OFF)।", 'success');
+  };
+
   // --- Bulk Import Engine ---
   const bulkImport = async (type, items) => {
     assertAdminPrivilege("डेटा बल्क आयात");
@@ -1609,6 +1822,9 @@ export const AppProvider = ({ children }) => {
       for (const s of schoolsColleges) {
         await setDoc(doc(db, "schools", s.id), s);
       }
+      for (const v of vehicles) {
+        await setDoc(doc(db, "vehicles", v.id), v);
+      }
       setFirebaseStatus(prev => ({ ...prev, syncing: false, connected: true }));
       showToast("सभी डेटा लाइव फायरबेस स्टोर (Firestore) में सफलतापूर्वक सिंक हो गया!", "success");
     } catch (err) {
@@ -1636,6 +1852,8 @@ export const AppProvider = ({ children }) => {
     setBlockedNumbers(initialBlockedNumbers);
     setAppFeatures(initialAppFeatures);
     setSchoolsColleges(initialSchoolsColleges);
+    setVehicles(initialVehicles);
+    setShowVehicleRatings(true);
     showToast("सभी डेटा मूल शेख़पुरा सैंपल डेटा पर रीसेट हो गया!", "info");
   };
 
@@ -1838,6 +2056,17 @@ export const AppProvider = ({ children }) => {
       updateSchoolCollege,
       deleteSchoolCollege,
       toggleAdmissionStatus,
+
+      // Local Vehicles Directory exports
+      vehicles,
+      showVehicleRatings,
+      addVehicle,
+      updateVehicle,
+      deleteVehicle,
+      toggleVehicleAvailability,
+      toggleVehicleVerified,
+      rateVehicle,
+      toggleShowVehicleRatings,
 
       addBus,
       updateBus,

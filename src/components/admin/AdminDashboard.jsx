@@ -57,7 +57,8 @@ import {
   AlertCircle,
   CheckSquare,
   Square,
-  School
+  School,
+  Car
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
@@ -155,7 +156,17 @@ export const AdminDashboard = () => {
     submitHelpAlert,
     approveHelpAlert,
     rejectHelpAlert,
-    deleteHelpAlert
+    deleteHelpAlert,
+
+    // Vehicles & Cabs
+    vehicles = [],
+    addVehicle,
+    updateVehicle,
+    deleteVehicle,
+    toggleVehicleAvailability,
+    toggleVehicleVerified,
+    showVehicleRatings = true,
+    toggleShowVehicleRatings
   } = useApp();
 
   // Admin active sub-tab: 'overview', 'modules', 'buses', 'bookings', 'schools', 'mandi', 'directory', 'news', 'help', 'trains', 'students', 'alert', 'security', 'automations', 'bulk', 'branding'
@@ -275,6 +286,46 @@ export const AdminDashboard = () => {
     else if (schoolFilter === 'cbse') matchesFilter = sch.type === 'CBSE' || sch.category === 'cbse';
     else if (schoolFilter === 'bihar_board') matchesFilter = sch.type === 'Bihar Board' || sch.category === 'bihar_board';
     else if (schoolFilter === 'open') matchesFilter = sch.admissionStatus === 'open';
+
+    return matchesSearch && matchesFilter;
+  });
+
+  // Vehicles & Cabs Admin state
+  const [showAddVehicleModal, setShowAddVehicleModal] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState(null);
+  const [vehicleFilter, setVehicleFilter] = useState('all');
+  const [vehicleSearch, setVehicleSearch] = useState('');
+  const [newVehicleForm, setNewVehicleForm] = useState({
+    driverName: '',
+    driverPhone: '',
+    type: 'erickshaw',
+    model: '',
+    plateNumber: '',
+    seats: '4',
+    stand: 'कटरा चौक, शेखपुरा',
+    route: 'शेखपुरा ➔ बरबीघा ➔ सरारी',
+    fare: '₹10-20 प्रति सवारी',
+    ac: false,
+    available: true,
+    verified: true
+  });
+
+  const filteredVehicles = (vehicles || []).filter(v => {
+    const q = (vehicleSearch || '').trim().toLowerCase();
+    const matchesSearch = !q ||
+      v.driverName.toLowerCase().includes(q) ||
+      v.model.toLowerCase().includes(q) ||
+      v.plateNumber.toLowerCase().includes(q) ||
+      (v.stand && v.stand.toLowerCase().includes(q)) ||
+      (v.route && v.route.toLowerCase().includes(q));
+
+    let matchesFilter = true;
+    if (vehicleFilter === 'erickshaw') matchesFilter = v.type === 'erickshaw';
+    else if (vehicleFilter === 'auto') matchesFilter = v.type === 'auto';
+    else if (vehicleFilter === 'car5') matchesFilter = v.type === 'car5';
+    else if (vehicleFilter === 'car7') matchesFilter = v.type === 'car7';
+    else if (vehicleFilter === 'available') matchesFilter = v.available === true;
+    else if (vehicleFilter === 'verified') matchesFilter = v.verified === true;
 
     return matchesSearch && matchesFilter;
   });
@@ -633,6 +684,7 @@ export const AdminDashboard = () => {
     { id: 'modules', label: 'फ़ीचर ऑन/ऑफ (App Modules)', icon: Sliders, badge: 0 },
     { id: 'buses', label: `बसें & सीटें (${buses.length})`, icon: Bus, badge: 0 },
     { id: 'bookings', label: `बुकिंग सूची (${bookings.length})`, icon: Ticket, badge: pendingBookingsCount },
+    { id: 'vehicles', label: `गाड़ी & ड्राइवर (${(vehicles || []).length})`, icon: Car, badge: 0 },
     { id: 'schools', label: `स्कूल-कॉलेज (${(schoolsColleges || []).length})`, icon: School, badge: 0 },
     { id: 'mandi', label: 'दैनिक भाव (मंडी + सर्राफा)', icon: Wheat, badge: 0 },
     { id: 'directory', label: `डायरेक्टरी (${directory.length})`, icon: BookOpen, badge: 0 },
@@ -992,6 +1044,8 @@ export const AdminDashboard = () => {
                           buses: true,
                           trains: true,
                           directory: true,
+                          localRides: true,
+                          showVehicleRatings: true,
                           schools: true,
                           news: true,
                           students: true,
@@ -1023,7 +1077,7 @@ export const AdminDashboard = () => {
                   <span className="flex items-center space-x-2 text-slate-300 font-medium">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>
-                      सक्रिय फ़ीचर्स: <strong className="text-emerald-400 font-mono">{Object.values(appFeatures || {}).filter(v => v !== false).length} / 11</strong>
+                      सक्रिय फ़ीचर्स: <strong className="text-emerald-400 font-mono">{Object.values(appFeatures || {}).filter(v => v !== false).length} / 13</strong>
                     </span>
                   </span>
                   <span className="text-[11px] text-slate-400">
@@ -1032,9 +1086,11 @@ export const AdminDashboard = () => {
                 </div>
               </div>
 
-              {/* 11 Module Toggles Grid */}
+              {/* 13 Module Toggles Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {[
+                  { key: 'localRides', label: 'लोकल सवारी व कैब बुकिंग (ई-रिक्शा, ऑटो, कार)', desc: 'ई-रिक्शा (टोटो), ऑटो, 5-सीटर AC कार एवं 7-सीटर SUV (स्कॉर्पियो/बोलेरो) बुकिंग व ड्राइवर डायरेक्टरी।', icon: Car },
+                  { key: 'showVehicleRatings', label: 'वाहनों की स्टार रेटिंग व समीक्षाएं (Show Ratings)', desc: 'सवारियों द्वारा दी गई 1-5 स्टार रेटिंग और समीक्षाएं पब्लिक कार्ड्स पर दिखाना या छिपाना।', icon: Star },
                   { key: 'buses', label: 'बस समय सारिणी एवं सीट आरक्षण', desc: 'नेक्स्ट बस स्मार्ट कार्ड, बस रूट लिस्ट, सीट चयन, यात्री बुकिंग फॉर्म एवं टिकट रसीद।', icon: Bus },
                   { key: 'trains', label: 'ट्रेन समय सारिणी (शेखपुरा जंक्शन)', desc: 'किऊल-गया रेलखंड की ट्रेनें, समय, दिन, Where is My Train लाइव खोज व बॉटम मेन्यू टैब।', icon: Train },
                   { key: 'directory', label: 'नागरिक सेवाएं & स्थानीय डायरेक्टरी', desc: 'स्थानीय डॉक्टर्स, 24x7 मेडिकल स्टोर, आपातकालीन ब्लड डोनर्स, प्लंबर, इलेक्ट्रीशियन व दुकानें।', icon: BookOpen },
@@ -1323,6 +1379,317 @@ export const AdminDashboard = () => {
                             onClick={() => {
                               if (confirm(`क्या आप "${sch.name}" को हटाना चाहते हैं?`)) {
                                 deleteSchoolCollege(sch.id);
+                              }
+                            }}
+                            className="p-1.5 rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-colors"
+                            title="हटाएं"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* 0D. LOCAL RIDES & VEHICLE MANAGER */}
+          {/* ============================================================== */}
+          {activeTab === 'vehicles' && (
+            <div className="space-y-4 animate-in fade-in">
+              {/* Header Box */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                  <div className="flex items-center space-x-2.5">
+                    <span className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                      <Car className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm sm:text-base font-black text-white">
+                        गाड़ी एवं ड्राइवर प्रबंधन (Local Cabs & Vehicles Manager)
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        ई-रिक्शा (टोटो), ऑटो, 5-सीटर AC कार एवं 7-सीटर SUV जोड़ें, एडिट करें या उपलब्धता व रेटिंग नियंत्रित करें।
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+                    {/* Rating Visibility Toggle */}
+                    <div className="flex items-center space-x-2 bg-slate-950 px-3 py-1.5 rounded-2xl border border-slate-800">
+                      <span className="text-xs font-bold text-slate-300">पब्लिक रेटिंग:</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleShowVehicleRatings()}
+                        className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all flex items-center space-x-1 ${
+                          showVehicleRatings
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'bg-rose-950 text-rose-300 border border-rose-800'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${showVehicleRatings ? 'bg-white animate-pulse' : 'bg-rose-400'}`}></span>
+                        <span>{showVehicleRatings ? 'चालू (ON)' : 'बंद (OFF)'}</span>
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        setNewVehicleForm({
+                          driverName: '',
+                          driverPhone: '',
+                          type: 'erickshaw',
+                          model: '',
+                          plateNumber: 'BR-52-',
+                          seats: '4',
+                          stand: 'कटरा चौक, शेखपुरा',
+                          route: 'शेखपुरा ➔ बरबीघा ➔ सरारी',
+                          fare: '₹10-20 प्रति सवारी',
+                          ac: false,
+                          available: true,
+                          verified: true
+                        });
+                        setShowAddVehicleModal(true);
+                      }}
+                      className="flex items-center space-x-1.5 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-lg shadow-emerald-600/30 active:scale-95 transition-all min-h-[40px]"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>+ नया वाहन/ड्राइवर जोड़ें</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 5 Stats Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+                  <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
+                    <span className="text-xs text-slate-400 block">कुल गाड़ियां</span>
+                    <span className="text-lg font-black text-white">{vehicles.length}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
+                    <span className="text-xs text-slate-400 block">🛺 ई-रिक्शा (टोटो)</span>
+                    <span className="text-lg font-black text-emerald-400">
+                      {vehicles.filter(v => v.type === 'erickshaw').length}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
+                    <span className="text-xs text-slate-400 block">🛺 ऑटो रिक्शा</span>
+                    <span className="text-lg font-black text-amber-400">
+                      {vehicles.filter(v => v.type === 'auto').length}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
+                    <span className="text-xs text-slate-400 block">🚗 5-सीटर कार</span>
+                    <span className="text-lg font-black text-sky-400">
+                      {vehicles.filter(v => v.type === 'car5').length}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-center col-span-2 sm:col-span-1">
+                    <span className="text-xs text-slate-400 block">🚙 7-सीटर SUV</span>
+                    <span className="text-lg font-black text-indigo-400">
+                      {vehicles.filter(v => v.type === 'car7').length}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Search & Filters */}
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={vehicleSearch}
+                      onChange={(e) => setVehicleSearch(e.target.value)}
+                      placeholder="ड्राइवर नाम, नंबर प्लेट, गाड़ी मॉडल, रूट या स्टैंड खोजें..."
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  {/* Filter Pills */}
+                  <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
+                    {[
+                      { id: 'all', label: 'सभी गाड़ियां' },
+                      { id: 'erickshaw', label: '🛺 ई-रिक्शा' },
+                      { id: 'auto', label: '🛺 ऑटो' },
+                      { id: 'car5', label: '🚗 5-सीटर' },
+                      { id: 'car7', label: '🚙 7-सीटर' },
+                      { id: 'available', label: '🟢 ड्यूटी पर' },
+                      { id: 'verified', label: '🛡️ सत्यापित' }
+                    ].map(f => (
+                      <button
+                        key={f.id}
+                        onClick={() => setVehicleFilter(f.id)}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border min-h-[40px] ${
+                          vehicleFilter === f.id
+                            ? 'bg-emerald-600 text-white border-emerald-500 shadow-md'
+                            : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Drivers & Vehicles Cards List */}
+              <div className="space-y-3">
+                {filteredVehicles.length === 0 ? (
+                  <div className="text-center py-12 bg-slate-900 rounded-3xl border border-slate-800 p-6">
+                    <Car className="w-12 h-12 text-slate-600 mx-auto mb-2" />
+                    <h3 className="text-sm font-bold text-white">कोई गाड़ी या ड्राइवर नहीं मिला</h3>
+                    <p className="text-xs text-slate-400 mt-1">कृपया दूसरा फ़िल्टर चुनें या नया वाहन जोड़ें।</p>
+                  </div>
+                ) : (
+                  filteredVehicles.map((v) => (
+                    <div
+                      key={v.id}
+                      className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 hover:border-emerald-500/30 shadow-lg transition-all space-y-3"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div className="flex items-start space-x-3">
+                          <div className="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl flex-shrink-0 shadow-inner">
+                            {v.type === 'erickshaw' ? '🛺' : v.type === 'auto' ? '🛺' : v.type === 'car7' ? '🚙' : '🚗'}
+                          </div>
+
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                {v.type === 'erickshaw' ? 'ई-रिक्शा (टोटो)' : v.type === 'auto' ? 'ऑटो रिक्शा' : v.type === 'car7' ? '7-सीटर SUV' : '5-सीटर कार'}
+                              </span>
+                              <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
+                                {v.plateNumber}
+                              </span>
+                              {v.ac && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                                  ❄️ AC Car
+                                </span>
+                              )}
+                              <span className="text-[11px] text-slate-400">
+                                • {v.seats} सीटर
+                              </span>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                              <h3 className="text-base sm:text-lg font-black text-white">
+                                {v.driverName}
+                              </h3>
+                              {v.verified && (
+                                <span className="flex items-center space-x-0.5 text-[11px] font-bold text-sky-400 bg-sky-950 px-2 py-0.5 rounded-full border border-sky-800">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span>सत्यापित</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-xs text-slate-300 font-semibold">
+                              🚘 मॉडल: {v.model}
+                            </p>
+                            <p className="text-xs text-slate-400 flex items-center space-x-1 mt-0.5">
+                              <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                              <span>स्टैंड: {v.stand}</span>
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              🛣️ रूट: {v.route}
+                            </p>
+                            <p className="text-xs text-emerald-400 font-bold">
+                              💰 किराया अनुमान: {v.fare}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Right side status badges & rating */}
+                        <div className="flex flex-col items-start sm:items-end space-y-1.5 shrink-0">
+                          {/* Duty toggle button */}
+                          <button
+                            onClick={() => toggleVehicleAvailability(v.id)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 min-h-[36px] ${
+                              v.available !== false
+                                ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600 hover:text-white'
+                                : 'bg-rose-950 text-rose-300 border border-rose-800 hover:bg-rose-900'
+                            }`}
+                            title="क्लिक करके स्थिति बदलें"
+                          >
+                            <span className={`w-2 h-2 rounded-full ${v.available !== false ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`}></span>
+                            <span>{v.available !== false ? '🟢 ड्यूटी पर (On Duty)' : '🔴 ऑफ-ड्यूटी (Off Duty)'}</span>
+                          </button>
+
+                          {/* Verified toggle button */}
+                          <button
+                            onClick={() => toggleVehicleVerified(v.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border ${
+                              v.verified
+                                ? 'bg-sky-950 text-sky-300 border-sky-800 hover:bg-sky-900'
+                                : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                            }`}
+                          >
+                            {v.verified ? '✓ सत्यापित (Verified)' : '✕ अपुष्ट (Unverified)'}
+                          </button>
+
+                          {/* Ratings Overview */}
+                          <div className="flex items-center space-x-1 text-xs font-bold text-amber-400 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            <span>{v.rating || 5.0} / 5.0</span>
+                            <span className="text-slate-400 text-[10px]">({v.ratingCount || 1} समीक्षाएं)</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Customer Reviews Preview (if any) */}
+                      {v.reviews && v.reviews.length > 0 && (
+                        <div className="p-2.5 rounded-2xl bg-slate-950/80 border border-slate-800/80 space-y-1.5 text-xs">
+                          <p className="text-[11px] font-bold text-slate-400 flex items-center space-x-1">
+                            <MessageSquare className="w-3 h-3 text-amber-400" />
+                            <span>सवारियों की हालिया समीक्षाएं ({v.reviews.length}):</span>
+                          </p>
+                          <div className="space-y-1">
+                            {v.reviews.slice(0, 2).map((rev, rIdx) => (
+                              <div key={rIdx} className="p-1.5 rounded-lg bg-slate-900/60 border border-slate-800/60 flex items-start justify-between text-[11px]">
+                                <div>
+                                  <span className="font-bold text-white">{rev.userName || 'यात्री'}: </span>
+                                  <span className="text-slate-300">"{rev.comment}"</span>
+                                </div>
+                                <span className="text-amber-400 font-bold ml-2 shrink-0">⭐ {rev.rating}/5</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Action Bar */}
+                      <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                          <a
+                            href={`tel:${v.driverPhone}`}
+                            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                          >
+                            <PhoneCall className="w-3.5 h-3.5" />
+                            <span>कॉल ({v.driverPhone})</span>
+                          </a>
+                          <a
+                            href={`https://wa.me/91${v.driverPhone}?text=${encodeURIComponent(`नमस्ते ${v.driverName} जी, शेखपुरा कनेक्ट एडमिन पैनल से संपर्क किया जा रहा है।`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                          <button
+                            onClick={() => setEditingVehicle(v)}
+                            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-slate-700 flex items-center space-x-1 active:scale-95"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>संपादित करें</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm(`क्या आप ड्राइवर "${v.driverName}" (${v.model}) को हटाना चाहते हैं?`)) {
+                                deleteVehicle(v.id);
                               }
                             }}
                             className="p-1.5 rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-colors"
@@ -3852,6 +4219,371 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
                 className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm active:scale-95 transition-all mt-2 min-h-[44px]"
               >
                 परिवर्तन सहेजें (Update School)
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL: ADD VEHICLE / DRIVER */}
+      {/* ============================================================== */}
+      {showAddVehicleModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl relative text-xs">
+            <button
+              onClick={() => setShowAddVehicleModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-base font-black text-white mb-3 flex items-center space-x-2">
+              <Car className="w-5 h-5 text-emerald-400" />
+              <span>नया वाहन एवं ड्राइवर जोड़ें (Add Vehicle & Driver)</span>
+            </h3>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addVehicle(newVehicleForm);
+                setShowAddVehicleModal(false);
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">ड्राइवर का नाम *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehicleForm.driverName}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, driverName: e.target.value })}
+                    placeholder="उदा. संजय पासवान / अमित शर्मा"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">मोबाइल नंबर (WhatsApp/Call) *</label>
+                  <input
+                    type="tel"
+                    required
+                    value={newVehicleForm.driverPhone}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, driverPhone: e.target.value })}
+                    placeholder="9431822000"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">गाड़ी की श्रेणी (Category) *</label>
+                  <select
+                    value={newVehicleForm.type}
+                    onChange={(e) => {
+                      const t = e.target.value;
+                      let defaultSeats = '4';
+                      let defaultAc = false;
+                      if (t === 'erickshaw') { defaultSeats = '4'; defaultAc = false; }
+                      else if (t === 'auto') { defaultSeats = '6'; defaultAc = false; }
+                      else if (t === 'car5') { defaultSeats = '4'; defaultAc = true; }
+                      else if (t === 'car7') { defaultSeats = '6-7'; defaultAc = true; }
+                      setNewVehicleForm({ ...newVehicleForm, type: t, seats: defaultSeats, ac: defaultAc });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  >
+                    <option value="erickshaw">🛺 ई-रिक्शा (टोटो - 4 सीटर)</option>
+                    <option value="auto">🛺 ऑटो रिक्शा (6 सीटर)</option>
+                    <option value="car5">🚗 5-सीटर कार (Dzire / Tiago)</option>
+                    <option value="car7">🚙 7-सीटर SUV (Scorpio / Bolero)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">नंबर प्लेट (Plate No.) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehicleForm.plateNumber}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, plateNumber: e.target.value })}
+                    placeholder="BR-52-ER-1420"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">वाहन मॉडल (Model Name) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehicleForm.model}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, model: e.target.value })}
+                    placeholder="उदा. Mayuri Pro / Swift Dzire / Scorpio"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">सीट क्षमता (Seats)</label>
+                  <input
+                    type="text"
+                    value={newVehicleForm.seats}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, seats: e.target.value })}
+                    placeholder="4 सीटर / 6+1"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">स्टैंड / मुख्य ठहराव *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehicleForm.stand}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, stand: e.target.value })}
+                    placeholder="उदा. कटरा चौक / स्टेशन रोड"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">ऑपरेटिंग रूट *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehicleForm.route}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, route: e.target.value })}
+                    placeholder="शेखपुरा ➔ बरबीघा ➔ सरारी"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">किराया विवरण (Fare Guide)</label>
+                <input
+                  type="text"
+                  value={newVehicleForm.fare}
+                  onChange={(e) => setNewVehicleForm({ ...newVehicleForm, fare: e.target.value })}
+                  placeholder="₹10-20 लोकल शेयरिंग / ₹12/किमी आउटस्टेशन"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              {/* Toggles */}
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-300">❄️ AC युक्त वाहन:</span>
+                  <input
+                    type="checkbox"
+                    checked={newVehicleForm.ac}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, ac: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-300">🟢 ड्यूटी पर उपलब्ध (Available Now):</span>
+                  <input
+                    type="checkbox"
+                    checked={newVehicleForm.available}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, available: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-300">🛡️ सत्यापित ड्राइवर (Verified Badge):</span>
+                  <input
+                    type="checkbox"
+                    checked={newVehicleForm.verified}
+                    onChange={(e) => setNewVehicleForm({ ...newVehicleForm, verified: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-600/30 active:scale-95 transition-all mt-2 min-h-[44px]"
+              >
+                वाहन एवं ड्राइवर जोड़ें (Save Driver)
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL: EDIT VEHICLE / DRIVER */}
+      {/* ============================================================== */}
+      {editingVehicle && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl relative text-xs">
+            <button
+              onClick={() => setEditingVehicle(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-base font-black text-white mb-3 flex items-center space-x-2">
+              <Edit3 className="w-5 h-5 text-amber-400" />
+              <span>वाहन विवरण संपादित करें: {editingVehicle.driverName}</span>
+            </h3>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateVehicle(editingVehicle.id, editingVehicle);
+                setEditingVehicle(null);
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">ड्राइवर का नाम *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingVehicle.driverName || ''}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, driverName: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">मोबाइल नंबर *</label>
+                  <input
+                    type="tel"
+                    required
+                    value={editingVehicle.driverPhone || ''}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, driverPhone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">श्रेणी (Category)</label>
+                  <select
+                    value={editingVehicle.type || 'erickshaw'}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, type: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  >
+                    <option value="erickshaw">🛺 ई-रिक्शा (टोटो)</option>
+                    <option value="auto">🛺 ऑटो रिक्शा</option>
+                    <option value="car5">🚗 5-सीटर कार</option>
+                    <option value="car7">🚙 7-सीटर SUV</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">नंबर प्लेट (Plate No.)</label>
+                  <input
+                    type="text"
+                    value={editingVehicle.plateNumber || ''}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, plateNumber: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">मॉडल (Model Name)</label>
+                  <input
+                    type="text"
+                    value={editingVehicle.model || ''}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, model: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">सीट क्षमता (Seats)</label>
+                  <input
+                    type="text"
+                    value={editingVehicle.seats || ''}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, seats: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">स्टैंड / मुख्य ठहराव</label>
+                  <input
+                    type="text"
+                    value={editingVehicle.stand || ''}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, stand: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">ऑपरेटिंग रूट</label>
+                  <input
+                    type="text"
+                    value={editingVehicle.route || ''}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, route: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">किराया विवरण (Fare Guide)</label>
+                <input
+                  type="text"
+                  value={editingVehicle.fare || ''}
+                  onChange={(e) => setEditingVehicle({ ...editingVehicle, fare: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              {/* Toggles */}
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-300">❄️ AC युक्त वाहन:</span>
+                  <input
+                    type="checkbox"
+                    checked={editingVehicle.ac || false}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, ac: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-300">🟢 ड्यूटी पर उपलब्ध:</span>
+                  <input
+                    type="checkbox"
+                    checked={editingVehicle.available !== false}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, available: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-300">🛡️ सत्यापित ड्राइवर (Verified):</span>
+                  <input
+                    type="checkbox"
+                    checked={editingVehicle.verified || false}
+                    onChange={(e) => setEditingVehicle({ ...editingVehicle, verified: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm active:scale-95 transition-all mt-2 min-h-[44px]"
+              >
+                परिवर्तन सहेजें (Update Vehicle)
               </button>
             </form>
           </div>

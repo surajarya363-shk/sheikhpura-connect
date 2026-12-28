@@ -19,6 +19,7 @@ import { StudentsCorner } from './components/StudentsCorner';
 import { MandiUtilities } from './components/MandiUtilities';
 import { CommunityHelp } from './components/CommunityHelp';
 import { SchoolCollegeDirectory } from './components/SchoolCollegeDirectory';
+import { LocalVehicles } from './components/LocalVehicles';
 import { WifiOff, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 const AppContent = () => {
@@ -49,6 +50,7 @@ const AppContent = () => {
     if (currentTab === 'mandi' && !appFeatures.mandi && !appFeatures.goldSilver) setCurrentTab('home');
     if (currentTab === 'help' && !appFeatures.help) setCurrentTab('home');
     if (currentTab === 'schools' && !appFeatures.schools) setCurrentTab('home');
+    if (currentTab === 'vehicles' && !appFeatures.localRides) setCurrentTab('home');
   }, [currentTab, appFeatures, setCurrentTab]);
 
   return (
@@ -69,6 +71,7 @@ const AppContent = () => {
         {currentTab === 'home' && <HomeDashboard />}
         {currentTab === 'buses' && appFeatures?.buses !== false && <BusList />}
         {currentTab === 'trains' && appFeatures?.trains !== false && <TrainTimetable />}
+        {currentTab === 'vehicles' && appFeatures?.localRides !== false && <LocalVehicles />}
         {currentTab === 'directory' && appFeatures?.directory !== false && <LocalDirectory />}
         {currentTab === 'schools' && appFeatures?.schools !== false && <SchoolCollegeDirectory />}
         {currentTab === 'news' && appFeatures?.news !== false && <LocalNews />}

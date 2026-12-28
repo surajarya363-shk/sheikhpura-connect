@@ -1055,6 +1055,8 @@ export const initialAppFeatures = {
   trains: true,            // Train Timetable
   directory: true,         // Local Directory (Doctors, Shops, Services)
   schools: true,           // School & College Directory
+  localRides: true,        // Local E-Rickshaw, Auto, 5 & 7 Seater Cabs
+  showVehicleRatings: true,// Show/Hide Driver Ratings to Public
   news: true,              // Local News & Citizen Reporting
   students: true,          // Students & Exam Corner
   mandi: true,             // Mandi Bhav (Daily Market Rates)
@@ -1217,6 +1219,204 @@ export const initialSchoolsColleges = [
     established: "2002",
     facilities: ["इंग्लिश स्पीकिंग लैब", "कंप्यूटर लैब", "कला व संगीत कक्ष", "परिवहन सुविधा"],
     featured: false
+  }
+];
+
+// Local Vehicles Directory (E-Rickshaw, Auto, 5-Seater Car, 7-Seater Car)
+export const initialVehicles = [
+  // E-Rickshaws (ई-रिक्शा / टोटो)
+  {
+    id: "veh-01",
+    driverName: "संजय पासवान (Sanjay Paswan)",
+    phone: "9835124501",
+    whatsapp: "9835124501",
+    vehicleType: "erickshaw",
+    vehicleName: "मयूरा सुपर डीलक्स ई-रिक्शा (Mayuri Deluxe)",
+    vehicleNumber: "BR-52-ER-1420",
+    seatingCapacity: "4 Passengers (4 सवारी)",
+    baseLocation: "शेखपुरा रेलवे स्टेशन स्टैंड (Sheikhpura Jn)",
+    operationalRoutes: "शेखपुरा जंक्शन ➔ चांदनी चौक ➔ कटरा बाजार ➔ आरडी कॉलेज",
+    fareDetails: "₹10 - ₹20 लोकल शेयरिंग / स्पेशल रिजर्व ₹150 - ₹250",
+    isAvailable: true,
+    verified: true,
+    rating: 4.9,
+    ratingCount: 38,
+    reviews: [
+      { id: "r1", userName: "आलोक कुमार", rating: 5, comment: "समय पर स्टेशन पहुंचे, सुरक्षित व शांत ड्राइविंग।", date: "2026-12-26" },
+      { id: "r2", userName: "प्रिया कुमारी", rating: 5, comment: "सवारी के साथ बहुत विनम्र व्यवहार।", date: "2026-12-24" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+    badge: "टॉप रेटेड ड्राइवर",
+    experience: "5 वर्ष अनुभव"
+  },
+  {
+    id: "veh-02",
+    driverName: "मो. इकरार (Md. Iqrar)",
+    phone: "9430118822",
+    whatsapp: "9430118822",
+    vehicleType: "erickshaw",
+    vehicleName: "अतुल शक्ति ग्रीन ई-रिक्शा (Atul Green)",
+    vehicleNumber: "BR-52-ER-3390",
+    seatingCapacity: "4 Passengers (4 सवारी)",
+    baseLocation: "चांदनी चौक स्टैंड & सदर अस्पताल",
+    operationalRoutes: "चांदनी चौक ➔ सदर अस्पताल ➔ बाईपास मोड़ ➔ गिरिहिंडा",
+    fareDetails: "₹10 - ₹15 शेयरिंग / स्पेशल रिजर्व ₹180",
+    isAvailable: true,
+    verified: true,
+    rating: 4.8,
+    ratingCount: 29,
+    reviews: [
+      { id: "r3", userName: "सुरेश वर्मा", rating: 5, comment: "अस्पताल के मरीज को बहुत आराम से पहुँचाया।", date: "2026-12-25" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
+    badge: "24x7 इमरजेंसी सेवा",
+    experience: "3 वर्ष अनुभव"
+  },
+
+  // Auto Rickshaws (ऑटो रिक्शा / टेम्पो)
+  {
+    id: "veh-03",
+    driverName: "राजेश कुमार यादव (Rajesh Yadav)",
+    phone: "9122339944",
+    whatsapp: "9122339944",
+    vehicleType: "auto",
+    vehicleName: "बजाज कॉम्पैक्ट 4S सीएनजी ऑटो (Bajaj Compact)",
+    vehicleNumber: "BR-52-AT-5511",
+    seatingCapacity: "3-4 Passengers",
+    baseLocation: "बरबीघा बस स्टैंड मोड़ (Barbigha)",
+    operationalRoutes: "शेखपुरा बस स्टैंड ➔ बरबीघा ➔ सरमेरा (दैनिक रूट)",
+    fareDetails: "बरबीघा ₹35 प्रति सवारी / स्पेशल भाड़ा ₹450",
+    isAvailable: true,
+    verified: true,
+    rating: 4.7,
+    ratingCount: 42,
+    reviews: [
+      { id: "r4", userName: "विकास कुमार", rating: 5, comment: "बरबीघा रूट के सबसे पुराने व भरोसेमंद ऑटो चालक।", date: "2026-12-23" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80",
+    badge: "तेज & सुरक्षित",
+    experience: "7 वर्ष अनुभव"
+  },
+  {
+    id: "veh-04",
+    driverName: "धर्मेंद्र सिंह (Dharmendra Singh)",
+    phone: "9934556677",
+    whatsapp: "9934556677",
+    vehicleType: "auto",
+    vehicleName: "पियाजियो आपे डीजल ऑटो (Piaggio Ape)",
+    vehicleNumber: "BR-52-AT-8820",
+    seatingCapacity: "4-5 Passengers",
+    baseLocation: "सिरारी मोड़ / रेलवे क्रॉसिंग स्टैंड",
+    operationalRoutes: "शेखपुरा ➔ सिरारी ➔ लखीसराय लिंक",
+    fareDetails: "सिरारी ₹25 प्रति सवारी / स्पेशल ₹350",
+    isAvailable: true,
+    verified: true,
+    rating: 4.6,
+    ratingCount: 22,
+    reviews: [
+      { id: "r5", userName: "मुकेश रजक", rating: 4, comment: "अच्छा सफर रहा, समय पर छोड़ा।", date: "2026-12-22" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80",
+    badge: "सिरारी स्पेशलिस्ट",
+    experience: "4 वर्ष अनुभव"
+  },
+
+  // 5-Seater Cars (कार 5-सीटर / सेडान व हैचबैक)
+  {
+    id: "veh-05",
+    driverName: "अमित कुमार शर्मा (Amit Sharma)",
+    phone: "9835771122",
+    whatsapp: "9835771122",
+    vehicleType: "car5",
+    vehicleName: "मारुति सुजुकी डिजायर (Maruti Dzire AC)",
+    vehicleNumber: "BR-52-PA-9901",
+    seatingCapacity: "4+1 Passengers (5 सीटर AC)",
+    baseLocation: "शेखपुरा मेन टाउन / चांदनी चौक",
+    operationalRoutes: "शेखपुरा ➔ पटना (एयरपोर्ट / एम्स / जंक्शन), बिहार शरीफ, गया, नालंदा",
+    fareDetails: "पटना ड्रॉप ₹2,600 / राउंड ट्रिप ₹3,200 (टोल सहित) / लोकल ₹12 प्रति किमी",
+    isAvailable: true,
+    verified: true,
+    rating: 4.9,
+    ratingCount: 56,
+    reviews: [
+      { id: "r6", userName: "डॉ. राजीव रंजन", rating: 5, comment: "पटना एम्स समय पर पहुंचाया, एसी बहुत अच्छा और गाड़ी साफ-सुथरी।", date: "2026-12-27" },
+      { id: "r7", userName: "पूनम देवी", rating: 5, comment: "फैमिली के साथ सफर के लिए बहुत सुरक्षित कार।", date: "2026-12-20" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80",
+    badge: "टॉप रेटेड पटना टैक्सी",
+    experience: "8 वर्ष अनुभव"
+  },
+  {
+    id: "veh-06",
+    driverName: "सुनील कुमार (Sunil Kumar)",
+    phone: "9430225588",
+    whatsapp: "9430225588",
+    vehicleType: "car5",
+    vehicleName: "टाटा टियागो (Tata Tiago AC)",
+    vehicleNumber: "BR-52-T-4433",
+    seatingCapacity: "4+1 Passengers (5 Seater AC)",
+    baseLocation: "आरडी कॉलेज रोड, शेखपुरा",
+    operationalRoutes: "शेखपुरा ➔ नवादा, पावापुरी, राजगीर, लखीसराय",
+    fareDetails: "लोकल ₹11 प्रति किमी / राजगीर टूर ₹2,200 / नवादा ₹1,400",
+    isAvailable: true,
+    verified: true,
+    rating: 4.7,
+    ratingCount: 31,
+    reviews: [
+      { id: "r8", userName: "रंजन कुमार", rating: 5, comment: "राजगीर दर्शन बहुत बढ़िया कराया।", date: "2026-12-21" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=400&q=80",
+    badge: "किफायती & सुरक्षित",
+    experience: "4 वर्ष अनुभव"
+  },
+
+  // 7-Seater Cars / SUVs (कार 7-सीटर)
+  {
+    id: "veh-07",
+    driverName: "विक्रम सिंह (Vikram Singh - बाबा टूर)",
+    phone: "9835003344",
+    whatsapp: "9835003344",
+    vehicleType: "car7",
+    vehicleName: "महिंद्रा स्कॉर्पियो-एन (Mahindra Scorpio-N 4x4 AC)",
+    vehicleNumber: "BR-52-SC-7700",
+    seatingCapacity: "6+1 Passengers (7 सीटर लक्ज़री SUV)",
+    baseLocation: "शेखपुरा बाईपास ओवरब्रिज चौक",
+    operationalRoutes: "शादी-विवाह, पटना एयरपोर्ट, देवघर, बोधगया, रांची, ऑल बिहार टूर",
+    fareDetails: "पटना राउंड ट्रिप ₹4,200 / ₹16 प्रति किमी / शादी बुकिंग ₹4,500 प्रति दिन",
+    isAvailable: true,
+    verified: true,
+    rating: 5.0,
+    ratingCount: 64,
+    reviews: [
+      { id: "r9", userName: "मनोज सिंह", rating: 5, comment: "बारात में गाड़ी ले गए थे, गाड़ी बिल्कुल नई और विक्रम जी का व्यवहार शानदार।", date: "2026-12-26" },
+      { id: "r10", userName: "संजीव वर्मा", rating: 5, comment: "देवघर तीर्थ यात्रा बहुत ही आरामदायक रही।", date: "2026-12-18" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+    badge: "शादी व वीआईपी स्पेशल",
+    experience: "10 वर्ष अनुभव"
+  },
+  {
+    id: "veh-08",
+    driverName: "पंकज कुमार (Pankaj Kumar)",
+    phone: "9122884400",
+    whatsapp: "9122884400",
+    vehicleType: "car7",
+    vehicleName: "महिंद्रा बोलेरो न्यू (Mahindra Bolero Power+)",
+    vehicleNumber: "BR-52-BL-2210",
+    seatingCapacity: "7 Passengers (7 सीटर मजबूत गाड़ी)",
+    baseLocation: "कटरा चौक, शेखपुरा",
+    operationalRoutes: "शेखपुरा ग्रामीण, बरबीघा, नवादा, जमुई, मुंगेर, आपातकालीन सेवा",
+    fareDetails: "₹14 प्रति किमी / दैनिक दर ₹3,000 + डीजल / पटना ₹3,500",
+    isAvailable: true,
+    verified: true,
+    rating: 4.8,
+    ratingCount: 39,
+    reviews: [
+      { id: "r11", userName: "गोपाल कुमार", rating: 5, comment: "ग्रामीण रास्तों के लिए सबसे मजबूत गाड़ी। बहुत भरोसेमंद।", date: "2026-12-24" }
+    ],
+    driverPhoto: "https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=400&q=80",
+    badge: "ग्रामीण व मजबूत राइड",
+    experience: "6 वर्ष अनुभव"
   }
 ];
 

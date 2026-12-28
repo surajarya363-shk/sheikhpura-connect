@@ -35,7 +35,9 @@ import {
   Fuel,
   TrendingUp,
   TrendingDown,
-  School
+  School,
+  Car,
+  Star
 } from 'lucide-react';
 
 export const HomeDashboard = () => {
@@ -54,6 +56,8 @@ export const HomeDashboard = () => {
     utilities,
     communityHelp,
     schoolsColleges = [],
+    vehicles = [],
+    showVehicleRatings = true,
     appFeatures,
     setSelectedBusForBooking,
     setActiveTicket,
@@ -97,7 +101,15 @@ export const HomeDashboard = () => {
     bd.area.toLowerCase().includes(query)
   ) : [];
 
-  const totalResults = matchedBuses.length + matchedTrains.length + matchedDirectory.length + matchedDonors.length;
+  const matchedVehicles = query ? vehicles.filter(v =>
+    v.driverName.toLowerCase().includes(query) ||
+    v.model.toLowerCase().includes(query) ||
+    v.type.toLowerCase().includes(query) ||
+    (v.route && v.route.toLowerCase().includes(query)) ||
+    (v.stand && v.stand.toLowerCase().includes(query))
+  ) : [];
+
+  const totalResults = matchedBuses.length + matchedTrains.length + matchedDirectory.length + matchedDonors.length + matchedVehicles.length;
 
   // Retrieve user's locally saved tickets
   const myTickets = (() => {
@@ -178,6 +190,7 @@ export const HomeDashboard = () => {
             </p>
             <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
               {[
+                { feature: 'localRides', label: language === 'hi' ? '🛺 ई-रिक्शा & कार' : '🛺 Cabs & Auto', action: () => setCurrentTab('vehicles') },
                 { feature: 'schools', label: language === 'hi' ? '🏫 स्कूल & कॉलेज' : '🏫 Schools & Colleges', action: () => setCurrentTab('schools') },
                 { feature: 'students', label: language === 'hi' ? '🎓 छात्र कॉर्नर' : '🎓 Students', action: () => setCurrentTab('students') },
                 { feature: 'mandi', label: language === 'hi' ? '🌾 मंडी भाव' : '🌾 Mandi Rates', action: () => setCurrentTab('mandi') },
@@ -332,6 +345,35 @@ export const HomeDashboard = () => {
                       </div>
                       <a 
                         href={`tel:${bd.phone}`} 
+                        onClick={(e) => e.stopPropagation()} 
+                        className="p-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold"
+                      >
+                        Call
+                      </a>
+                    </div>
+                  ))}
+
+                  {/* Vehicles & Cabs matches */}
+                  {matchedVehicles.slice(0, 3).map(v => (
+                    <div 
+                      key={v.id} 
+                      onClick={() => {
+                        setCurrentTab('vehicles');
+                        setSearchQuery('');
+                      }}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <Car className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold text-white">{v.driverName} ({v.model})</p>
+                          <p className="text-[11px] text-slate-300">
+                            {v.type === 'erickshaw' ? 'ई-रिक्शा' : v.type === 'auto' ? 'ऑटो' : v.type === 'car7' ? '7-सीटर SUV' : '5-सीटर कार'} • {v.stand}
+                          </p>
+                        </div>
+                      </div>
+                      <a 
+                        href={`tel:${v.driverPhone}`} 
                         onClick={(e) => e.stopPropagation()} 
                         className="p-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold"
                       >
@@ -555,6 +597,125 @@ export const HomeDashboard = () => {
                 className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all"
               >
                 डायरेक्टरी खोलें ➔
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1C. LOCAL RIDES & CAB BOOKING CARD (E-Rickshaw, Auto, 5-Seater, 7-Seater) */}
+      {appFeatures?.localRides !== false && (
+        <div className="px-4">
+          <div className="rounded-3xl bg-gradient-to-br from-emerald-950/40 via-slate-900 to-teal-950/40 border border-emerald-500/30 p-4 sm:p-5 shadow-xl">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center space-x-2">
+                <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <Car className="w-5 h-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-white flex items-center space-x-1.5 flex-wrap">
+                    <span>{language === 'hi' ? 'लोकल सवारी & प्राइवेट कैब बुकिंग' : 'Local Rides & Cab Booking'}</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">1-टैप कॉल</span>
+                  </h3>
+                  <p className="text-[11px] text-emerald-300">
+                    {language === 'hi' ? 'ई-रिक्शा (टोटो), ऑटो, 5-सीटर AC कार & 7-सीटर स्कॉर्पियो / बोलेरो' : 'E-Rickshaw, Auto, 5-Seater & 7-Seater Cabs'}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setCurrentTab('vehicles')}
+                className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center space-x-1 flex-shrink-0"
+              >
+                <span>{language === 'hi' ? 'सभी गाड़ियां' : 'View All'}</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* 4 Category Slots */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+              {[
+                { type: 'erickshaw', label: language === 'hi' ? 'ई-रिक्शा (टोटो)' : 'E-Rickshaw', icon: '🛺', sub: '₹10-20 लोकल सवारी', count: vehicles.filter(v => v.type === 'erickshaw').length },
+                { type: 'auto', label: language === 'hi' ? 'ऑटो रिक्शा' : 'Auto Rickshaw', icon: '🛺', sub: 'शेयरिंग व रिजर्व', count: vehicles.filter(v => v.type === 'auto').length },
+                { type: 'car5', label: language === 'hi' ? '5-सीटर कार' : '5-Seater Car', icon: '🚗', sub: 'Dzire, Tiago AC', count: vehicles.filter(v => v.type === 'car5').length },
+                { type: 'car7', label: language === 'hi' ? '7-सीटर SUV' : '7-Seater SUV', icon: '🚙', sub: 'Scorpio, Bolero', count: vehicles.filter(v => v.type === 'car7').length },
+              ].map((cat, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setCurrentTab('vehicles')}
+                  className="p-2.5 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/40 cursor-pointer transition-all active:scale-95 group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xl">{cat.icon}</span>
+                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/60">
+                      {cat.count} उपलब्ध
+                    </span>
+                  </div>
+                  <h4 className="text-xs font-bold text-white mt-1 group-hover:text-emerald-300 transition-colors">
+                    {cat.label}
+                  </h4>
+                  <p className="text-[10px] text-slate-400 mt-0.5">{cat.sub}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Quick 2 Featured Drivers */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5">
+              {(vehicles || []).slice(0, 2).map(v => (
+                <div
+                  key={v.id}
+                  className="p-2.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center space-x-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-lg flex-shrink-0 border border-slate-700">
+                      {v.type === 'erickshaw' ? '🛺' : v.type === 'auto' ? '🛺' : v.type === 'car7' ? '🚙' : '🚗'}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center space-x-1">
+                        <p className="text-xs font-bold text-white truncate">{v.driverName}</p>
+                        {v.verified && <CheckCircle2 className="w-3 h-3 text-sky-400 flex-shrink-0" />}
+                      </div>
+                      <p className="text-[10px] text-slate-400 truncate">{v.model} • {v.plateNumber}</p>
+                      {showVehicleRatings && (
+                        <div className="flex items-center space-x-1 text-[10px] text-amber-400 font-bold">
+                          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                          <span>{v.rating || 5.0}</span>
+                          <span className="text-slate-500 font-normal">({v.ratingCount || 1})</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-1 flex-shrink-0">
+                    <a
+                      href={`tel:${v.driverPhone}`}
+                      className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 shadow-md active:scale-95 transition-all"
+                    >
+                      <PhoneCall className="w-3 h-3" />
+                      <span>कॉल</span>
+                    </a>
+                    <a
+                      href={`https://wa.me/91${v.driverPhone}?text=${encodeURIComponent(`नमस्ते ${v.driverName} जी, मुझे आपकी गाड़ी (${v.model}) बुक करनी है। क्या आप उपलब्ध हैं?`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 text-xs font-bold"
+                      title="WhatsApp पर मैसेज करें"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Card Footer */}
+            <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
+              <span className="text-[11px] text-slate-400">
+                सीधे ड्राइवर से बात करें • 0% कमीशन
+              </span>
+              <button
+                onClick={() => setCurrentTab('vehicles')}
+                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all"
+              >
+                गाड़ी बुक करें ➔
               </button>
             </div>
           </div>
