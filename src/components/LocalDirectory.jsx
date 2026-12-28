@@ -1,0 +1,324 @@
+import React, { useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { BloodDonorModal } from './BloodDonorModal';
+import { 
+  BookOpen, 
+  Search, 
+  PhoneCall, 
+  MessageSquare, 
+  HeartPulse, 
+  Pill, 
+  Droplet, 
+  Wrench, 
+  Store, 
+  MapPin, 
+  Clock, 
+  Star, 
+  CheckCircle, 
+  Plus, 
+  Filter,
+  ShieldCheck
+} from 'lucide-react';
+
+export const LocalDirectory = () => {
+  const { directory, bloodDonors } = useApp();
+  const [activeCategory, setActiveCategory] = useState('all'); // all, doctors, medical, blood, services, shops
+  const [searchFilter, setSearchFilter] = useState('');
+  const [selectedBloodGroup, setSelectedBloodGroup] = useState('ALL');
+  const [isDonorModalOpen, setIsDonorModalOpen] = useState(false);
+
+  const categories = [
+    { id: 'all', label: 'All Services (सभी)', icon: BookOpen },
+    { id: 'doctors', label: 'Doctors & Clinics (डॉक्टर)', icon: HeartPulse },
+    { id: 'medical', label: '24x7 Medical (दवा दुकान)', icon: Pill },
+    { id: 'blood', label: 'Blood Donors (रक्तदाता)', icon: Droplet },
+    { id: 'services', label: 'Plumbers / Electricians', icon: Wrench },
+    { id: 'shops', label: 'Local Shops (दुकानें)', icon: Store },
+  ];
+
+  const bloodGroups = ['ALL', 'A+', 'B+', 'O+', 'AB+', 'A-', 'B-', 'O-', 'AB-'];
+
+  // Filter Directory Items
+  const filteredDirectory = directory.filter(item => {
+    const matchesCat = activeCategory === 'all' || item.category === activeCategory;
+    const q = searchFilter.trim().toLowerCase();
+    const matchesSearch = !q ||
+      item.name.toLowerCase().includes(q) ||
+      (item.specialty && item.specialty.toLowerCase().includes(q)) ||
+      (item.address && item.address.toLowerCase().includes(q));
+
+    return matchesCat && matchesSearch;
+  });
+
+  // Filter Blood Donors
+  const filteredDonors = bloodDonors.filter(donor => {
+    const matchesGroup = selectedBloodGroup === 'ALL' || donor.bloodGroup === selectedBloodGroup;
+    const q = searchFilter.trim().toLowerCase();
+    const matchesSearch = !q ||
+      donor.name.toLowerCase().includes(q) ||
+      donor.bloodGroup.toLowerCase().includes(q) ||
+      donor.area.toLowerCase().includes(q);
+
+    return matchesGroup && matchesSearch;
+  });
+
+  const getCategoryIcon = (category) => {
+    switch (category) {
+      case 'doctors': return <HeartPulse className="w-5 h-5 text-rose-400" />;
+      case 'medical': return <Pill className="w-5 h-5 text-sky-400" />;
+      case 'services': return <Wrench className="w-5 h-5 text-amber-400" />;
+      default: return <Store className="w-5 h-5 text-emerald-400" />;
+    }
+  };
+
+  return (
+    <div className="space-y-4 pb-24 px-4 pt-2">
+      {/* Directory Banner */}
+      <div className="rounded-3xl bg-gradient-to-br from-emerald-950 via-slate-900 to-sky-950 p-4 border border-emerald-800/40 shadow-xl">
+        <div className="flex items-center space-x-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
+          <BookOpen className="w-4 h-4" />
+          <span>Sheikhpura City Directory & Utilities</span>
+        </div>
+        <h1 className="text-xl font-black text-white">
+          स्थानीय डायरेक्टरी, डॉक्टर्स एवं ब्लड बैंक
+        </h1>
+        <p className="text-xs text-slate-300 mt-0.5">
+          सत्यापित डॉक्टर्स, 24 घंटे खुली दवा दुकानें, कारीगर और आपातकालीन रक्तदाता।
+        </p>
+
+        {/* Search input */}
+        <div className="mt-3 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchFilter}
+            onChange={(e) => setSearchFilter(e.target.value)}
+            placeholder="नाम, सेवा, डॉक्टर, ब्लड ग्रुप, मोहल्ला खोजें..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 shadow-inner"
+          />
+        </div>
+      </div>
+
+      {/* Categories Horizontal Tabs */}
+      <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-none">
+        {categories.map((cat) => {
+          const Icon = cat.icon;
+          const isActive = activeCategory === cat.id;
+
+          return (
+            <button
+              key={cat.id}
+              onClick={() => setActiveCategory(cat.id)}
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+                isActive
+                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-600/30'
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{cat.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* BLOOD DONORS SECTION (Shown when 'blood' or 'all' is selected) */}
+      {(activeCategory === 'blood' || (activeCategory === 'all' && !searchFilter)) && (
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2 text-rose-400">
+              <Droplet className="w-5 h-5 fill-rose-500" />
+              <h2 className="text-sm font-black text-white">
+                आपातकालीन रक्तदाता (Blood Donors Sheikhpura)
+              </h2>
+            </div>
+
+            <button
+              onClick={() => setIsDonorModalOpen(true)}
+              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-md shadow-red-600/30 active:scale-95"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>रक्तदाता बनें</span>
+            </button>
+          </div>
+
+          {/* Blood Group Filter Badges */}
+          <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {bloodGroups.map((bg) => (
+              <button
+                key={bg}
+                onClick={() => setSelectedBloodGroup(bg)}
+                className={`px-3 py-1 rounded-lg text-xs font-black transition-all border ${
+                  selectedBloodGroup === bg
+                    ? 'bg-red-600 text-white border-red-500 shadow-md'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                }`}
+              >
+                {bg}
+              </button>
+            ))}
+          </div>
+
+          {/* Donors Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {filteredDonors.map((donor) => (
+              <div
+                key={donor.id}
+                className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/90 hover:border-red-500/30 shadow-md transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm font-black text-white">{donor.name}</span>
+                        {donor.verified && (
+                          <ShieldCheck className="w-4 h-4 text-emerald-400" title="Verified Citizen" />
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 flex items-center space-x-1 mt-0.5">
+                        <MapPin className="w-3 h-3 text-slate-400" />
+                        <span>{donor.area}</span>
+                      </p>
+                    </div>
+
+                    {/* Blood Group Badge */}
+                    <div className="w-10 h-10 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400 font-black text-sm shadow-sm">
+                      {donor.bloodGroup}
+                    </div>
+                  </div>
+
+                  <div className="mt-2 text-[11px] text-slate-400 space-y-0.5">
+                    <p>पिछला रक्तदान: <span className="text-slate-300 font-medium">{donor.lastDonated}</span></p>
+                    <p className="text-emerald-400 font-medium">स्थिति: {donor.availability}</p>
+                  </div>
+                </div>
+
+                {/* Direct Calling & WhatsApp action */}
+                <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center space-x-2">
+                  <a
+                    href={`tel:${donor.phone}`}
+                    className="flex-1 flex items-center justify-center space-x-1.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-sm active:scale-95"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5" />
+                    <span>Call Now</span>
+                  </a>
+
+                  <a
+                    href={`https://wa.me/91${donor.phone}?text=${encodeURIComponent(`नमस्ते ${donor.name} जी, मुझे शेखपुरा में ${donor.bloodGroup} ब्लड की आपातकालीन आवश्यकता है। क्या आप रक्तदान कर सकते हैं?`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 flex items-center justify-center space-x-1.5 py-1.5 rounded-xl bg-emerald-700/70 hover:bg-emerald-700 text-emerald-100 text-xs font-bold border border-emerald-500/30 transition-all active:scale-95"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* DIRECTORY LISTINGS (Doctors, Medical, Services, Shops) */}
+      {activeCategory !== 'blood' && (
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Directory Listings ({filteredDirectory.length} Results)
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {filteredDirectory.length === 0 ? (
+              <div className="text-center py-10 bg-slate-900/60 rounded-2xl border border-slate-800 p-6">
+                <Store className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="text-sm font-bold text-white">कोई सेवा नहीं मिली</h3>
+                <p className="text-xs text-slate-400 mt-1">कृपया दूसरा कीवर्ड खोजें।</p>
+              </div>
+            ) : (
+              filteredDirectory.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800/90 hover:border-slate-700 shadow-md transition-all"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start space-x-3">
+                      <div className="p-2.5 rounded-2xl bg-slate-950 border border-slate-800 flex-shrink-0 mt-0.5">
+                        {getCategoryIcon(item.category)}
+                      </div>
+                      <div>
+                        <div className="flex items-center space-x-1.5">
+                          <h3 className="text-sm sm:text-base font-bold text-white">{item.name}</h3>
+                          {item.verified && (
+                            <CheckCircle className="w-4 h-4 text-sky-400" title="Verified" />
+                          )}
+                        </div>
+                        <p className="text-xs font-medium text-slate-300 mt-0.5">{item.specialty}</p>
+                        <p className="text-xs text-slate-400 flex items-center space-x-1 mt-1">
+                          <MapPin className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                          <span>{item.address}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {item.rating && (
+                      <div className="flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold">
+                        <Star className="w-3.5 h-3.5 fill-amber-400" />
+                        <span>{item.rating}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Timing & Highlights */}
+                  <div className="mt-3 flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/70 pt-2 flex-wrap gap-1">
+                    {item.timing && (
+                      <span className="flex items-center space-x-1">
+                        <Clock className="w-3 h-3 text-slate-400" />
+                        <span>{item.timing}</span>
+                      </span>
+                    )}
+                    {item.fee && (
+                      <span className="font-semibold text-emerald-400">परामर्श शुल्क: {item.fee}</span>
+                    )}
+                    {item.homeDelivery && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">
+                        Home Delivery Available
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Actions: Call & WhatsApp */}
+                  <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center space-x-2">
+                    <a
+                      href={`tel:${item.phone}`}
+                      className="flex-1 flex items-center justify-center space-x-1.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-sm active:scale-95"
+                    >
+                      <PhoneCall className="w-3.5 h-3.5" />
+                      <span>Call Now ({item.phone})</span>
+                    </a>
+
+                    <a
+                      href={`https://wa.me/91${item.whatsapp || item.phone}?text=${encodeURIComponent(`नमस्ते ${item.name}, मैंने आपकी जानकारी शेखपुरा कनेक्ट पोर्टल पर देखी। मुझे सहायता चाहिए।`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center px-3 py-2 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-emerald-200 text-xs font-bold border border-emerald-500/30 transition-all active:scale-95"
+                      title="Chat on WhatsApp"
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                    </a>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Blood Donor Registration Modal */}
+      <BloodDonorModal
+        isOpen={isDonorModalOpen}
+        onClose={() => setIsDonorModalOpen(false)}
+      />
+    </div>
+  );
+};

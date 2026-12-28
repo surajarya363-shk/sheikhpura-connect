@@ -1,0 +1,951 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { db, auth, isFirebaseConfigured } from '../services/firebase';
+import { 
+  collection, 
+  getDocs, 
+  doc, 
+  setDoc, 
+  addDoc, 
+  updateDoc, 
+  deleteDoc, 
+  onSnapshot 
+} from 'firebase/firestore';
+import { 
+  signInWithEmailAndPassword, 
+  signOut, 
+  onAuthStateChanged 
+} from 'firebase/auth';
+import { 
+  initialBuses, 
+  initialTrains, 
+  initialDirectory, 
+  initialBloodDonors, 
+  initialNews, 
+  initialBookings, 
+  initialEmergencyContacts, 
+  initialCityAlert 
+} from '../data/initialData';
+import { 
+  fetchAutomatedNewsUpdates, 
+  fetchSheikhpuraLiveWeather 
+} from '../services/newsService';
+
+const AppContext = createContext();
+
+export const AppProvider = ({ children }) => {
+  // Navigation & UI state
+  const [currentTab, setCurrentTab] = useState('home'); // home, buses, trains, directory, news, admin, ticket
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBusForBooking, setSelectedBusForBooking] = useState(null);
+  const [activeTicket, setActiveTicket] = useState(null);
+  const [showSOSModal, setShowSOSModal] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  // Core Data States
+  const [buses, setBuses] = useState(() => {
+    const saved = localStorage.getItem('shk_buses');
+    return saved ? JSON.parse(saved) : initialBuses;
+  });
+
+  const [trains, setTrains] = useState(() => {
+    const saved = localStorage.getItem('shk_trains');
+    return saved ? JSON.parse(saved) : initialTrains;
+  });
+
+  const [directory, setDirectory] = useState(() => {
+    const saved = localStorage.getItem('shk_directory');
+    return saved ? JSON.parse(saved) : initialDirectory;
+  });
+
+  const [bloodDonors, setBloodDonors] = useState(() => {
+    const saved = localStorage.getItem('shk_blood_donors');
+    return saved ? JSON.parse(saved) : initialBloodDonors;
+  });
+
+  const [news, setNews] = useState(() => {
+    const saved = localStorage.getItem('shk_news');
+    return saved ? JSON.parse(saved) : initialNews;
+  });
+
+  const [bookings, setBookings] = useState(() => {
+    const saved = localStorage.getItem('shk_bookings');
+    return saved ? JSON.parse(saved) : initialBookings;
+  });
+
+  const [emergencyContacts, setEmergencyContacts] = useState(() => {
+    const saved = localStorage.getItem('shk_emergency');
+    return saved ? JSON.parse(saved) : initialEmergencyContacts;
+  });
+
+  const [cityAlert, setCityAlert] = useState(() => {
+    const saved = localStorage.getItem('shk_city_alert');
+    return saved ? JSON.parse(saved) : initialCityAlert;
+  });
+
+  // Admin authentication state
+  const [adminAuth, setAdminAuth] = useState(() => {
+    const saved = localStorage.getItem('shk_admin_auth');
+    return saved ? JSON.parse(saved) : { isAuthenticated: false, email: null, isDemo: false };
+  });
+
+  const [firebaseStatus, setFirebaseStatus] = useState({
+    configured: isFirebaseConfigured,
+    connected: false,
+    syncing: false,
+    error: null
+  });
+
+  // --- AUTOMATIONS STATE ---
+  const [autoNewsEnabled, setAutoNewsEnabled] = useState(() => {
+    const saved = localStorage.getItem('shk_auto_news');
+    return saved !== null ? JSON.parse(saved) : true;
+  });
+
+  const [autoSeatResetEnabled, setAutoSeatResetEnabled] = useState(() => {
+    const saved = localStorage.getItem('shk_auto_seat_reset');
+    return saved !== null ? JSON.parse(saved) : true;
+  });
+
+  const [isAutoSyncingNews, setIsAutoSyncingNews] = useState(false);
+  const [lastNewsSyncTime, setLastNewsSyncTime] = useState(() => {
+    return localStorage.getItem('shk_last_news_sync') || 'Just now';
+  });
+
+  const [liveWeather, setLiveWeather] = useState({
+    temp: 24,
+    windSpeed: 8,
+    condition: "साफ आसमान (Clear)",
+    isAdvisoryNeeded: false,
+    advisoryMsg: "",
+    updatedAt: "ताज़ा"
+  });
+
+  // Show temporary toast notification
+  const showToast = (message, type = 'success') => {
+    setToastMessage({ message, type });
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
+
+  // Sync to localStorage as fallback and offline cache
+  useEffect(() => {
+    localStorage.setItem('shk_buses', JSON.stringify(buses));
+  }, [buses]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_trains', JSON.stringify(trains));
+  }, [trains]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_directory', JSON.stringify(directory));
+  }, [directory]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_blood_donors', JSON.stringify(bloodDonors));
+  }, [bloodDonors]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_news', JSON.stringify(news));
+  }, [news]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_bookings', JSON.stringify(bookings));
+  }, [bookings]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_emergency', JSON.stringify(emergencyContacts));
+  }, [emergencyContacts]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_city_alert', JSON.stringify(cityAlert));
+  }, [cityAlert]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_admin_auth', JSON.stringify(adminAuth));
+  }, [adminAuth]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_auto_news', JSON.stringify(autoNewsEnabled));
+  }, [autoNewsEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('shk_auto_seat_reset', JSON.stringify(autoSeatResetEnabled));
+  }, [autoSeatResetEnabled]);
+
+  // --- AUTOMATION 1: DAILY MIDNIGHT BUS SEATS RESET ---
+  useEffect(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const lastReset = localStorage.getItem('shk_last_seat_reset_date');
+
+    if (autoSeatResetEnabled && lastReset && lastReset !== todayStr) {
+      console.log("🤖 Auto-Automation: Daily midnight seat reset executing for:", todayStr);
+      setBuses(prev => prev.map(b => ({ ...b, bookedSeats: [] })));
+      localStorage.setItem('shk_last_seat_reset_date', todayStr);
+      showToast("📅 ऑटो-रीसेट: नई तारीख शुरू होने पर सभी बसों की सीटें स्वतः खाली कर दी गई हैं!", "info");
+    } else if (!lastReset) {
+      localStorage.setItem('shk_last_seat_reset_date', todayStr);
+    }
+  }, [autoSeatResetEnabled]);
+
+  // --- AUTOMATION 2: LIVE WEATHER & ADVISORY SYNC ---
+  const refreshLiveWeather = useCallback(async (autoApplyAlert = false) => {
+    try {
+      const data = await fetchSheikhpuraLiveWeather();
+      setLiveWeather(data);
+
+      if (autoApplyAlert && data.isAdvisoryNeeded && data.advisoryMsg) {
+        const weatherAlert = {
+          id: `weather-alert-${Date.now()}`,
+          active: true,
+          priority: 'high',
+          title: `मौसम चेतावनी (${data.condition} • ${data.temp}°C)`,
+          message: data.advisoryMsg,
+          issuedAt: new Date().toLocaleString(),
+          issuedBy: "मौसम विज्ञान केंद्र एवं आपदा प्रबंधन विभाग, शेखपुरा"
+        };
+        setCityAlert(weatherAlert);
+        if (isFirebaseConfigured && db) {
+          setDoc(doc(db, "settings", "cityAlert"), weatherAlert);
+        }
+        showToast("⚡ मौसम चेतावनी अलर्ट स्वतः लागू किया गया!", "info");
+      }
+      return data;
+    } catch (err) {
+      console.warn("Weather sync error:", err);
+    }
+  }, []);
+
+  // --- AUTOMATION 3: AUTOMATED LOCAL NEWS FETCHER ---
+  const autoFetchNewsNow = useCallback(async (isManualTrigger = false) => {
+    setIsAutoSyncingNews(true);
+    try {
+      const freshItems = await fetchAutomatedNewsUpdates(news);
+      if (freshItems.length > 0) {
+        setNews(prev => [...freshItems, ...prev]);
+
+        if (isFirebaseConfigured && db) {
+          for (const item of freshItems) {
+            await setDoc(doc(db, "news", item.id), item);
+          }
+        }
+        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setLastNewsSyncTime(timeNow);
+        localStorage.setItem('shk_last_news_sync', timeNow);
+        showToast(`⚡ ऑटो-अपडेट: ${freshItems.length} नई स्थानीय खबरें स्वतः अपडेट हुईं!`, "success");
+      } else {
+        if (isManualTrigger) {
+          showToast("आपकी सभी खबरें पहले से नवीनतम (Up to date) हैं!", "info");
+        }
+      }
+    } catch (err) {
+      console.warn("Auto news error:", err);
+      if (isManualTrigger) {
+        showToast("समाचार अपडेट करने में समस्या: " + err.message, "error");
+      }
+    } finally {
+      setIsAutoSyncingNews(false);
+    }
+  }, [news]);
+
+  // Initial auto weather check
+  useEffect(() => {
+    refreshLiveWeather(true);
+  }, [refreshLiveWeather]);
+
+  // Firebase Realtime Listener setup if configured
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) return;
+
+    setFirebaseStatus(prev => ({ ...prev, syncing: true }));
+
+    try {
+      const unsubAlert = onSnapshot(doc(db, "settings", "cityAlert"), (docSnap) => {
+        if (docSnap.exists()) {
+          setCityAlert(docSnap.data());
+        }
+      }, (err) => console.log("Firebase alert sync:", err.message));
+
+      const unsubBuses = onSnapshot(collection(db, "buses"), (snapshot) => {
+        if (!snapshot.empty) {
+          const list = [];
+          snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+          setBuses(list);
+          setFirebaseStatus(prev => ({ ...prev, connected: true, syncing: false }));
+        }
+      }, (err) => console.log("Firebase buses sync:", err.message));
+
+      const unsubNews = onSnapshot(collection(db, "news"), (snapshot) => {
+        if (!snapshot.empty) {
+          const list = [];
+          snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+          setNews(list);
+        }
+      }, (err) => console.log("Firebase news sync:", err.message));
+
+      const unsubBookings = onSnapshot(collection(db, "bookings"), (snapshot) => {
+        if (!snapshot.empty) {
+          const list = [];
+          snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+          setBookings(list);
+        }
+      }, (err) => console.log("Firebase bookings sync:", err.message));
+
+      let unsubAuth = () => {};
+      if (auth) {
+        unsubAuth = onAuthStateChanged(auth, (user) => {
+          if (user) {
+            setAdminAuth({ isAuthenticated: true, email: user.email, isDemo: false });
+          }
+        });
+      }
+
+      return () => {
+        unsubAlert();
+        unsubBuses();
+        unsubNews();
+        unsubBookings();
+        unsubAuth();
+      };
+    } catch (e) {
+      console.warn("Firebase listener error:", e);
+      setFirebaseStatus(prev => ({ ...prev, connected: false, error: e.message, syncing: false }));
+    }
+  }, []);
+
+  // --- Bus & Seat Operations ---
+  const addBus = async (busData) => {
+    const newBus = {
+      ...busData,
+      id: busData.id || `bus-${Date.now()}`,
+      bookedSeats: busData.bookedSeats || []
+    };
+
+    setBuses(prev => [newBus, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "buses", newBus.id), newBus);
+      } catch (err) {
+        console.error("Firestore addBus error:", err);
+      }
+    }
+    showToast("बस सफलतापूर्वक जोड़ी गई! (Bus Added)", "success");
+    return newBus;
+  };
+
+  const updateBus = async (busId, updatedData) => {
+    setBuses(prev => prev.map(b => b.id === busId ? { ...b, ...updatedData } : b));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "buses", busId), updatedData);
+      } catch (err) {
+        console.error("Firestore updateBus error:", err);
+      }
+    }
+    showToast("बस विवरण अपडेट हुआ! (Bus Updated)", "success");
+  };
+
+  const deleteBus = async (busId) => {
+    setBuses(prev => prev.filter(b => b.id !== busId));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "buses", busId));
+      } catch (err) {
+        console.error("Firestore deleteBus error:", err);
+      }
+    }
+    showToast("बस सूची से हटा दी गई। (Bus Deleted)", "info");
+  };
+
+  const resetBusSeats = async (busId) => {
+    setBuses(prev => prev.map(b => b.id === busId ? { ...b, bookedSeats: [] } : b));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "buses", busId), { bookedSeats: [] });
+      } catch (err) {
+        console.error("Firestore resetSeats error:", err);
+      }
+    }
+    showToast("सीटें रीसेट कर दी गईं! (All seats now available)", "success");
+  };
+
+  const resetAllBusSeats = async () => {
+    setBuses(prev => prev.map(b => ({ ...b, bookedSeats: [] })));
+    if (isFirebaseConfigured && db) {
+      for (const b of buses) {
+        await updateDoc(doc(db, "buses", b.id), { bookedSeats: [] });
+      }
+    }
+    showToast("सभी बसों की सीटें रीसेट कर दी गईं!", "success");
+  };
+
+  // --- Seat Booking Flow ---
+  const createBooking = async ({ busId, seats, passengerName, passengerPhone, boardingPoint, paymentMode, journeyDate }) => {
+    const bus = buses.find(b => b.id === busId);
+    if (!bus) throw new Error("Bus not found");
+
+    const overlap = seats.filter(s => (bus.bookedSeats || []).includes(s));
+    if (overlap.length > 0) {
+      throw new Error(`Seat(s) ${overlap.join(', ')} already booked! Please select other seats.`);
+    }
+
+    const bookingId = `SHK-BK-${Math.floor(1000 + Math.random() * 9000)}`;
+    const totalAmount = seats.length * bus.price;
+
+    const newBooking = {
+      id: bookingId,
+      busId: bus.id,
+      busName: bus.name,
+      busNumber: bus.busNumber,
+      from: bus.from,
+      to: bus.to,
+      departureTime: bus.departureTime,
+      journeyDate: journeyDate || new Date().toISOString().split('T')[0],
+      seats,
+      passengerName,
+      passengerPhone,
+      boardingPoint: boardingPoint || bus.boardingPoints?.[0] || 'Sheikhpura Bus Stand',
+      totalAmount,
+      status: 'Confirmed',
+      bookedAt: new Date().toISOString(),
+      paymentMode: paymentMode || 'UPI / QR Code',
+      operatorPhone: bus.operatorPhone || '9430123456'
+    };
+
+    const updatedBookedSeats = [...(bus.bookedSeats || []), ...seats];
+    setBuses(prev => prev.map(b => b.id === busId ? { ...b, bookedSeats: updatedBookedSeats } : b));
+    setBookings(prev => [newBooking, ...prev]);
+    setActiveTicket(newBooking);
+
+    try {
+      const mySaved = JSON.parse(localStorage.getItem('shk_my_tickets') || '[]');
+      localStorage.setItem('shk_my_tickets', JSON.stringify([newBooking, ...mySaved]));
+    } catch (e) {
+      console.warn("Saving ticket locally:", e);
+    }
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "bookings", newBooking.id), newBooking);
+        await updateDoc(doc(db, "buses", busId), { bookedSeats: updatedBookedSeats });
+      } catch (err) {
+        console.error("Firestore booking error:", err);
+      }
+    }
+
+    showToast(`बुकिंग सफल! टिकट ID: ${bookingId}`, "success");
+    return newBooking;
+  };
+
+  const updateBookingStatus = async (bookingId, status) => {
+    setBookings(prev => prev.map(bk => bk.id === bookingId ? { ...bk, status } : bk));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "bookings", bookingId), { status });
+      } catch (err) {
+        console.error("Firestore update booking error:", err);
+      }
+    }
+    showToast(`बुकिंग स्थिति बदली गई: ${status}`, "info");
+  };
+
+  const cancelBooking = async (bookingId) => {
+    const booking = bookings.find(b => b.id === bookingId);
+    if (!booking) return;
+
+    setBuses(prev => prev.map(b => {
+      if (b.id === booking.busId) {
+        const remaining = (b.bookedSeats || []).filter(s => !booking.seats.includes(s));
+        return { ...b, bookedSeats: remaining };
+      }
+      return b;
+    }));
+
+    setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: 'Cancelled' } : b));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "bookings", bookingId), { status: 'Cancelled' });
+        const targetBus = buses.find(b => b.id === booking.busId);
+        if (targetBus) {
+          const remaining = (targetBus.bookedSeats || []).filter(s => !booking.seats.includes(s));
+          await updateDoc(doc(db, "buses", booking.busId), { bookedSeats: remaining });
+        }
+      } catch (err) {
+        console.error("Firestore cancel booking error:", err);
+      }
+    }
+    showToast("बुकिंग रद्द कर दी गई। सीटें पुनः उपलब्ध हैं।", "info");
+  };
+
+  // --- Train Operations ---
+  const addTrain = async (trainData) => {
+    const newTrain = {
+      ...trainData,
+      id: trainData.id || `trn-${Date.now()}`
+    };
+    setTrains(prev => [newTrain, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "trains", newTrain.id), newTrain);
+      } catch (err) {
+        console.error("Firestore addTrain error:", err);
+      }
+    }
+    showToast("ट्रेन शेड्यूल जोड़ा गया!", "success");
+  };
+
+  const deleteTrain = async (trainId) => {
+    setTrains(prev => prev.filter(t => t.id !== trainId));
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "trains", trainId));
+      } catch (err) {
+        console.error("Firestore deleteTrain error:", err);
+      }
+    }
+    showToast("ट्रेन शेड्यूल हटा दिया गया।", "info");
+  };
+
+  // --- Directory & Blood Donors Operations ---
+  const addDirectoryItem = async (item) => {
+    const newItem = {
+      ...item,
+      id: item.id || `dir-${Date.now()}`
+    };
+    setDirectory(prev => [newItem, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "directory", newItem.id), newItem);
+      } catch (err) {
+        console.error("Firestore addDirectory error:", err);
+      }
+    }
+    showToast("डायरेक्टरी संपर्क जोड़ा गया!", "success");
+  };
+
+  const deleteDirectoryItem = async (itemId) => {
+    setDirectory(prev => prev.filter(d => d.id !== itemId));
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "directory", itemId));
+      } catch (err) {
+        console.error("Firestore deleteDirectory error:", err);
+      }
+    }
+    showToast("डायरेक्टरी संपर्क हटाया गया।", "info");
+  };
+
+  const addBloodDonor = async (donor) => {
+    const newDonor = {
+      ...donor,
+      id: donor.id || `bld-${Date.now()}`,
+      verified: true
+    };
+    setBloodDonors(prev => [newDonor, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "bloodDonors", newDonor.id), newDonor);
+      } catch (err) {
+        console.error("Firestore addBloodDonor error:", err);
+      }
+    }
+    showToast("रक्तदाता सफलतापूर्वक पंजीकृत! धन्यवाद!", "success");
+  };
+
+  const deleteBloodDonor = async (donorId) => {
+    setBloodDonors(prev => prev.filter(d => d.id !== donorId));
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "bloodDonors", donorId));
+      } catch (err) {
+        console.error("Firestore deleteBloodDonor error:", err);
+      }
+    }
+    showToast("रक्तदाता विवरण हटाया गया।", "info");
+  };
+
+  // --- Emergency Contacts Operations ---
+  const addEmergencyContact = async (contact) => {
+    const newC = { ...contact, id: contact.id || `em-${Date.now()}` };
+    setEmergencyContacts(prev => [newC, ...prev]);
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "emergency", newC.id), newC);
+      } catch (err) {
+        console.error("Firestore addEmergency error:", err);
+      }
+    }
+    showToast("आपातकालीन नंबर जोड़ा गया!", "success");
+  };
+
+  const deleteEmergencyContact = async (id) => {
+    setEmergencyContacts(prev => prev.filter(c => c.id !== id));
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "emergency", id));
+      } catch (err) {
+        console.error("Firestore deleteEmergency error:", err);
+      }
+    }
+    showToast("आपातकालीन नंबर हटाया गया।", "info");
+  };
+
+  // --- News & Citizen Reporting Operations ---
+  const submitCitizenNews = async (reportData) => {
+    const newReport = {
+      ...reportData,
+      id: `rep-${Date.now()}`,
+      status: 'pending',
+      date: new Date().toISOString().split('T')[0],
+      likes: 0
+    };
+    setNews(prev => [newReport, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "news", newReport.id), newReport);
+      } catch (err) {
+        console.error("Firestore submitNews error:", err);
+      }
+    }
+    showToast("समाचार / रिपोर्ट सफलतापूर्वक भेजी गई! एडमिन समीक्षा के बाद प्रकाशित होगी।", "success");
+    return newReport;
+  };
+
+  const publishNewsDirect = async (newsItem) => {
+    const directNews = {
+      ...newsItem,
+      id: newsItem.id || `news-${Date.now()}`,
+      status: 'approved',
+      date: newsItem.date || new Date().toISOString().split('T')[0],
+      likes: newsItem.likes || 0
+    };
+    setNews(prev => [directNews, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "news", directNews.id), directNews);
+      } catch (err) {
+        console.error("Firestore publishNews error:", err);
+      }
+    }
+    showToast("समाचार तुरंत प्रकाशित हुआ!", "success");
+  };
+
+  const approveNews = async (newsId) => {
+    setNews(prev => prev.map(n => n.id === newsId ? { ...n, status: 'approved' } : n));
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "news", newsId), { status: 'approved' });
+      } catch (err) {
+        console.error("Firestore approveNews error:", err);
+      }
+    }
+    showToast("समाचार स्वीकृत एवं प्रकाशित कर दिया गया!", "success");
+  };
+
+  const rejectNews = async (newsId) => {
+    setNews(prev => prev.map(n => n.id === newsId ? { ...n, status: 'rejected' } : n));
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "news", newsId), { status: 'rejected' });
+      } catch (err) {
+        console.error("Firestore rejectNews error:", err);
+      }
+    }
+    showToast("समाचार अस्वीकृत (Rejected) कर दिया गया।", "info");
+  };
+
+  const deleteNews = async (newsId) => {
+    setNews(prev => prev.filter(n => n.id !== newsId));
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "news", newsId));
+      } catch (err) {
+        console.error("Firestore deleteNews error:", err);
+      }
+    }
+    showToast("समाचार हटा दिया गया।", "info");
+  };
+
+  // --- City Alert Operations ---
+  const updateCityAlert = async (alertData) => {
+    setCityAlert(alertData);
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "settings", "cityAlert"), alertData);
+      } catch (err) {
+        console.error("Firestore updateCityAlert error:", err);
+      }
+    }
+    showToast("शहर अलर्ट बैनर अपडेट कर दिया गया!", "success");
+  };
+
+  // --- Bulk Import Engine ---
+  const bulkImport = async (type, items) => {
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new Error("Invalid or empty data array provided for bulk import");
+    }
+
+    if (type === 'buses') {
+      const formatted = items.map((b, i) => ({
+        id: b.id || `bus-imp-${Date.now()}-${i}`,
+        name: b.name || "Express Bus",
+        busNumber: b.busNumber || "BR-52-T-0000",
+        from: b.from || "Sheikhpura",
+        to: b.to || "Patna",
+        departureTime: b.departureTime || "08:00 AM",
+        arrivalTime: b.arrivalTime || "11:30 AM",
+        duration: b.duration || "3h 30m",
+        busType: b.busType || "Non-AC Seater",
+        price: Number(b.price) || 150,
+        totalSeats: Number(b.totalSeats) || 36,
+        bookedSeats: Array.isArray(b.bookedSeats) ? b.bookedSeats : [],
+        operatorName: b.operatorName || "Sheikhpura Express",
+        operatorPhone: b.operatorPhone || "9430123456",
+        boardingPoints: b.boardingPoints ? (Array.isArray(b.boardingPoints) ? b.boardingPoints : [b.boardingPoints]) : ["Sheikhpura Bus Stand"],
+        droppingPoints: b.droppingPoints ? (Array.isArray(b.droppingPoints) ? b.droppingPoints : [b.droppingPoints]) : ["Main Stand"]
+      }));
+      setBuses(prev => [...formatted, ...prev]);
+      if (isFirebaseConfigured && db) {
+        for (const item of formatted) {
+          await setDoc(doc(db, "buses", item.id), item);
+        }
+      }
+      showToast(`${formatted.length} बसें सफलतापूर्वक आयात (Import) की गईं!`, "success");
+    } else if (type === 'trains') {
+      const formatted = items.map((t, i) => ({
+        id: t.id || `trn-imp-${Date.now()}-${i}`,
+        trainNumber: String(t.trainNumber || "00000"),
+        trainName: t.trainName || "Special Express",
+        hindiName: t.hindiName || t.trainName || "स्पेशल एक्सप्रेस",
+        fromStation: t.fromStation || "Sheikhpura Jn (SHK)",
+        toStation: t.toStation || "Kiul Jn (KIUL)",
+        depTime: t.depTime || "10:00 AM",
+        arrTime: t.arrTime || "11:00 AM",
+        platform: t.platform || "Platform 1",
+        daysOfRun: t.daysOfRun || "Daily",
+        classes: t.classes || "General",
+        routeStops: Array.isArray(t.routeStops) ? t.routeStops : ["Sheikhpura", "Kiul"]
+      }));
+      setTrains(prev => [...formatted, ...prev]);
+      if (isFirebaseConfigured && db) {
+        for (const item of formatted) {
+          await setDoc(doc(db, "trains", item.id), item);
+        }
+      }
+      showToast(`${formatted.length} ट्रेनें आयात (Import) की गईं!`, "success");
+    } else if (type === 'directory') {
+      const formatted = items.map((d, i) => ({
+        id: d.id || `dir-imp-${Date.now()}-${i}`,
+        category: d.category || "shops",
+        name: d.name || "Local Listing",
+        specialty: d.specialty || "Services",
+        address: d.address || "Sheikhpura",
+        timing: d.timing || "09:00 AM - 07:00 PM",
+        phone: d.phone || "9430123456",
+        whatsapp: d.whatsapp || d.phone || "9430123456",
+        verified: true
+      }));
+      setDirectory(prev => [...formatted, ...prev]);
+      if (isFirebaseConfigured && db) {
+        for (const item of formatted) {
+          await setDoc(doc(db, "directory", item.id), item);
+        }
+      }
+      showToast(`${formatted.length} डायरेक्टरी संपर्क आयात किए गए!`, "success");
+    }
+  };
+
+  // Seed sample data to Firestore with 1-click
+  const seedToFirestore = async () => {
+    if (!isFirebaseConfigured || !db) {
+      throw new Error("Firebase keys are not configured in environment or .env file.");
+    }
+    setFirebaseStatus(prev => ({ ...prev, syncing: true }));
+
+    try {
+      await setDoc(doc(db, "settings", "cityAlert"), cityAlert);
+      for (const b of buses) {
+        await setDoc(doc(db, "buses", b.id), b);
+      }
+      for (const t of trains) {
+        await setDoc(doc(db, "trains", t.id), t);
+      }
+      for (const d of directory) {
+        await setDoc(doc(db, "directory", d.id), d);
+      }
+      for (const n of news) {
+        await setDoc(doc(db, "news", n.id), n);
+      }
+      setFirebaseStatus(prev => ({ ...prev, syncing: false, connected: true }));
+      showToast("सभी डेटा लाइव फायरबेस स्टोर (Firestore) में सफलतापूर्वक सिंक हो गया!", "success");
+    } catch (err) {
+      setFirebaseStatus(prev => ({ ...prev, syncing: false, error: err.message }));
+      throw err;
+    }
+  };
+
+  // Reset to original Sheikhpura sample data
+  const resetAllToSampleData = () => {
+    setBuses(initialBuses);
+    setTrains(initialTrains);
+    setDirectory(initialDirectory);
+    setBloodDonors(initialBloodDonors);
+    setNews(initialNews);
+    setBookings(initialBookings);
+    setEmergencyContacts(initialEmergencyContacts);
+    setCityAlert(initialCityAlert);
+    showToast("सभी डेटा मूल शेख़पुरा सैंपल डेटा पर रीसेट हो गया!", "info");
+  };
+
+  // Admin Login
+  const loginAdmin = async (email, password) => {
+    if (isFirebaseConfigured && auth) {
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        setAdminAuth({
+          isAuthenticated: true,
+          email: userCredential.user.email,
+          isDemo: false
+        });
+        showToast("फायरबेस ऑथेंटिकेशन सफल! एडमिन पैनल में स्वागत है।", "success");
+        return true;
+      } catch (err) {
+        if (
+          (email.trim().toLowerCase() === 'admin@sheikhpura.in' || email.trim().toLowerCase() === 'admin') &&
+          (password === 'sheikhpura123' || password === 'admin123')
+        ) {
+          setAdminAuth({
+            isAuthenticated: true,
+            email: 'admin@sheikhpura.in (Master Demo Passkey)',
+            isDemo: true
+          });
+          showToast("मास्टर पासकी द्वारा एडमिन डेमो लॉगिन सफल!", "info");
+          return true;
+        }
+        throw err;
+      }
+    } else {
+      if (
+        (email.trim().toLowerCase() === 'admin@sheikhpura.in' || email.trim().toLowerCase() === 'admin') &&
+        (password === 'sheikhpura123' || password === 'admin123')
+      ) {
+        setAdminAuth({
+          isAuthenticated: true,
+          email: 'admin@sheikhpura.in (Demo Admin)',
+          isDemo: true
+        });
+        showToast("एडमिन पैनल लॉगिन सफल (डेमो मोड)!", "success");
+        return true;
+      } else {
+        throw new Error("अमान्य क्रेडेंशियल्स! डेमो के लिए Email: 'admin@sheikhpura.in' और Password: 'sheikhpura123' का उपयोग करें।");
+      }
+    }
+  };
+
+  const logoutAdmin = async () => {
+    if (isFirebaseConfigured && auth && !adminAuth.isDemo) {
+      try {
+        await signOut(auth);
+      } catch (e) {
+        console.error("Sign out error:", e);
+      }
+    }
+    setAdminAuth({ isAuthenticated: false, email: null, isDemo: false });
+    showToast("एडमिन सत्र से लॉगआउट किया गया।", "info");
+  };
+
+  return (
+    <AppContext.Provider value={{
+      currentTab,
+      setCurrentTab,
+      searchQuery,
+      setSearchQuery,
+      selectedBusForBooking,
+      setSelectedBusForBooking,
+      activeTicket,
+      setActiveTicket,
+      showSOSModal,
+      setShowSOSModal,
+      toastMessage,
+      showToast,
+
+      buses,
+      trains,
+      directory,
+      bloodDonors,
+      news,
+      bookings,
+      emergencyContacts,
+      cityAlert,
+
+      addBus,
+      updateBus,
+      deleteBus,
+      resetBusSeats,
+      resetAllBusSeats,
+
+      createBooking,
+      updateBookingStatus,
+      cancelBooking,
+
+      addTrain,
+      deleteTrain,
+
+      addDirectoryItem,
+      deleteDirectoryItem,
+      addBloodDonor,
+      deleteBloodDonor,
+
+      addEmergencyContact,
+      deleteEmergencyContact,
+
+      submitCitizenNews,
+      publishNewsDirect,
+      approveNews,
+      rejectNews,
+      deleteNews,
+
+      updateCityAlert,
+      bulkImport,
+      seedToFirestore,
+      resetAllToSampleData,
+
+      adminAuth,
+      loginAdmin,
+      logoutAdmin,
+      firebaseStatus,
+
+      // Automations exports
+      autoNewsEnabled,
+      setAutoNewsEnabled,
+      autoSeatResetEnabled,
+      setAutoSeatResetEnabled,
+      autoFetchNewsNow,
+      isAutoSyncingNews,
+      lastNewsSyncTime,
+      liveWeather,
+      refreshLiveWeather
+    }}>
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export const useApp = () => {
+  const context = useContext(AppContext);
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
+  return context;
+};

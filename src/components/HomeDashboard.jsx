@@ -1,0 +1,503 @@
+import React, { useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { CityAlertBanner } from './CityAlertBanner';
+import { 
+  Search, 
+  PhoneCall, 
+  Bus, 
+  Train, 
+  HeartPulse, 
+  Droplet, 
+  Wrench, 
+  Zap, 
+  Flame, 
+  ShieldAlert, 
+  ArrowRight, 
+  Ticket, 
+  MapPin, 
+  Clock, 
+  Sparkles,
+  ExternalLink,
+  ChevronRight,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-react';
+
+export const HomeDashboard = () => {
+  const { 
+    setCurrentTab, 
+    searchQuery, 
+    setSearchQuery, 
+    buses, 
+    trains, 
+    directory, 
+    bloodDonors, 
+    news, 
+    setSelectedBusForBooking,
+    setActiveTicket,
+    setShowSOSModal,
+    liveWeather
+  } = useApp();
+
+  const [activeSearchFilter, setActiveSearchFilter] = useState('all'); // all, buses, trains, directory, blood
+
+  // Filter search results across all datasets
+  const query = (searchQuery || '').trim().toLowerCase();
+
+  const matchedBuses = query ? buses.filter(b => 
+    b.name.toLowerCase().includes(query) ||
+    b.to.toLowerCase().includes(query) ||
+    b.from.toLowerCase().includes(query) ||
+    b.busNumber.toLowerCase().includes(query)
+  ) : [];
+
+  const matchedTrains = query ? trains.filter(t => 
+    t.trainNumber.toLowerCase().includes(query) ||
+    t.trainName.toLowerCase().includes(query) ||
+    t.hindiName.toLowerCase().includes(query) ||
+    t.toStation.toLowerCase().includes(query)
+  ) : [];
+
+  const matchedDirectory = query ? directory.filter(d => 
+    d.name.toLowerCase().includes(query) ||
+    d.specialty.toLowerCase().includes(query) ||
+    d.address.toLowerCase().includes(query) ||
+    d.category.toLowerCase().includes(query)
+  ) : [];
+
+  const matchedDonors = query ? bloodDonors.filter(bd => 
+    bd.bloodGroup.toLowerCase().includes(query) ||
+    bd.name.toLowerCase().includes(query) ||
+    bd.area.toLowerCase().includes(query)
+  ) : [];
+
+  const totalResults = matchedBuses.length + matchedTrains.length + matchedDirectory.length + matchedDonors.length;
+
+  // Retrieve user's locally saved tickets
+  const myTickets = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('shk_my_tickets') || '[]');
+    } catch {
+      return [];
+    }
+  })();
+
+  const popularRoutes = [
+    { destination: "Patna (पटना)", duration: "3h 30m", fare: "₹220+", count: "14+ Buses daily", icon: Bus, route: "Patna" },
+    { destination: "Bihar Sharif (बिहारशरीफ)", duration: "1h 15m", fare: "₹80", count: "18+ Buses daily", icon: Bus, route: "Bihar Sharif" },
+    { destination: "Kiul / Lakhisarai (किऊल)", duration: "45m", fare: "₹45+", count: "MEMU Trains & Buses", icon: Train, route: "Kiul" },
+    { destination: "Nawada (नवादा)", duration: "1h 30m", fare: "₹90", count: "10+ Buses daily", icon: Bus, route: "Nawada" }
+  ];
+
+  return (
+    <div className="space-y-4 pb-24">
+      {/* City Pinned Alert Banner */}
+      <CityAlertBanner />
+
+      {/* Hero Welcome & Quick Search Bar */}
+      <div className="px-4 pt-2">
+        <div className="relative rounded-3xl bg-gradient-to-br from-sky-950 via-slate-900 to-indigo-950 p-5 border border-sky-800/40 shadow-xl overflow-hidden">
+          {/* Subtle background glow */}
+          <div className="absolute top-0 right-0 -mt-8 -mr-8 w-44 h-44 rounded-full bg-sky-500/10 blur-3xl pointer-events-none"></div>
+
+          <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
+            <div className="flex items-center space-x-2 text-sky-400 text-xs font-semibold uppercase tracking-wider">
+              <Sparkles className="w-4 h-4" />
+              <span>Sheikhpura District Hub • स्मार्ट सिटी सेवा</span>
+            </div>
+            {liveWeather && (
+              <div className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-slate-900/80 border border-slate-700/80 text-[11px] font-bold text-amber-300">
+                <span>☀️ {liveWeather.temp}°C</span>
+                <span className="text-[10px] text-slate-300 font-normal">शेखपुरा ({liveWeather.condition.split(' ')[0]})</span>
+              </div>
+            )}
+          </div>
+
+          <h1 className="text-xl sm:text-2xl font-black text-white leading-tight">
+            शेख़पुरा नागरिक सुविधा एवं बस टिकट पोर्टल
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-md">
+            बस सीट बुक करें, शेखपुरा जंक्शन की ट्रेन समय देखें, स्थानीय डॉक्टर्स और ब्लड डोनर्स से सीधे संपर्क करें।
+          </p>
+
+          {/* Quick Search Input */}
+          <div className="mt-4 relative">
+            <div className="relative flex items-center">
+              <Search className="w-5 h-5 text-slate-400 absolute left-3.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="खोजें: बस, ट्रेन, पटना, डॉक्टर, B+ ब्लड, O+..."
+                className="w-full pl-11 pr-10 py-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 shadow-inner transition-all"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 text-xs bg-slate-800 text-slate-300 hover:text-white px-2 py-1 rounded-md"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Search Result Dropdown/Card if query exists */}
+          {query && (
+            <div className="mt-3 p-3 bg-slate-900 border border-slate-700 rounded-2xl space-y-3 max-h-80 overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-bold text-sky-400">
+                  खोज परिणाम (Search Results: {totalResults})
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  "{searchQuery}"
+                </span>
+              </div>
+
+              {totalResults === 0 ? (
+                <div className="text-center py-4 text-xs text-slate-400">
+                  कोई परिणाम नहीं मिला। कृपया दूसरा शब्द खोजें।
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {/* Buses matches */}
+                  {matchedBuses.slice(0, 3).map(b => (
+                    <div 
+                      key={b.id} 
+                      onClick={() => {
+                        setSelectedBusForBooking(b);
+                        setCurrentTab('buses');
+                        setSearchQuery('');
+                      }}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <Bus className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold text-white">{b.name}</p>
+                          <p className="text-[11px] text-slate-300">{b.from} ➔ {b.to} ({b.departureTime})</p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-emerald-400">₹{b.price}</span>
+                    </div>
+                  ))}
+
+                  {/* Trains matches */}
+                  {matchedTrains.slice(0, 3).map(t => (
+                    <div 
+                      key={t.id} 
+                      onClick={() => {
+                        setCurrentTab('trains');
+                        setSearchQuery('');
+                      }}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <Train className="w-4 h-4 text-sky-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold text-white">{t.trainNumber} - {t.trainName}</p>
+                          <p className="text-[11px] text-slate-300">{t.depTime} • {t.toStation}</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </div>
+                  ))}
+
+                  {/* Directory matches */}
+                  {matchedDirectory.slice(0, 3).map(d => (
+                    <div 
+                      key={d.id} 
+                      onClick={() => {
+                        setCurrentTab('directory');
+                        setSearchQuery('');
+                      }}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <HeartPulse className="w-4 h-4 text-rose-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold text-white">{d.name}</p>
+                          <p className="text-[11px] text-slate-300">{d.specialty} • {d.address}</p>
+                        </div>
+                      </div>
+                      <a 
+                        href={`tel:${d.phone}`} 
+                        onClick={(e) => e.stopPropagation()} 
+                        className="p-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold"
+                      >
+                        Call
+                      </a>
+                    </div>
+                  ))}
+
+                  {/* Blood donors matches */}
+                  {matchedDonors.slice(0, 3).map(bd => (
+                    <div 
+                      key={bd.id} 
+                      onClick={() => {
+                        setCurrentTab('directory');
+                        setSearchQuery('');
+                      }}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 cursor-pointer border border-slate-700/60"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <Droplet className="w-4 h-4 text-red-500 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold text-white">{bd.name} ({bd.bloodGroup})</p>
+                          <p className="text-[11px] text-slate-300">{bd.area}</p>
+                        </div>
+                      </div>
+                      <a 
+                        href={`tel:${bd.phone}`} 
+                        onClick={(e) => e.stopPropagation()} 
+                        className="p-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold"
+                      >
+                        Call
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Emergency SOS Quick Dial Cards (4 Crucial Helplines) */}
+      <div className="px-4">
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
+            <ShieldAlert className="w-4 h-4 text-rose-500" />
+            <span>Emergency Quick Dial (आपातकालीन सेवा)</span>
+          </h2>
+          <button
+            onClick={() => setShowSOSModal(true)}
+            className="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center space-x-0.5"
+          >
+            <span>All Helplines</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2">
+          {/* Police */}
+          <a
+            href="tel:112"
+            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-indigo-950/60 to-slate-900 border border-indigo-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-indigo-400"
+          >
+            <div className="w-9 h-9 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <span className="text-xs font-black text-white mt-2">112</span>
+            <span className="text-[10px] text-indigo-300 font-medium">Police</span>
+          </a>
+
+          {/* Ambulance */}
+          <a
+            href="tel:102"
+            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-rose-950/60 to-slate-900 border border-rose-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-rose-400"
+          >
+            <div className="w-9 h-9 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-400 group-hover:bg-rose-500 group-hover:text-white transition-colors">
+              <HeartPulse className="w-5 h-5" />
+            </div>
+            <span className="text-xs font-black text-white mt-2">102</span>
+            <span className="text-[10px] text-rose-300 font-medium">Ambulance</span>
+          </a>
+
+          {/* Fire */}
+          <a
+            href="tel:101"
+            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-amber-950/60 to-slate-900 border border-amber-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-amber-400"
+          >
+            <div className="w-9 h-9 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+              <Flame className="w-5 h-5" />
+            </div>
+            <span className="text-xs font-black text-white mt-2">101</span>
+            <span className="text-[10px] text-amber-300 font-medium">Fire Dept</span>
+          </a>
+
+          {/* Electricity */}
+          <a
+            href="tel:1912"
+            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-yellow-950/60 to-slate-900 border border-yellow-500/30 text-center active:scale-95 transition-all shadow-md group hover:border-yellow-400"
+          >
+            <div className="w-9 h-9 rounded-xl bg-yellow-500/20 flex items-center justify-center text-yellow-400 group-hover:bg-yellow-500 group-hover:text-white transition-colors">
+              <Zap className="w-5 h-5" />
+            </div>
+            <span className="text-xs font-black text-white mt-2">1912</span>
+            <span className="text-[10px] text-yellow-300 font-medium">Electricity</span>
+          </a>
+        </div>
+      </div>
+
+      {/* User's Recent Booked Ticket Card (if exists) */}
+      {myTickets.length > 0 && (
+        <div className="px-4">
+          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-900 border border-emerald-500/40 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2 text-emerald-400 text-xs font-bold">
+                <Ticket className="w-4 h-4" />
+                <span>आपकी सक्रिय बस टिकट (My Active Ticket)</span>
+              </div>
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                {myTickets[0].status}
+              </span>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-black text-white">{myTickets[0].busName}</p>
+                <p className="text-xs text-slate-300">
+                  {myTickets[0].from} ➔ {myTickets[0].to}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  सीट संख्या: <span className="font-bold text-amber-300">{myTickets[0].seats.join(', ')}</span> • समय: {myTickets[0].departureTime}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setActiveTicket(myTickets[0])}
+                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
+              >
+                रसीद देखें
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Crucial Popular Routes Quick Booking */}
+      <div className="px-4">
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
+            <Bus className="w-4 h-4 text-amber-400" />
+            <span>Popular Routes from Sheikhpura (प्रमुख बस व रेल रूट)</span>
+          </h2>
+          <button
+            onClick={() => setCurrentTab('buses')}
+            className="text-xs text-sky-400 hover:text-sky-300 font-semibold flex items-center space-x-0.5"
+          >
+            <span>All Buses</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          {popularRoutes.map((route, i) => (
+            <div
+              key={i}
+              onClick={() => setCurrentTab(route.route === 'Kiul' ? 'trains' : 'buses')}
+              className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-sky-500/40 cursor-pointer active:scale-98 transition-all shadow-md group"
+            >
+              <div className="flex items-center justify-between text-slate-400 group-hover:text-sky-400 mb-1">
+                <route.icon className="w-4 h-4" />
+                <span className="text-[10px] font-bold text-amber-400">{route.fare}</span>
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition-colors">
+                {route.destination}
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5 flex items-center space-x-1">
+                <Clock className="w-3 h-3 text-slate-400" />
+                <span>{route.duration}</span>
+              </p>
+              <div className="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                <span>{route.count}</span>
+                <ArrowRight className="w-3 h-3 text-sky-400 group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Sheikhpura Community Quick Grid */}
+      <div className="px-4">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+          Citizen Services & Directory (नागरिक सेवाएं)
+        </h2>
+
+        <div className="grid grid-cols-3 gap-2.5">
+          <div
+            onClick={() => setCurrentTab('directory')}
+            className="p-3 rounded-2xl bg-slate-900 border border-slate-800/90 hover:border-slate-700 cursor-pointer text-center active:scale-95 transition-all shadow-sm"
+          >
+            <div className="w-9 h-9 mx-auto rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-400 mb-1.5">
+              <HeartPulse className="w-5 h-5" />
+            </div>
+            <p className="text-xs font-bold text-white">Doctors & Clinics</p>
+            <p className="text-[10px] text-slate-400">डॉक्टर व अस्पताल</p>
+          </div>
+
+          <div
+            onClick={() => setCurrentTab('directory')}
+            className="p-3 rounded-2xl bg-slate-900 border border-slate-800/90 hover:border-slate-700 cursor-pointer text-center active:scale-95 transition-all shadow-sm"
+          >
+            <div className="w-9 h-9 mx-auto rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 mb-1.5">
+              <Droplet className="w-5 h-5" />
+            </div>
+            <p className="text-xs font-bold text-white">Blood Donors</p>
+            <p className="text-[10px] text-slate-400">रक्तदाता खोजें</p>
+          </div>
+
+          <div
+            onClick={() => setCurrentTab('directory')}
+            className="p-3 rounded-2xl bg-slate-900 border border-slate-800/90 hover:border-slate-700 cursor-pointer text-center active:scale-95 transition-all shadow-sm"
+          >
+            <div className="w-9 h-9 mx-auto rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 mb-1.5">
+              <Wrench className="w-5 h-5" />
+            </div>
+            <p className="text-xs font-bold text-white">Local Services</p>
+            <p className="text-[10px] text-slate-400">प्लंबर, मैकेनिक</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Latest City News Cards Preview */}
+      <div className="px-4">
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Latest City News (शेख़पुरा ताज़ा खबरें)
+          </h2>
+          <button
+            onClick={() => setCurrentTab('news')}
+            className="text-xs text-sky-400 hover:text-sky-300 font-semibold flex items-center space-x-0.5"
+          >
+            <span>सभी समाचार देखें</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          {news.filter(n => n.status === 'approved').slice(0, 2).map((item) => (
+            <div
+              key={item.id}
+              onClick={() => setCurrentTab('news')}
+              className="flex space-x-3 p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 cursor-pointer transition-all shadow-md"
+            >
+              <img
+                src={item.imageUrl}
+                alt={item.headline}
+                className="w-20 h-20 rounded-xl object-cover flex-shrink-0 bg-slate-800"
+              />
+              <div className="flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-1.5 mb-1">
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
+                      {item.category}
+                    </span>
+                    <span className="text-[10px] text-slate-400">{item.date}</span>
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">
+                    {item.headline}
+                  </h3>
+                </div>
+                <p className="text-[11px] text-slate-400 line-clamp-1 mt-1">
+                  {item.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

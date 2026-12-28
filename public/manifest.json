@@ -1,0 +1,68 @@
+{
+  "name": "Sheikhpura Connect - शेख़पुरा पोर्टल",
+  "short_name": "Sheikhpura",
+  "description": "Hyper-local city utility, bus seat booking, live train status, local directory & news platform for Sheikhpura, Bihar.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#0284c7",
+  "orientation": "portrait-primary",
+  "lang": "hi-IN",
+  "dir": "ltr",
+  "categories": ["utilities", "travel", "news", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Book Bus Seats (बस बुकिंग)",
+      "short_name": "Bus Booking",
+      "description": "Book seats on buses to Patna, Nawada, Bihar Sharif, etc.",
+      "url": "/?tab=buses",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Train Timetable (ट्रेन समय)",
+      "short_name": "Trains",
+      "description": "Sheikhpura Jn train schedules & live status",
+      "url": "/?tab=trains",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Emergency SOS (आपातकालीन)",
+      "short_name": "Emergency",
+      "description": "Call Police, Ambulance, Fire, Electricity",
+      "url": "/?tab=home&emergency=open",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Blood Donors (रक्तदाता)",
+      "short_name": "Blood Bank",
+      "description": "Emergency blood donors in Sheikhpura",
+      "url": "/?tab=directory&cat=blood",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
