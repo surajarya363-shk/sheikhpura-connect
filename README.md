@@ -46,8 +46,16 @@ A complete, mobile-first Progressive Web App (PWA) tailored for **Sheikhpura (Bi
 
 - **Local News & Citizen Journalism:**
   - Feed of local news with headlines, categories, dates, images, and WhatsApp sharing.
+  - **High-Resolution Photo Lightbox & Reader Modal:** Tap any news card or photo to open full-screen reader with reading time ("2 मिनट पढ़ें") and verified reporting badges.
   - **"Submit News / Report Issue"** form allowing citizens to report civic issues, road conditions, power cuts with photo upload/URL.
   - Automatic **Pending** status until approved by Admin.
+
+- **Citizen User Authentication & Role-Based Access Control (RBAC):**
+  - **Citizen Login / Register Modal (`UserAuthModal`):** Name, 10-digit mobile number, locality and password.
+  - **1-Click Demo Citizen Login:** राहुल कुमार (`9835123456` / `user123`).
+  - **User Profile & Bookings Drawer (`UserProfileModal`):** View personal profile, verified citizen badge, and all past/active booked tickets with QR codes.
+  - **Auto-Fill Bus Checkout:** Passenger details automatically populate from the logged-in profile.
+  - **Tamper-Proof Data Security:** Regular citizens CANNOT modify bus fares, timetables, train schedules, or city alerts. All write operations are strictly locked behind Admin credentials.
 
 ---
 
@@ -78,9 +86,11 @@ Access the dedicated mobile/desktop management dashboard by clicking the **Shiel
 
 ---
 
-### 3. PWA (Progressive Web App) Setup
+### 3. PWA & Android Tablet Optimization
+- **Optimized for Android Tablets & Phones:** Works in portrait and landscape (`orientation: any`), responsive layouts up to 1024px+ screens.
 - **Installable on Android & iOS:** Features `manifest.json`, high-resolution icons (192px, 512px, Apple Touch Icon), and full `standalone` display mode.
 - **Offline Shell & Data Cache:** `sw.js` caches static assets and provides network-first with offline fallback so users can always view saved tickets and emergency helplines without internet.
+- **Physical Ticket Print & PDF Export:** Dedicated `@media print` clean layout to print tickets or save as PDF in 1 tap.
 
 ---
 
