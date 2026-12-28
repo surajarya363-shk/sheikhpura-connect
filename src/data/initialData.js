@@ -1029,3 +1029,175 @@ export const initialBlockedNumbers = [
   }
 ];
 
+// App Section Visibility Configuration (Controlled via /admin -> Modules tab & synced with Firestore)
+export const initialAppFeatures = {
+  buses: true,             // Bus Timing & Seat Booking
+  trains: true,            // Train Timetable
+  directory: true,         // Local Directory (Doctors, Shops, Services)
+  schools: true,           // School & College Directory
+  news: true,              // Local News & Citizen Reporting
+  students: true,          // Students & Exam Corner
+  mandi: true,             // Mandi Bhav (Daily Market Rates)
+  goldSilver: true,        // Gold & Silver Rates
+  help: true,              // Khoya-Paya (Lost & Found / Help Board)
+  emergencySOS: true,      // Emergency SOS Banner & Quick Dial
+  cityAlert: true          // Top City Alert Banner
+};
+
+// Major Schools & Colleges in Sheikhpura District, Bihar
+export const initialSchoolsColleges = [
+  {
+    id: "sch-01",
+    name: "Ramadhin College (R.D. College)",
+    hindiName: "रामाधीन महाविद्यालय (आर.डी. कॉलेज), शेखपुरा",
+    type: "College",
+    category: "college",
+    affiliation: "मुंगेर विश्वविद्यालय (Munger University)",
+    courses: "इंटर (+2 Arts/Science/Commerce), स्नातक: BA, BSc, BCom, वोकेशनल: BCA, BBA, PG",
+    address: "आर.डी. कॉलेज रोड, सदर शेखपुरा - 811105",
+    area: "सदर शेखपुरा",
+    admissionStatus: "open",
+    admissionNote: "सत्र 2026-27 स्नातक एवं +2 इंटरमीडिएट नामांकन जारी",
+    phone: "06341223344",
+    whatsapp: "916201558789",
+    mapUrl: "https://maps.google.com/?q=RD+College+Sheikhpura+Bihar",
+    established: "1969",
+    facilities: ["केंद्रीय पुस्तकालय", "साइंस एवं कंप्यूटर लैब", "खेल मैदान", "NSS & NCC विंग", "छात्रावास"],
+    featured: true
+  },
+  {
+    id: "sch-02",
+    name: "Jawahar Navodaya Vidyalaya (JNV)",
+    hindiName: "जवाहर नवोदय विद्यालय (JNV), शेखपुरा",
+    type: "CBSE",
+    category: "cbse",
+    affiliation: "CBSE New Delhi (Govt of India)",
+    courses: "कक्षा 6वीं से 12वीं (विज्ञान एवं वाणिज्य संकाय)",
+    address: "धरमपुर / शेखपुरा - 811105",
+    area: "धरमपुर",
+    admissionStatus: "open",
+    admissionNote: "नवोदय चयन परीक्षा (Class 6 & 9 NVS) प्रवेश सूचना",
+    phone: "06341222450",
+    whatsapp: "9430123456",
+    mapUrl: "https://maps.google.com/?q=Jawahar+Navodaya+Vidyalaya+Sheikhpura",
+    established: "1994",
+    facilities: ["आवासीय सुविधा", "मुफ़्त शिक्षा व भोजन", "स्मार्ट क्लास", "साइंस लैब", "आधुनिक कंप्यूटर लैब"],
+    featured: true
+  },
+  {
+    id: "sch-03",
+    name: "Kendriya Vidyalaya Sheikhpura",
+    hindiName: "केंद्रीय विद्यालय, शेखपुरा",
+    type: "CBSE",
+    category: "cbse",
+    affiliation: "CBSE New Delhi (KVS)",
+    courses: "कक्षा 1ली से 12वीं (साइंस एवं कॉमर्स)",
+    address: "सर्किट हाउस के पास, शेखपुरा",
+    area: "सर्किट हाउस",
+    admissionStatus: "closed",
+    admissionNote: "सत्र 2026 की सीटें पूर्ण • अगला सत्र मार्च 2027",
+    phone: "06341222999",
+    whatsapp: "9835678901",
+    mapUrl: "https://maps.google.com/?q=Kendriya+Vidyalaya+Sheikhpura",
+    established: "2010",
+    facilities: ["स्मार्ट क्लासरूम", "विज्ञान प्रयोगशाला", "खेल प्रांगण", "ऑडियो-विजुअल रूम"],
+    featured: true
+  },
+  {
+    id: "sch-04",
+    name: "Sanjay Gandhi Smarak Mahila College",
+    hindiName: "संजय गांधी स्मारक महिला महाविद्यालय, शेखपुरा",
+    type: "College",
+    category: "college",
+    affiliation: "मुंगेर विश्वविद्यालय (Munger University)",
+    courses: "इंटर (+2 कला व विज्ञान), डिग्री: BA (ऑनर्स), BSc (ऑनर्स)",
+    address: "कॉलेज रोड, कटरा चौक के समीप, शेखपुरा",
+    area: "कटरा चौक",
+    admissionStatus: "open",
+    admissionNote: "बालिकाओं के लिए स्नातक एवं इंटर में प्रवेश चालू",
+    phone: "9431822100",
+    whatsapp: "9431822100",
+    mapUrl: "https://maps.google.com/?q=Mahila+College+Sheikhpura",
+    established: "1981",
+    facilities: ["महिला सुरक्षा सेल", "पुस्तकालय", "सांस्कृतिक मंच", "कंप्यूटर प्रशिक्षण केंद्र"],
+    featured: true
+  },
+  {
+    id: "sch-05",
+    name: "Islamia High School (+2) Sheikhpura",
+    hindiName: "इस्लामिया उच्च विद्यालय (+2), शेखपुरा",
+    type: "Bihar Board",
+    category: "bihar_board",
+    affiliation: "बिहार विद्यालय परीक्षा समिति (BSEB Patna)",
+    courses: "कक्षा 9वीं, 10वीं, 11वीं एवं 12वीं (+2 कला, विज्ञान, वाणिज्य)",
+    address: "स्टेशन रोड, शेखपुरा",
+    area: "स्टेशन रोड",
+    admissionStatus: "open",
+    admissionNote: "+2 कला एवं विज्ञान संकाय में स्पॉट नामांकन जारी",
+    phone: "9835123450",
+    whatsapp: "9835123450",
+    mapUrl: "https://maps.google.com/?q=Islamia+High+School+Sheikhpura",
+    established: "1928",
+    facilities: ["ऐतिहासिक धरोहर", "विशाल क्रीड़ांगन", "भौतिक व रसायन लैब", "स्मार्ट क्लास"],
+    featured: false
+  },
+  {
+    id: "sch-06",
+    name: "D.M. Model High School (+2)",
+    hindiName: "डी.एम. मॉडल उच्च विद्यालय (+2), शेखपुरा",
+    type: "Government",
+    category: "govt",
+    affiliation: "BSEB Patna (शिक्षा विभाग, बिहार)",
+    courses: "कक्षा 9वीं से 12वीं (मैट्रिक एवं इंटरमीडिएट)",
+    address: "समाहरणालय (कलेक्ट्रेट) के समीप, सदर शेखपुरा",
+    area: "कलेक्ट्रेट रोड",
+    admissionStatus: "open",
+    admissionNote: "सरकारी उत्कृष्ट विद्यालय • निःशुल्क पाठ्यपुस्तक व पोशाक योजना",
+    phone: "06341223120",
+    whatsapp: "9430123999",
+    mapUrl: "https://maps.google.com/?q=High+School+Sheikhpura+Sadar",
+    established: "1952",
+    facilities: ["ICT कंप्यूटर लैब", "विज्ञान प्रदर्शनी हॉल", "पुस्तकालय", "मिड-डे मील"],
+    featured: false
+  },
+  {
+    id: "sch-07",
+    name: "Sanskar Public School",
+    hindiName: "संस्कार पब्लिक स्कूल, शेखपुरा",
+    type: "Private",
+    category: "cbse",
+    affiliation: "CBSE New Delhi (Senior Secondary)",
+    courses: "प्लेग्रुप, नर्सरी से कक्षा 12वीं (PCM, PCB, कॉमर्स)",
+    address: "गिरिहिंडा बाईपास रोड, शेखपुरा",
+    area: "गिरिहिंडा",
+    admissionStatus: "open",
+    admissionNote: "नर्सरी से 9वीं एवं 11वीं में प्रवेश परीक्षा प्रारंभ",
+    phone: "9122334455",
+    whatsapp: "9122334455",
+    mapUrl: "https://maps.google.com/?q=Sanskar+Public+School+Sheikhpura",
+    established: "2005",
+    facilities: ["वातानुकूलित कक्षाएं", "GPS युक्त स्कूल बसें", "रोबोटिक्स लैब", "स्विमिंग व खेल अकादमी"],
+    featured: true
+  },
+  {
+    id: "sch-08",
+    name: "St. Paul's Modern School",
+    hindiName: "सेंट पॉल्स मॉडर्न स्कूल, बरबीघा/शेखपुरा",
+    type: "CBSE",
+    category: "cbse",
+    affiliation: "CBSE New Delhi",
+    courses: "नर्सरी से कक्षा 10वीं तक (इंग्लिश मीडियम)",
+    address: "बरबीघा बाईपास, शेखपुरा जिला",
+    area: "बरबीघा",
+    admissionStatus: "closed",
+    admissionNote: "सत्र 2026-27 हेतु पंजीकरण पूर्ण",
+    phone: "9934123000",
+    whatsapp: "9934123000",
+    mapUrl: "https://maps.google.com/?q=St+Pauls+Modern+School+Barbigha",
+    established: "2002",
+    facilities: ["इंग्लिश स्पीकिंग लैब", "कंप्यूटर लैब", "कला व संगीत कक्ष", "परिवहन सुविधा"],
+    featured: false
+  }
+];
+
+

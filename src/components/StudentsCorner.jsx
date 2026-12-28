@@ -19,11 +19,12 @@ import {
   Wifi, 
   Award,
   Compass,
-  ArrowRight
+  ArrowRight,
+  School
 } from 'lucide-react';
 
 export const StudentsCorner = () => {
-  const { studentsCorner, language, t, setCurrentTab } = useApp();
+  const { studentsCorner, language, t, setCurrentTab, appFeatures } = useApp();
   const [activeCategory, setActiveCategory] = useState('all'); // all, coaching, library, cyber, examSpecials, links
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -31,6 +32,7 @@ export const StudentsCorner = () => {
 
   const categories = [
     { id: 'all', label: language === 'hi' ? 'सभी सुविधाएं' : 'All', icon: GraduationCap },
+    ...(appFeatures?.schools !== false ? [{ id: 'schools', label: language === 'hi' ? '🏫 स्कूल & कॉलेज' : 'Schools & Colleges', icon: School, isTabSwitch: true }] : []),
     { id: 'coaching', label: language === 'hi' ? 'कोचिंग संस्थान' : 'Coaching', count: coaching.length, icon: BookOpen },
     { id: 'library', label: language === 'hi' ? 'स्टडी लाइब्रेरी' : 'Libraries', count: libraries.length, icon: Compass },
     { id: 'cyber', label: language === 'hi' ? 'साइबर कैफ़े (फॉर्म)' : 'Cyber Cafes', count: cyberCafes.length, icon: Printer },
@@ -123,7 +125,13 @@ export const StudentsCorner = () => {
           return (
             <button
               key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
+              onClick={() => {
+                if (cat.isTabSwitch) {
+                  setCurrentTab('schools');
+                } else {
+                  setActiveCategory(cat.id);
+                }
+              }}
               className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
                 activeCategory === cat.id
                   ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30'
@@ -141,6 +149,32 @@ export const StudentsCorner = () => {
           );
         })}
       </div>
+
+      {/* School & College Directory Quick Link Banner */}
+      {appFeatures?.schools !== false && (
+        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-950/60 via-slate-900 to-indigo-950/60 border border-blue-500/40 shadow-lg flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center space-x-3">
+            <span className="p-2 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
+              <School className="w-5 h-5" />
+            </span>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-white">
+                {language === 'hi' ? 'शेखपुरा स्कूल एवं कॉलेज डायरेक्टरी' : 'Sheikhpura Schools & Colleges Directory'}
+              </h3>
+              <p className="text-[11px] text-blue-300">
+                {language === 'hi' ? 'आर.डी. कॉलेज, जेएनवी, केंद्रीय विद्यालय, महिला कॉलेज एवं हाई स्कूल' : 'R.D. College, JNV, KV, Mahila College & local high schools'}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setCurrentTab('schools')}
+            className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all flex items-center space-x-1"
+          >
+            <span>{language === 'hi' ? 'संस्थान सूची खोलें' : 'Open Directory'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* 1. Exam Day Special Morning Buses & Trains Section */}
       {(activeCategory === 'all' || activeCategory === 'examSpecials') && filteredExamTransport.length > 0 && (

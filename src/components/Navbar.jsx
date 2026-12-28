@@ -15,7 +15,8 @@ export const Navbar = () => {
     setShowAboutModal,
     language,
     toggleLanguage,
-    t
+    t,
+    appFeatures
   } = useApp();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
@@ -127,14 +128,16 @@ export const Navbar = () => {
           </button>
 
           {/* Emergency SOS Button */}
-          <button
-            onClick={() => setShowSOSModal(true)}
-            className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black transition-all shadow-md shadow-rose-600/30 active:scale-95 animate-pulse"
-            title="Emergency SOS Quick Call"
-          >
-            <PhoneCall className="w-3.5 h-3.5" />
-            <span>SOS</span>
-          </button>
+          {appFeatures?.emergencySOS !== false && (
+            <button
+              onClick={() => setShowSOSModal(true)}
+              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black transition-all shadow-md shadow-rose-600/30 active:scale-95 animate-pulse"
+              title="Emergency SOS Quick Call"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span>SOS</span>
+            </button>
+          )}
 
           {/* Admin Dashboard link */}
           <button

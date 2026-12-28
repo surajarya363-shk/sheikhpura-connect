@@ -18,10 +18,11 @@ import { InstallPromptBanner } from './components/InstallPromptBanner';
 import { StudentsCorner } from './components/StudentsCorner';
 import { MandiUtilities } from './components/MandiUtilities';
 import { CommunityHelp } from './components/CommunityHelp';
+import { SchoolCollegeDirectory } from './components/SchoolCollegeDirectory';
 import { WifiOff, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 const AppContent = () => {
-  const { currentTab, toastMessage, adminAuth, t } = useApp();
+  const { currentTab, setCurrentTab, toastMessage, adminAuth, t, appFeatures } = useApp();
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -37,8 +38,21 @@ const AppContent = () => {
     };
   }, []);
 
+  // Auto-redirect to 'home' if active tab is turned OFF by Admin in appFeatures
+  useEffect(() => {
+    if (!appFeatures) return;
+    if (currentTab === 'buses' && !appFeatures.buses) setCurrentTab('home');
+    if (currentTab === 'trains' && !appFeatures.trains) setCurrentTab('home');
+    if (currentTab === 'directory' && !appFeatures.directory) setCurrentTab('home');
+    if (currentTab === 'news' && !appFeatures.news) setCurrentTab('home');
+    if (currentTab === 'students' && !appFeatures.students) setCurrentTab('home');
+    if (currentTab === 'mandi' && !appFeatures.mandi && !appFeatures.goldSilver) setCurrentTab('home');
+    if (currentTab === 'help' && !appFeatures.help) setCurrentTab('home');
+    if (currentTab === 'schools' && !appFeatures.schools) setCurrentTab('home');
+  }, [currentTab, appFeatures, setCurrentTab]);
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white overflow-x-hidden w-full">
       {/* Offline Status Warning Bar */}
       {!isOnline && (
         <div className="bg-amber-600 text-slate-950 px-4 py-1.5 text-center text-xs font-bold flex items-center justify-center space-x-1.5 sticky top-0 z-50">
@@ -51,15 +65,16 @@ const AppContent = () => {
       <Navbar />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-4xl mx-auto">
+      <main className="flex-1 w-full max-w-4xl mx-auto overflow-x-hidden">
         {currentTab === 'home' && <HomeDashboard />}
-        {currentTab === 'buses' && <BusList />}
-        {currentTab === 'trains' && <TrainTimetable />}
-        {currentTab === 'directory' && <LocalDirectory />}
-        {currentTab === 'news' && <LocalNews />}
-        {currentTab === 'students' && <StudentsCorner />}
-        {currentTab === 'mandi' && <MandiUtilities />}
-        {currentTab === 'help' && <CommunityHelp />}
+        {currentTab === 'buses' && appFeatures?.buses !== false && <BusList />}
+        {currentTab === 'trains' && appFeatures?.trains !== false && <TrainTimetable />}
+        {currentTab === 'directory' && appFeatures?.directory !== false && <LocalDirectory />}
+        {currentTab === 'schools' && appFeatures?.schools !== false && <SchoolCollegeDirectory />}
+        {currentTab === 'news' && appFeatures?.news !== false && <LocalNews />}
+        {currentTab === 'students' && appFeatures?.students !== false && <StudentsCorner />}
+        {currentTab === 'mandi' && (appFeatures?.mandi !== false || appFeatures?.goldSilver !== false) && <MandiUtilities />}
+        {currentTab === 'help' && appFeatures?.help !== false && <CommunityHelp />}
         {currentTab === 'admin' && (
           adminAuth.isAuthenticated ? <AdminDashboard /> : <AdminLogin />
         )}

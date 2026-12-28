@@ -29,7 +29,9 @@ import {
   initialUtilities,
   initialCommunityHelp,
   initialGoldSilverRates,
-  initialBlockedNumbers
+  initialBlockedNumbers,
+  initialAppFeatures,
+  initialSchoolsColleges
 } from '../data/initialData';
 import { 
   fetchAutomatedNewsUpdates, 
@@ -138,6 +140,34 @@ export const AppProvider = ({ children }) => {
     const saved = localStorage.getItem('shk_blocked_numbers');
     return saved ? JSON.parse(saved) : initialBlockedNumbers;
   });
+
+  // App Features Visibility Configuration (Synced with Firestore app_config & localStorage)
+  const [appFeatures, setAppFeatures] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_app_features');
+      return saved ? { ...initialAppFeatures, ...JSON.parse(saved) } : initialAppFeatures;
+    } catch {
+      return initialAppFeatures;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_app_features', JSON.stringify(appFeatures));
+  }, [appFeatures]);
+
+  // Schools & Colleges Directory State
+  const [schoolsColleges, setSchoolsColleges] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_schools_colleges');
+      return saved ? JSON.parse(saved) : initialSchoolsColleges;
+    } catch {
+      return initialSchoolsColleges;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_schools_colleges', JSON.stringify(schoolsColleges));
+  }, [schoolsColleges]);
 
   // Admin authentication state
   const [adminAuth, setAdminAuth] = useState(() => {
@@ -473,6 +503,20 @@ export const AppProvider = ({ children }) => {
         }
       }, (err) => console.log("Firebase bookings sync:", err.message));
 
+      const unsubConfig = onSnapshot(doc(db, "settings", "app_config"), (docSnap) => {
+        if (docSnap.exists()) {
+          setAppFeatures(prev => ({ ...prev, ...docSnap.data() }));
+        }
+      }, (err) => console.log("Firebase app_config sync:", err.message));
+
+      const unsubSchools = onSnapshot(collection(db, "schools"), (snapshot) => {
+        if (!snapshot.empty) {
+          const list = [];
+          snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+          setSchoolsColleges(list);
+        }
+      }, (err) => console.log("Firebase schools sync:", err.message));
+
       let unsubAuth = () => {};
       if (auth) {
         unsubAuth = onAuthStateChanged(auth, (user) => {
@@ -487,6 +531,8 @@ export const AppProvider = ({ children }) => {
         unsubBuses();
         unsubNews();
         unsubBookings();
+        unsubConfig();
+        unsubSchools();
         unsubAuth();
       };
     } catch (e) {
@@ -1291,6 +1337,138 @@ export const AppProvider = ({ children }) => {
     showToast("सूचना हटा दी गई।", "info");
   };
 
+  // --- App Features Visibility Manager (Firestore & Local) ---
+  const toggleAppFeature = async (featureKey) => {
+    assertAdminPrivilege("ऐप फ़ीचर दृश्यता नियंत्रण");
+    const updatedFeatures = {
+      ...appFeatures,
+      [featureKey]: !appFeatures[featureKey]
+    };
+    setAppFeatures(updatedFeatures);
+    localStorage.setItem('shk_app_features', JSON.stringify(updatedFeatures));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "settings", "app_config"), updatedFeatures);
+      } catch (err) {
+        console.warn("Firestore app_config sync warning:", err.message);
+      }
+    }
+    showToast(`फ़ीचर स्थिति: ${updatedFeatures[featureKey] ? 'चालू (Visible)' : 'छिपाया गया (Hidden)'}`, 'success');
+  };
+
+  const updateAllAppFeatures = async (newFeaturesObj) => {
+    assertAdminPrivilege("सभी ऐप फ़ीचर सेटिंग्स सुरक्षित करना");
+    setAppFeatures(newFeaturesObj);
+    localStorage.setItem('shk_app_features', JSON.stringify(newFeaturesObj));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "settings", "app_config"), newFeaturesObj);
+      } catch (err) {
+        console.warn("Firestore app_config sync warning:", err.message);
+      }
+    }
+    showToast("सभी फ़ीचर सेटिंग्स सफलतापूर्वक सुरक्षित की गईं!", 'success');
+  };
+
+  // --- School & College Directory Operations ---
+  const addSchoolCollege = async (item) => {
+    assertAdminPrivilege("नया स्कूल/कॉलेज जोड़ना");
+    const newId = `sch-${Date.now()}`;
+    const newItem = {
+      ...item,
+      id: item.id || newId,
+      admissionStatus: item.admissionStatus || 'open',
+      facilities: Array.isArray(item.facilities) 
+        ? item.facilities 
+        : typeof item.facilities === 'string'
+        ? item.facilities.split(',').map(f => f.trim()).filter(Boolean)
+        : []
+    };
+    const updated = [newItem, ...schoolsColleges];
+    setSchoolsColleges(updated);
+    localStorage.setItem('shk_schools_colleges', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "schools", newItem.id), newItem);
+      } catch (err) {
+        console.warn("Firestore school add warning:", err.message);
+      }
+    }
+    showToast("नया स्कूल/कॉलेज सफलतापूर्वक जोड़ा गया!", 'success');
+    return newItem;
+  };
+
+  const updateSchoolCollege = async (id, updatedData) => {
+    assertAdminPrivilege("स्कूल/कॉलेज विवरण अपडेट करना");
+    const updated = schoolsColleges.map(s => {
+      if (s.id === id) {
+        return {
+          ...s,
+          ...updatedData,
+          facilities: Array.isArray(updatedData.facilities) 
+            ? updatedData.facilities 
+            : typeof updatedData.facilities === 'string'
+            ? updatedData.facilities.split(',').map(f => f.trim()).filter(Boolean)
+            : s.facilities
+        };
+      }
+      return s;
+    });
+    setSchoolsColleges(updated);
+    localStorage.setItem('shk_schools_colleges', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "schools", id), updatedData);
+      } catch (err) {
+        console.warn("Firestore school update warning:", err.message);
+      }
+    }
+    showToast("संस्थान विवरण सफलतापूर्वक अपडेट किया गया!", 'success');
+  };
+
+  const deleteSchoolCollege = async (id) => {
+    assertAdminPrivilege("स्कूल/कॉलेज हटाना");
+    const updated = schoolsColleges.filter(s => s.id !== id);
+    setSchoolsColleges(updated);
+    localStorage.setItem('shk_schools_colleges', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "schools", id));
+      } catch (err) {
+        console.warn("Firestore school delete warning:", err.message);
+      }
+    }
+    showToast("संस्थान हटा दिया गया।", 'info');
+  };
+
+  const toggleAdmissionStatus = async (id) => {
+    assertAdminPrivilege("नामांकन स्थिति बदलना");
+    let nextStatus = 'open';
+    const updated = schoolsColleges.map(s => {
+      if (s.id === id) {
+        nextStatus = s.admissionStatus === 'open' ? 'closed' : 'open';
+        return { ...s, admissionStatus: nextStatus };
+      }
+      return s;
+    });
+    setSchoolsColleges(updated);
+    localStorage.setItem('shk_schools_colleges', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "schools", id), { admissionStatus: nextStatus });
+      } catch (err) {
+        console.warn("Firestore admission toggle warning:", err.message);
+      }
+    }
+    showToast(`नामांकन स्थिति: ${nextStatus === 'open' ? 'Admissions Open (चालू)' : 'Admissions Closed (बंद)'}`, 'success');
+  };
+
   // --- Bulk Import Engine ---
   const bulkImport = async (type, items) => {
     assertAdminPrivilege("डेटा बल्क आयात");
@@ -1390,6 +1568,10 @@ export const AppProvider = ({ children }) => {
       for (const n of news) {
         await setDoc(doc(db, "news", n.id), n);
       }
+      await setDoc(doc(db, "settings", "app_config"), appFeatures);
+      for (const s of schoolsColleges) {
+        await setDoc(doc(db, "schools", s.id), s);
+      }
       setFirebaseStatus(prev => ({ ...prev, syncing: false, connected: true }));
       showToast("सभी डेटा लाइव फायरबेस स्टोर (Firestore) में सफलतापूर्वक सिंक हो गया!", "success");
     } catch (err) {
@@ -1415,6 +1597,8 @@ export const AppProvider = ({ children }) => {
     setCommunityHelp(initialCommunityHelp);
     setGoldSilverRates(initialGoldSilverRates);
     setBlockedNumbers(initialBlockedNumbers);
+    setAppFeatures(initialAppFeatures);
+    setSchoolsColleges(initialSchoolsColleges);
     showToast("सभी डेटा मूल शेख़पुरा सैंपल डेटा पर रीसेट हो गया!", "info");
   };
 
@@ -1604,6 +1788,19 @@ export const AppProvider = ({ children }) => {
       approveHelpAlert,
       rejectHelpAlert,
       deleteHelpAlert,
+
+      // App Features Visibility exports
+      appFeatures,
+      toggleAppFeature,
+      updateAllAppFeatures,
+      setAppFeatures,
+
+      // Schools & Colleges Directory exports
+      schoolsColleges,
+      addSchoolCollege,
+      updateSchoolCollege,
+      deleteSchoolCollege,
+      toggleAdmissionStatus,
 
       addBus,
       updateBus,

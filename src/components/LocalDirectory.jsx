@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { BloodDonorModal } from './BloodDonorModal';
+import { SchoolCollegeDirectory } from './SchoolCollegeDirectory';
 import { 
   BookOpen, 
   Search, 
@@ -19,18 +20,20 @@ import {
   Filter,
   ShieldCheck,
   Share2,
-  Sparkles
+  Sparkles,
+  School
 } from 'lucide-react';
 
 export const LocalDirectory = () => {
-  const { directory, bloodDonors, language, t } = useApp();
-  const [activeCategory, setActiveCategory] = useState('all'); // all, doctors, medical, blood, services, shops
+  const { directory, bloodDonors, language, t, appFeatures } = useApp();
+  const [activeCategory, setActiveCategory] = useState('all'); // all, schools, doctors, medical, blood, services, shops
   const [searchFilter, setSearchFilter] = useState('');
   const [selectedBloodGroup, setSelectedBloodGroup] = useState('ALL');
   const [isDonorModalOpen, setIsDonorModalOpen] = useState(false);
 
   const categories = [
     { id: 'all', hi: 'सभी सेवाएं (All)', en: 'All Services', icon: BookOpen },
+    ...(appFeatures?.schools !== false ? [{ id: 'schools', hi: '🏫 स्कूल & कॉलेज', en: '🏫 Schools & Colleges', icon: School }] : []),
     { id: 'doctors', hi: 'डॉक्टर्स (Doctors)', en: 'Doctors & Clinics', icon: HeartPulse },
     { id: 'medical', hi: '24x7 दवा दुकान (Medical)', en: '24x7 Medical', icon: Pill },
     { id: 'blood', hi: 'रक्तदाता (Blood)', en: 'Blood Donors', icon: Droplet },
@@ -161,8 +164,15 @@ https://sheikhpura.vercel.app/`;
         </div>
       </div>
 
+      {/* SCHOOLS & COLLEGES SECTION (When schools category is selected) */}
+      {activeCategory === 'schools' && (
+        <div className="pt-1">
+          <SchoolCollegeDirectory />
+        </div>
+      )}
+
       {/* BLOOD DONORS SECTION (Shown when 'blood' or 'all' is selected) */}
-      {(activeCategory === 'blood' || (activeCategory === 'all' && !searchFilter)) && (
+      {activeCategory !== 'schools' && (activeCategory === 'blood' || (activeCategory === 'all' && !searchFilter)) && (
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 text-rose-400">
@@ -268,7 +278,7 @@ https://sheikhpura.vercel.app/`;
       )}
 
       {/* DIRECTORY LISTINGS (Doctors, Medical, Services, Shops) */}
-      {activeCategory !== 'blood' && (
+      {activeCategory !== 'blood' && activeCategory !== 'schools' && (
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">

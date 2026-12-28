@@ -54,7 +54,8 @@ import {
   Coins,
   AlertCircle,
   CheckSquare,
-  Square
+  Square,
+  School
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
@@ -94,6 +95,18 @@ export const AdminDashboard = () => {
     seedToFirestore,
     resetAllToSampleData,
     firebaseStatus,
+
+    // App Features Visibility
+    appFeatures,
+    toggleAppFeature,
+    updateAllAppFeatures,
+
+    // Schools & Colleges
+    schoolsColleges = [],
+    addSchoolCollege,
+    updateSchoolCollege,
+    deleteSchoolCollege,
+    toggleAdmissionStatus,
 
     // Automations
     autoNewsEnabled,
@@ -143,7 +156,7 @@ export const AdminDashboard = () => {
     deleteHelpAlert
   } = useApp();
 
-  // Admin active sub-tab: 'overview', 'buses', 'bookings', 'mandi', 'directory', 'news', 'help', 'trains', 'students', 'alert', 'security', 'automations', 'bulk', 'branding'
+  // Admin active sub-tab: 'overview', 'modules', 'buses', 'bookings', 'schools', 'mandi', 'directory', 'news', 'help', 'trains', 'students', 'alert', 'security', 'automations', 'bulk', 'branding'
   const [activeTab, setActiveTab] = useState('overview');
 
   // Seat Management modal for counter / offline seat booking
@@ -220,6 +233,49 @@ export const AdminDashboard = () => {
   const [showAddTrainModal, setShowAddTrainModal] = useState(false);
   const [showAddDirectoryModal, setShowAddDirectoryModal] = useState(false);
   const [showAddNewsModal, setShowAddNewsModal] = useState(false);
+
+  // Schools & Colleges Admin state
+  const [showAddSchoolModal, setShowAddSchoolModal] = useState(false);
+  const [editingSchool, setEditingSchool] = useState(null);
+  const [schoolFilter, setSchoolFilter] = useState('all');
+  const [schoolSearch, setSchoolSearch] = useState('');
+  const [newSchoolForm, setNewSchoolForm] = useState({
+    name: '',
+    hindiName: '',
+    type: 'College',
+    category: 'college',
+    affiliation: '',
+    courses: '',
+    address: 'शेखपुरा, बिहार',
+    area: 'शेखपुरा',
+    admissionStatus: 'open',
+    admissionNote: 'सत्र 2026-27 में प्रवेश चालू',
+    phone: '',
+    whatsapp: '',
+    mapUrl: 'https://maps.google.com/?q=Sheikhpura',
+    established: '2000',
+    facilities: 'स्मार्ट क्लास, खेल मैदान, पुस्तकालय',
+    featured: false
+  });
+
+  // Filtered Schools calculation
+  const filteredSchools = (schoolsColleges || []).filter(sch => {
+    const q = (schoolSearch || '').trim().toLowerCase();
+    const matchesSearch = !q ||
+      sch.name.toLowerCase().includes(q) ||
+      (sch.hindiName && sch.hindiName.toLowerCase().includes(q)) ||
+      (sch.courses && sch.courses.toLowerCase().includes(q)) ||
+      (sch.address && sch.address.toLowerCase().includes(q));
+
+    let matchesFilter = true;
+    if (schoolFilter === 'college') matchesFilter = sch.type === 'College' || sch.category === 'college';
+    else if (schoolFilter === 'school') matchesFilter = sch.type !== 'College';
+    else if (schoolFilter === 'cbse') matchesFilter = sch.type === 'CBSE' || sch.category === 'cbse';
+    else if (schoolFilter === 'bihar_board') matchesFilter = sch.type === 'Bihar Board' || sch.category === 'bihar_board';
+    else if (schoolFilter === 'open') matchesFilter = sch.admissionStatus === 'open';
+
+    return matchesSearch && matchesFilter;
+  });
 
   // Filter bookings
   const [bookingFilterStatus, setBookingFilterStatus] = useState('ALL');
@@ -569,8 +625,10 @@ export const AdminDashboard = () => {
 
   const adminNavItems = [
     { id: 'overview', label: 'ओवरव्यू & अलर्ट', icon: LayoutDashboard, badge: 0 },
+    { id: 'modules', label: 'फ़ीचर ऑन/ऑफ (App Modules)', icon: Sliders, badge: 0 },
     { id: 'buses', label: `बसें & सीटें (${buses.length})`, icon: Bus, badge: 0 },
     { id: 'bookings', label: `बुकिंग सूची (${bookings.length})`, icon: Ticket, badge: pendingBookingsCount },
+    { id: 'schools', label: `स्कूल-कॉलेज (${(schoolsColleges || []).length})`, icon: School, badge: 0 },
     { id: 'mandi', label: 'दैनिक भाव (मंडी + सर्राफा)', icon: Wheat, badge: 0 },
     { id: 'directory', label: `डायरेक्टरी (${directory.length})`, icon: BookOpen, badge: 0 },
     { id: 'news', label: 'समाचार मॉडरेशन', icon: Newspaper, badge: pendingNewsCount },
@@ -896,6 +954,382 @@ export const AdminDashboard = () => {
                     {btn.label}
                   </button>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* 0B. APP FEATURES & VISIBILITY MANAGER */}
+          {/* ============================================================== */}
+          {activeTab === 'modules' && (
+            <div className="space-y-4 animate-in fade-in">
+              {/* Header Box */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                  <div className="flex items-center space-x-2.5">
+                    <span className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                      <Sliders className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm sm:text-base font-black text-white">
+                        ऐप फ़ीचर्स एवं दृश्यता प्रबंधक (Features & Visibility Manager)
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        किसी भी सेक्शन को 1-टैप में चालू/बंद करें। यह सेटिंग Firebase Firestore (<code className="text-amber-400 font-mono">settings/app_config</code>) में तुरंत लाइव सिंक होती है।
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => {
+                        const allOn = {
+                          buses: true,
+                          trains: true,
+                          directory: true,
+                          schools: true,
+                          news: true,
+                          students: true,
+                          mandi: true,
+                          goldSilver: true,
+                          help: true,
+                          emergencySOS: true,
+                          cityAlert: true
+                        };
+                        updateAllAppFeatures(allOn);
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold active:scale-95 transition-all min-h-[40px]"
+                    >
+                      सभी चालू करें (Enable All)
+                    </button>
+                    {firebaseStatus.configured && (
+                      <button
+                        onClick={seedToFirestore}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all flex items-center space-x-1.5 min-h-[40px]"
+                      >
+                        <CloudUpload className="w-4 h-4" />
+                        <span>Firestore सिंक</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800/80 text-xs text-slate-300 flex items-center justify-between flex-wrap gap-2">
+                  <span className="flex items-center space-x-2 text-slate-300 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>
+                      सक्रिय फ़ीचर्स: <strong className="text-emerald-400 font-mono">{Object.values(appFeatures || {}).filter(v => v !== false).length} / 11</strong>
+                    </span>
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    💡 जब कोई फ़ीचर OFF होता है, तो वह होम स्क्रीन, नेविगेशन मेन्यू और डायरेक्टरी से बिना लेआउट तोड़े स्वतः छिप जाता है।
+                  </span>
+                </div>
+              </div>
+
+              {/* 11 Module Toggles Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {[
+                  { key: 'buses', label: 'बस समय सारिणी एवं सीट आरक्षण', desc: 'नेक्स्ट बस स्मार्ट कार्ड, बस रूट लिस्ट, सीट चयन, यात्री बुकिंग फॉर्म एवं टिकट रसीद।', icon: Bus },
+                  { key: 'trains', label: 'ट्रेन समय सारिणी (शेखपुरा जंक्शन)', desc: 'किऊल-गया रेलखंड की ट्रेनें, समय, दिन, Where is My Train लाइव खोज व बॉटम मेन्यू टैब।', icon: Train },
+                  { key: 'directory', label: 'नागरिक सेवाएं & स्थानीय डायरेक्टरी', desc: 'स्थानीय डॉक्टर्स, 24x7 मेडिकल स्टोर, आपातकालीन ब्लड डोनर्स, प्लंबर, इलेक्ट्रीशियन व दुकानें।', icon: BookOpen },
+                  { key: 'schools', label: 'स्कूल एवं कॉलेज डायरेक्टरी', desc: 'आर.डी. कॉलेज, नवोदय, केंद्रीय विद्यालय, महिला कॉलेज, सरकारी व निजी स्कूल, कोर्स व एडमिशन स्थिति।', icon: School },
+                  { key: 'news', label: 'स्थानीय ताज़ा समाचार & रिपोर्टिंग', desc: 'शेखपुरा जिला समाचार, फोटो, विवरण, नागरिक न्यूज़ पोस्टिंग फॉर्म एवं व्हाट्सएप शेयर।', icon: Newspaper },
+                  { key: 'students', label: 'छात्र एवं परीक्षा स्पेशल कॉर्नर', desc: 'परीक्षा स्पेशल सुबह की बसें/ट्रेनें, 24x7 स्टडी लाइब्रेरी, कोचिंग संस्थान व सरकारी जॉब पोर्टल लिंक।', icon: GraduationCap },
+                  { key: 'mandi', label: 'दैनिक मंडी भाव (सब्जी व अनाज)', desc: 'कटरा चौक मंडी के ताज़ा आलू, प्याज, टमाटर, गेहूं दरें तथा गैस बुकिंग व जल आपूर्ति हेल्पलाइन।', icon: Wheat },
+                  { key: 'goldSilver', label: 'सोना एवं चांदी का ताज़ा सर्राफा भाव', desc: 'शेखपुरा सर्राफा बाजार के 24K, 22K, 18K सोना एवं चांदी के दैनिक रेट्स व उतार-चढ़ाव।', icon: Sparkles },
+                  { key: 'help', label: 'खोया-पाया & सामुदायिक मदद बोर्ड', desc: 'नागरिकों द्वारा खोए/पाए सामान की रिपोर्ट, तत्काल रक्त आवश्यकता एवं व्हाट्सएप अलर्ट शेयर।', icon: HelpCircle },
+                  { key: 'emergencySOS', label: 'आपातकालीन एसओएस बटन व क्विक डायल', desc: 'हेडर में लाल रंग का SOS बटन तथा होम स्क्रीन पर 112 (पुलिस), 102 (एम्बुलेंस), 101 (फायर) कार्ड्स।', icon: HeartPulse },
+                  { key: 'cityAlert', label: 'शीर्ष शहर अलर्ट बैनर (Live City Alert)', desc: 'होम स्क्रीन के शीर्ष पर बिजली कटौती, सड़क मरम्मत या प्रशासनिक चेतावनी का पिन किया गया बैनर।', icon: AlertTriangle }
+                ].map((mod) => {
+                  const Icon = mod.icon;
+                  const isEnabled = appFeatures?.[mod.key] !== false;
+
+                  return (
+                    <div
+                      key={mod.key}
+                      className={`p-4 rounded-3xl border transition-all flex flex-col justify-between ${
+                        isEnabled
+                          ? 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-emerald-500/30 shadow-md'
+                          : 'bg-slate-950/90 border-slate-800/80 opacity-70'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start space-x-3">
+                          <span className={`p-2.5 rounded-2xl border flex-shrink-0 mt-0.5 ${
+                            isEnabled
+                              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                              : 'bg-slate-900 text-slate-500 border-slate-800'
+                          }`}>
+                            <Icon className="w-5 h-5" />
+                          </span>
+                          <div>
+                            <div className="flex items-center space-x-2 flex-wrap">
+                              <h3 className="text-sm font-bold text-white">{mod.label}</h3>
+                              <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                isEnabled
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                              }`}>
+                                {isEnabled ? '🟢 चालू (ON)' : '🔴 बंद (OFF)'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                              {mod.desc}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Interactive Toggle Switch Bar */}
+                      <div className="mt-3.5 pt-3 border-t border-slate-800 flex items-center justify-between">
+                        <span className="text-[11px] text-slate-400">
+                          {isEnabled ? 'ऐप में प्रदर्शित हो रहा है' : 'ऐप में छिपा हुआ है'}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleAppFeature(mod.key)}
+                          className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none min-h-[32px] ${
+                            isEnabled ? 'bg-emerald-500' : 'bg-slate-700'
+                          }`}
+                          role="switch"
+                          aria-checked={isEnabled}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                              isEnabled ? 'translate-x-8' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* 0C. SCHOOLS & COLLEGES MANAGER */}
+          {/* ============================================================== */}
+          {activeTab === 'schools' && (
+            <div className="space-y-4 animate-in fade-in">
+              {/* Header Box */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                  <div className="flex items-center space-x-2.5">
+                    <span className="p-2.5 rounded-2xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                      <School className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm sm:text-base font-black text-white">
+                        स्कूल एवं कॉलेज प्रबंधन (Schools & Colleges Manager)
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        शेखपुरा के कॉलेज, सीबीएसई, बिहार बोर्ड एवं उत्कृष्ट विद्यालयों का विवरण तथा 1-टैप एडमिशन स्थिति बदलें।
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setNewSchoolForm({
+                        name: '',
+                        hindiName: '',
+                        type: 'College',
+                        category: 'college',
+                        affiliation: '',
+                        courses: '',
+                        address: 'शेखपुरा, बिहार',
+                        area: 'शेखपुरा',
+                        admissionStatus: 'open',
+                        admissionNote: 'सत्र 2026-27 में प्रवेश चालू',
+                        phone: '',
+                        whatsapp: '',
+                        mapUrl: 'https://maps.google.com/?q=Sheikhpura',
+                        established: '2000',
+                        facilities: 'स्मार्ट क्लास, खेल मैदान, पुस्तकालय',
+                        featured: false
+                      });
+                      setShowAddSchoolModal(true);
+                    }}
+                    className="flex items-center space-x-1.5 px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow-lg shadow-blue-600/30 active:scale-95 transition-all min-h-[44px] self-start sm:self-auto"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ नया स्कूल/कॉलेज जोड़ें</span>
+                  </button>
+                </div>
+
+                {/* Stats & Search Bar */}
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={schoolSearch}
+                      onChange={(e) => setSchoolSearch(e.target.value)}
+                      placeholder="स्कूल, कॉलेज, कोर्स या इलाका खोजें..."
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  {/* Filter Pills */}
+                  <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
+                    {[
+                      { id: 'all', label: 'सभी (All)' },
+                      { id: 'college', label: 'कॉलेज (Colleges)' },
+                      { id: 'school', label: 'स्कूल (Schools)' },
+                      { id: 'cbse', label: 'CBSE' },
+                      { id: 'bihar_board', label: 'बिहार बोर्ड' },
+                      { id: 'open', label: '🟢 एडमिशन चालू' }
+                    ].map(f => (
+                      <button
+                        key={f.id}
+                        onClick={() => setSchoolFilter(f.id)}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border min-h-[40px] ${
+                          schoolFilter === f.id
+                            ? 'bg-blue-600 text-white border-blue-500 shadow-md'
+                            : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Institutions List */}
+              <div className="space-y-3">
+                {filteredSchools.length === 0 ? (
+                  <div className="text-center py-12 bg-slate-900 rounded-3xl border border-slate-800 p-6">
+                    <School className="w-12 h-12 text-slate-600 mx-auto mb-2" />
+                    <h3 className="text-sm font-bold text-white">कोई स्कूल या कॉलेज नहीं मिला</h3>
+                    <p className="text-xs text-slate-400 mt-1">कृपया दूसरा फ़िल्टर चुनें या नया संस्थान जोड़ें।</p>
+                  </div>
+                ) : (
+                  filteredSchools.map((sch) => (
+                    <div
+                      key={sch.id}
+                      className="p-4 sm:p-5 rounded-3xl bg-slate-900 border border-slate-800 hover:border-blue-500/30 shadow-lg transition-all space-y-3"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                              {sch.type}
+                            </span>
+                            {sch.affiliation && (
+                              <span className="text-[11px] text-slate-400">
+                                • {sch.affiliation}
+                              </span>
+                            )}
+                            {sch.established && (
+                              <span className="text-[11px] text-slate-500">
+                                (स्थापना: {sch.established})
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="text-base sm:text-lg font-black text-white">
+                            {sch.hindiName || sch.name}
+                          </h3>
+                          {sch.hindiName && (
+                            <p className="text-xs text-slate-400 font-medium">{sch.name}</p>
+                          )}
+                          <p className="text-xs text-indigo-300 font-semibold mt-1">
+                            📚 पाठ्यक्रम: {sch.courses}
+                          </p>
+                          <p className="text-xs text-slate-400 flex items-center space-x-1 mt-0.5">
+                            <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                            <span>{sch.address}</span>
+                          </p>
+                          {sch.admissionNote && (
+                            <p className="text-[11px] text-amber-300/90 mt-1">
+                              ℹ️ {sch.admissionNote}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Admission Status 1-Tap Toggle Badge */}
+                        <div className="flex flex-col items-start sm:items-end gap-1.5 self-start sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={() => toggleAdmissionStatus(sch.id)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all active:scale-95 flex items-center space-x-1.5 min-h-[36px] ${
+                              sch.admissionStatus === 'open'
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+                                : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                            }`}
+                            title="एडमिशन स्थिति बदलने हेतु टैप करें"
+                          >
+                            <span className={`w-2 h-2 rounded-full ${sch.admissionStatus === 'open' ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`}></span>
+                            <span>{sch.admissionStatus === 'open' ? '🟢 एडमिशन चालू (Open)' : '🔴 प्रवेश बंद (Closed)'}</span>
+                          </button>
+                          <span className="text-[10px] text-slate-500">स्थिति बदलने हेतु टैप करें</span>
+                        </div>
+                      </div>
+
+                      {/* Action Bar */}
+                      <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                          <a
+                            href={`tel:${sch.phone}`}
+                            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                          >
+                            <PhoneCall className="w-3.5 h-3.5" />
+                            <span>कॉल ({sch.phone})</span>
+                          </a>
+                          {sch.whatsapp && (
+                            <a
+                              href={`https://wa.me/91${sch.whatsapp}?text=${encodeURIComponent(`नमस्ते ${sch.name}, मुझे आपके संस्थान में नामांकन संबंधी जानकारी चाहिए।`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              <span>WhatsApp</span>
+                            </a>
+                          )}
+                          {sch.mapUrl && (
+                            <a
+                              href={sch.mapUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold border border-slate-700 flex items-center space-x-1"
+                            >
+                              <MapPin className="w-3.5 h-3.5" />
+                              <span>गूगल मैप</span>
+                            </a>
+                          )}
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                          <button
+                            onClick={() => setEditingSchool(sch)}
+                            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-slate-700 flex items-center space-x-1 active:scale-95"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>संपादित करें</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm(`क्या आप "${sch.name}" को हटाना चाहते हैं?`)) {
+                                deleteSchoolCollege(sch.id);
+                              }
+                            }}
+                            className="p-1.5 rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-colors"
+                            title="हटाएं"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -2970,6 +3404,402 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
                 className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs active:scale-95 transition-all mt-2"
               >
                 प्रविष्टि सुरक्षित करें (Save Entry)
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL: ADD SCHOOL / COLLEGE */}
+      {/* ============================================================== */}
+      {showAddSchoolModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl relative text-xs">
+            <button
+              onClick={() => setShowAddSchoolModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-base font-black text-white mb-3 flex items-center space-x-2">
+              <School className="w-5 h-5 text-blue-400" />
+              <span>नया स्कूल/कॉलेज जोड़ें (Add School/College)</span>
+            </h3>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addSchoolCollege(newSchoolForm);
+                setShowAddSchoolModal(false);
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">संस्थान का नाम (English) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newSchoolForm.name}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, name: e.target.value })}
+                    placeholder="e.g. R.D. College Sheikhpura"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">हिंदी नाम</label>
+                  <input
+                    type="text"
+                    value={newSchoolForm.hindiName}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, hindiName: e.target.value })}
+                    placeholder="उदा. रामाधीन कॉलेज, शेखपुरा"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">प्रकार (Type) *</label>
+                  <select
+                    value={newSchoolForm.type}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      let cat = 'college';
+                      if (val === 'CBSE') cat = 'cbse';
+                      else if (val === 'Bihar Board') cat = 'bihar_board';
+                      else if (val === 'Government') cat = 'govt';
+                      else if (val === 'Private') cat = 'cbse';
+                      setNewSchoolForm({ ...newSchoolForm, type: val, category: cat });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  >
+                    <option value="College">College (महाविद्यालय)</option>
+                    <option value="Government">Government (सरकारी +2)</option>
+                    <option value="CBSE">CBSE Board</option>
+                    <option value="Bihar Board">Bihar Board (BSEB)</option>
+                    <option value="Private">Private School</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">नामांकन स्थिति *</label>
+                  <select
+                    value={newSchoolForm.admissionStatus}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, admissionStatus: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  >
+                    <option value="open">🟢 एडमिशन चालू (Open)</option>
+                    <option value="closed">🔴 प्रवेश बंद (Closed)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">संबद्धता (Affiliation/Board)</label>
+                  <input
+                    type="text"
+                    value={newSchoolForm.affiliation}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, affiliation: e.target.value })}
+                    placeholder="मुंगेर वि.वि. / CBSE नई दिल्ली"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">स्थापना वर्ष (Established)</label>
+                  <input
+                    type="text"
+                    value={newSchoolForm.established}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, established: e.target.value })}
+                    placeholder="1969"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">कक्षाएं / उपलब्ध पाठ्यक्रम (Courses Offered) *</label>
+                <input
+                  type="text"
+                  required
+                  value={newSchoolForm.courses}
+                  onChange={(e) => setNewSchoolForm({ ...newSchoolForm, courses: e.target.value })}
+                  placeholder="उदा. इंटर (+2 कला, विज्ञान, वाणिज्य), BA, BSc, BCom, BCA"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">पूरा पता (Address) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newSchoolForm.address}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, address: e.target.value })}
+                    placeholder="कॉलेज रोड, शेखपुरा"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">इलाका (Area)</label>
+                  <input
+                    type="text"
+                    value={newSchoolForm.area}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, area: e.target.value })}
+                    placeholder="सदर शेखपुरा / बरबीघा"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">ऑफिस फोन नंबर *</label>
+                  <input
+                    type="tel"
+                    required
+                    value={newSchoolForm.phone}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, phone: e.target.value })}
+                    placeholder="9431822000"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">WhatsApp नंबर</label>
+                  <input
+                    type="tel"
+                    value={newSchoolForm.whatsapp}
+                    onChange={(e) => setNewSchoolForm({ ...newSchoolForm, whatsapp: e.target.value })}
+                    placeholder="9431822000"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">नामांकन संबंधी विशेष नोट (Admission Note)</label>
+                <input
+                  type="text"
+                  value={newSchoolForm.admissionNote}
+                  onChange={(e) => setNewSchoolForm({ ...newSchoolForm, admissionNote: e.target.value })}
+                  placeholder="उदा. सत्र 2026-27 हेतु स्नातक एवं इंटरमीडिएट में नामांकन जारी"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Google Maps URL</label>
+                <input
+                  type="url"
+                  value={newSchoolForm.mapUrl}
+                  onChange={(e) => setNewSchoolForm({ ...newSchoolForm, mapUrl: e.target.value })}
+                  placeholder="https://maps.google.com/?q=..."
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">उपलब्ध सुविधाएं (कॉमा से अलग करें)</label>
+                <input
+                  type="text"
+                  value={newSchoolForm.facilities}
+                  onChange={(e) => setNewSchoolForm({ ...newSchoolForm, facilities: e.target.value })}
+                  placeholder="स्मार्ट क्लास, कंप्यूटर लैब, खेल मैदान, पुस्तकालय"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs sm:text-sm active:scale-95 transition-all mt-2 min-h-[44px]"
+              >
+                संस्थान सुरक्षित करें (Save School/College)
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL: EDIT SCHOOL / COLLEGE */}
+      {/* ============================================================== */}
+      {editingSchool && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl relative text-xs">
+            <button
+              onClick={() => setEditingSchool(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-base font-black text-white mb-3 flex items-center space-x-2">
+              <Edit3 className="w-5 h-5 text-amber-400" />
+              <span>संस्थान विवरण संपादित करें: {editingSchool.name}</span>
+            </h3>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateSchoolCollege(editingSchool.id, editingSchool);
+                setEditingSchool(null);
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">संस्थान का नाम (English) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingSchool.name || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">हिंदी नाम</label>
+                  <input
+                    type="text"
+                    value={editingSchool.hindiName || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, hindiName: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">प्रकार (Type)</label>
+                  <select
+                    value={editingSchool.type || 'College'}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, type: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  >
+                    <option value="College">College (महाविद्यालय)</option>
+                    <option value="Government">Government (सरकारी +2)</option>
+                    <option value="CBSE">CBSE Board</option>
+                    <option value="Bihar Board">Bihar Board (BSEB)</option>
+                    <option value="Private">Private School</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">नामांकन स्थिति</label>
+                  <select
+                    value={editingSchool.admissionStatus || 'open'}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, admissionStatus: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  >
+                    <option value="open">🟢 एडमिशन चालू (Open)</option>
+                    <option value="closed">🔴 प्रवेश बंद (Closed)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">संबद्धता (Affiliation)</label>
+                  <input
+                    type="text"
+                    value={editingSchool.affiliation || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, affiliation: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">स्थापना वर्ष</label>
+                  <input
+                    type="text"
+                    value={editingSchool.established || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, established: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">कक्षाएं / उपलब्ध पाठ्यक्रम *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingSchool.courses || ''}
+                  onChange={(e) => setEditingSchool({ ...editingSchool, courses: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">पता *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingSchool.address || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, address: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">इलाका</label>
+                  <input
+                    type="text"
+                    value={editingSchool.area || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, area: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">फोन नंबर *</label>
+                  <input
+                    type="tel"
+                    required
+                    value={editingSchool.phone || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, phone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">WhatsApp</label>
+                  <input
+                    type="tel"
+                    value={editingSchool.whatsapp || ''}
+                    onChange={(e) => setEditingSchool({ ...editingSchool, whatsapp: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">नामांकन संबंधी विशेष नोट</label>
+                <input
+                  type="text"
+                  value={editingSchool.admissionNote || ''}
+                  onChange={(e) => setEditingSchool({ ...editingSchool, admissionNote: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Google Maps URL</label>
+                <input
+                  type="url"
+                  value={editingSchool.mapUrl || ''}
+                  onChange={(e) => setEditingSchool({ ...editingSchool, mapUrl: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm active:scale-95 transition-all mt-2 min-h-[44px]"
+              >
+                परिवर्तन सहेजें (Update School)
               </button>
             </form>
           </div>
