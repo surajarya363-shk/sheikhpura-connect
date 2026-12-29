@@ -79,6 +79,10 @@ export const AdminDashboard = () => {
     trains,
     addTrain,
     deleteTrain,
+    updateTrainStatus,
+    updateTrain,
+    trainSettings,
+    saveTrainSettings,
     directory,
     addDirectoryItem,
     deleteDirectoryItem,
@@ -92,6 +96,10 @@ export const AdminDashboard = () => {
     approveNews,
     rejectNews,
     deleteNews,
+    rssFeeds = [],
+    addRssFeed,
+    deleteRssFeed,
+    toggleRssFeed,
     cityAlert,
     updateCityAlert,
     bulkImport,
@@ -143,6 +151,10 @@ export const AdminDashboard = () => {
     updateGoldSilverRate,
     updateGoldSilverAllRates,
     updateGoldSilverTimestamp,
+    autoBullionEnabled,
+    setAutoBullionEnabled,
+    isSyncingBullion,
+    syncBullionRatesNow,
     blockedNumbers,
     addBlockedNumber,
     removeBlockedNumber,
@@ -246,6 +258,15 @@ export const AdminDashboard = () => {
   const [showAddTrainModal, setShowAddTrainModal] = useState(false);
   const [showAddDirectoryModal, setShowAddDirectoryModal] = useState(false);
   const [showAddNewsModal, setShowAddNewsModal] = useState(false);
+
+  // RSS Feed Admin state
+  const [showAddRssModal, setShowAddRssModal] = useState(false);
+  const [newRssName, setNewRssName] = useState('');
+  const [newRssUrl, setNewRssUrl] = useState('');
+
+  // Train Management states
+  const [railwayApiKeyInput, setRailwayApiKeyInput] = useState(trainSettings?.apiKey || '');
+  const [editingTrainCancellation, setEditingTrainCancellation] = useState(null); // train object being edited for cancellation
 
   // Schools & Colleges Admin state
   const [showAddSchoolModal, setShowAddSchoolModal] = useState(false);
@@ -2192,7 +2213,7 @@ export const AdminDashboard = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-black text-white">स्थानीय समाचार एवं नागरिक रिपोर्ट मॉडरेशन</h2>
-              <p className="text-xs text-slate-400">नागरिकों द्वारा भेजी गई खबरों को स्वीकृत/अस्वीकृत करें या नई खबर पोस्ट करें</p>
+              <p className="text-xs text-slate-400">Google News & Facebook RSS ऑटो-सिंक, नागरिक रिपोर्ट मॉडरेशन</p>
             </div>
             <div className="flex space-x-2">
               <button
@@ -2201,7 +2222,7 @@ export const AdminDashboard = () => {
                 className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-md active:scale-95 disabled:opacity-50"
               >
                 <Zap className="w-3.5 h-3.5" />
-                <span>{isAutoSyncingNews ? 'अपडेट हो रहा...' : 'ऑटो समाचार लाएं'}</span>
+                <span>{isAutoSyncingNews ? 'सिंक हो रहा...' : 'ऑटो-सिंक चलाएं'}</span>
               </button>
               <button
                 onClick={() => setShowAddNewsModal(true)}
@@ -2210,6 +2231,145 @@ export const AdminDashboard = () => {
                 <Plus className="w-4 h-4" />
                 <span>सीधे खबर प्रकाशित करें</span>
               </button>
+            </div>
+          </div>
+
+          {/* External RSS Feeds & Auto-Remove Sync Controls */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 space-y-3 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center space-x-2">
+                <Globe className="w-4 h-4 text-sky-400" />
+                <h3 className="text-xs sm:text-sm font-black text-white">
+                  बाहरी RSS & फेसबुक पेज फीड्स (External Feeds & Auto-Remove)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddRssModal(!showAddRssModal)}
+                className="text-xs text-sky-400 hover:text-sky-300 font-bold hover:underline flex items-center space-x-1"
+              >
+                <span>{showAddRssModal ? 'फॉर्म बंद करें' : '+ नया RSS फीड जोड़ें'}</span>
+              </button>
+            </div>
+
+            {/* Explanation of Auto-Remove Sync Logic */}
+            <div className="p-3 rounded-2xl bg-sky-950/40 border border-sky-800/40 text-[11px] text-sky-200 flex items-start space-x-2">
+              <Sparkles className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <strong>ऑटो-रिमूव सिंक (Auto-Remove Sync):</strong> हर 30-60 मिनट में Vercel Cron Job द्वारा और जब आप "ऑटो-सिंक चलाएं" दबाते हैं, तो Google News और सक्रिय Facebook RSS फीड्स से ताज़ा समाचार आ जाते हैं। यदि स्रोत पेज से कोई पोस्ट हटा दी जाती है, तो वह शेखपुरा कनेक्ट से भी स्वतः हट जाती है। <em>(नोट: एडमिन द्वारा मैनुअल पोस्ट की गई खबरें सुरक्षित रहेंगी)।</em>
+              </p>
+            </div>
+
+            {/* Add Feed Collapsible Form */}
+            {showAddRssModal && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newRssUrl.trim()) return;
+                  addRssFeed({
+                    name: newRssName.trim() || 'Custom RSS Feed',
+                    url: newRssUrl.trim(),
+                    active: true,
+                    type: 'custom_rss'
+                  });
+                  setNewRssName('');
+                  setNewRssUrl('');
+                  setShowAddRssModal(false);
+                }}
+                className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-slate-400 font-bold mb-1">फीड / फेसबुक पेज नाम</label>
+                    <input
+                      type="text"
+                      value={newRssName}
+                      onChange={(e) => setNewRssName(e.target.value)}
+                      placeholder="उदा. शेखपुरा लाइव न्यूज़ (FB Page)"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 font-bold mb-1">RSS / RSS-Bridge URL</label>
+                    <input
+                      type="url"
+                      value={newRssUrl}
+                      onChange={(e) => setNewRssUrl(e.target.value)}
+                      placeholder="https://openrss.org/facebook/..."
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-xs"
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end space-x-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddRssModal(false)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold"
+                  >
+                    रद्द करें
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black"
+                  >
+                    फीड सहेजें
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* List of Configured RSS Feeds */}
+            <div className="space-y-2">
+              {rssFeeds.map((feed) => (
+                <div
+                  key={feed.id}
+                  className="p-3 rounded-2xl bg-slate-950 border border-slate-800/80 flex items-center justify-between flex-wrap gap-2 text-xs"
+                >
+                  <div className="space-y-0.5 max-w-md sm:max-w-xl">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-white">{feed.name}</span>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                        feed.active 
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                          : 'bg-slate-800 text-slate-400 border-slate-700'
+                      }`}>
+                        {feed.active ? '🟢 सक्रिय (Active)' : '⚪ बंद (Off)'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 font-mono truncate">{feed.url}</p>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleRssFeed(feed.id)}
+                      className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-all ${
+                        feed.active
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
+                          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+                      }`}
+                    >
+                      {feed.active ? 'रोकें' : 'सक्रिय करें'}
+                    </button>
+                    {feed.id !== 'feed-google-news' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`क्या आप ${feed.name} फीड को हटाना चाहते हैं?`)) {
+                            deleteRssFeed(feed.id);
+                          }
+                        }}
+                        className="p-1.5 rounded-xl bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white transition-colors"
+                        title="फीड हटाएं"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -2343,55 +2503,279 @@ export const AdminDashboard = () => {
       )}
 
       {/* ============================================================== */}
-      {/* 5. TRAINS MANAGER */}
+      {/* 5. TRAINS MANAGER WITH RUNNING / CANCELLED 1-TAP CONTROLS */}
       {/* ============================================================== */}
       {activeTab === 'trains' && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-black text-white">ट्रेन समय सारिणी प्रबंधन (Train Manager)</h2>
-              <p className="text-xs text-slate-400">शेखपुरा जंक्शन से गुजरने वाली ट्रेनों की सूची प्रबंधित करें</p>
+              <h2 className="text-base font-black text-white">शेखपुरा जंक्शन ट्रेन परिचालन एवं स्थिति प्रबंधन</h2>
+              <p className="text-xs text-slate-400">ट्रेनों की दैनिक परिचालन स्थिति (Running vs Cancelled) और प्रभावित रूट 1-टैप में नियंत्रित करें</p>
             </div>
             <button
               onClick={() => setShowAddTrainModal(true)}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md active:scale-95"
+              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md active:scale-95 shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>नई ट्रेन जोड़ें</span>
             </button>
           </div>
 
-          <div className="space-y-2.5">
-            {trains.map((t) => (
-              <div
-                key={t.id}
-                className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between"
-              >
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs font-mono font-bold text-indigo-400">#{t.trainNumber}</span>
-                    <h3 className="text-sm font-bold text-white">{t.trainName}</h3>
-                  </div>
-                  <p className="text-xs text-slate-300 mt-0.5">
-                    {t.fromStation} ➔ {t.toStation} ({t.depTime} - {t.arrTime})
-                  </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    दिन: {t.daysOfRun} • {t.platform}
-                  </p>
-                </div>
+          {/* Quick Metrics Bar: Total, Running, Cancelled */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+              <span className="text-[11px] font-bold text-slate-400 block">कुल SHK ट्रेनें</span>
+              <span className="text-lg sm:text-xl font-black text-white font-mono mt-0.5 block">{trains.length}</span>
+            </div>
+            <div className="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-center">
+              <span className="text-[11px] font-bold text-emerald-400 block">🟢 चल रही हैं</span>
+              <span className="text-lg sm:text-xl font-black text-emerald-300 font-mono mt-0.5 block">
+                {trains.filter(t => (t.status || 'running') === 'running').length}
+              </span>
+            </div>
+            <div className="p-3 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-center">
+              <span className="text-[11px] font-bold text-rose-400 block">🔴 आज रद्द ट्रेनें</span>
+              <span className="text-lg sm:text-xl font-black text-rose-300 font-mono mt-0.5 block">
+                {trains.filter(t => t.status === 'cancelled').length}
+              </span>
+            </div>
+          </div>
 
-                <button
-                  onClick={() => {
-                    if (confirm(`क्या आप ${t.trainName} को हटाना चाहते हैं?`)) {
-                      deleteTrain(t.id);
-                    }
-                  }}
-                  className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+          {/* Optional Indian Railways / NTES API Key Settings Slot */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 space-y-2 shadow-xl">
+            <div className="flex items-center space-x-2">
+              <Train className="w-4 h-4 text-indigo-400" />
+              <h3 className="text-xs sm:text-sm font-black text-white">
+                Indian Railways / NTES API Key (वैकल्पिक / Optional)
+              </h3>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              भविष्य में NTES / CRIS रेलवे सर्वर से ऑटो-कैंसिलेशन सिंक करने के लिए अपना API Key यहां सहेजें। वर्तमान में आप नीचे दिए गए 1-टैप टॉगल से किसी भी ट्रेन को सीधे "रद्द" या "चालू" कर सकते हैं।
+            </p>
+            <div className="flex items-center space-x-2 pt-1">
+              <input
+                type="text"
+                value={railwayApiKeyInput}
+                onChange={(e) => setRailwayApiKeyInput(e.target.value)}
+                placeholder="उदा. IR_API_KEY_xxxxxxxxxxxx (वैकल्पिक)"
+                className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => saveTrainSettings({ apiKey: railwayApiKeyInput.trim() })}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all active:scale-95 shadow-md shrink-0"
+              >
+                Key सहेजें
+              </button>
+            </div>
+          </div>
+
+          {/* Train List with 1-Tap Running / Cancelled Toggle */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+              दैनिक ट्रेन स्टेटस नियंत्रक (Fast 1-Tap Running vs Cancelled)
+            </h3>
+
+            {trains.map((t) => {
+              const isCancelled = t.status === 'cancelled';
+              const isEditing = editingTrainCancellation?.id === t.id;
+
+              return (
+                <div
+                  key={t.id}
+                  className={`p-4 rounded-3xl border transition-all space-y-3 ${
+                    isCancelled
+                      ? 'bg-rose-950/20 border-rose-500/50 shadow-lg'
+                      : 'bg-slate-900 border-slate-800'
+                  }`}
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center space-x-2 flex-wrap gap-1">
+                        <span className="text-xs font-mono font-black text-indigo-400 px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/30">
+                          #{t.trainNumber}
+                        </span>
+                        <h4 className="text-sm font-extrabold text-white">
+                          {t.hindiName || t.trainName}
+                        </h4>
+                        <span className="text-xs text-slate-400">({t.trainName})</span>
+                      </div>
+                      <p className="text-xs text-slate-300 mt-1">
+                        {t.fromStation} ➔ {t.toStation} ({t.depTime} - {t.arrTime}) • {t.platform}
+                      </p>
+                    </div>
+
+                    {/* Fast 1-Tap Toggle: Running vs Cancelled */}
+                    <div className="flex items-center space-x-2 self-start sm:self-auto shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isCancelled) {
+                            updateTrainStatus(t.id, 'running');
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1 border ${
+                          !isCancelled
+                            ? 'bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-900/30 font-black ring-2 ring-emerald-500/30'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'
+                        }`}
+                        title="ट्रेन को सामान्य परिचालन में रखें"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>🟢 चालू (Running)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isCancelled) {
+                            setEditingTrainCancellation({
+                              id: t.id,
+                              cancelledRoute: t.cancelledRoute || 'किऊल - शेखपुरा - गया रेलखंड पर रद्द',
+                              cancellationReason: t.cancellationReason || 'ट्रैक दोहरीकरण व सेफ्टी ब्लॉक',
+                              cancellationDate: t.cancellationDate || 'आज'
+                            });
+                            updateTrainStatus(
+                              t.id, 
+                              'cancelled', 
+                              t.cancelledRoute || 'किऊल - शेखपुरा - गया रेलखंड पर रद्द',
+                              t.cancellationReason || 'सुरक्षा एवं तकनीकी कारण',
+                              t.cancellationDate || 'आज'
+                            );
+                          } else {
+                            // Toggle open/close editor
+                            setEditingTrainCancellation(isEditing ? null : {
+                              id: t.id,
+                              cancelledRoute: t.cancelledRoute || 'किऊल - शेखपुरा - गया रेलखंड पर रद्द',
+                              cancellationReason: t.cancellationReason || 'ट्रैक दोहरीकरण व सेफ्टी ब्लॉक',
+                              cancellationDate: t.cancellationDate || 'आज'
+                            });
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1 border ${
+                          isCancelled
+                            ? 'bg-rose-600 text-white border-rose-500 shadow-md shadow-rose-900/30 font-black ring-2 ring-rose-500/40 animate-pulse'
+                            : 'bg-slate-950 text-rose-400 border-rose-900/40 hover:bg-rose-950/40'
+                        }`}
+                        title="ट्रेन को आज रद्द घोषित करें"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>🔴 आज रद्द (Cancelled)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`क्या आप ${t.trainName} को हटाना चाहते हैं?`)) {
+                            deleteTrain(t.id);
+                          }
+                        }}
+                        className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+                        title="ट्रेन हटाएं"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Highlighted Cancellation Editor (Visible when cancelled or editing) */}
+                  {isCancelled && (
+                    <div className="p-3.5 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-xs space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-rose-300 font-black flex items-center space-x-1">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                          <span>कैंसिलेशन कारण एवं प्रभावित सेक्शन:</span>
+                        </span>
+                        <span className="text-[11px] text-rose-400 font-bold">
+                          यह जानकारी यूज़र ऐप में हाईलाइट होगी
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-0.5">प्रभावित रूट (Cancelled Route)</label>
+                          <input
+                            type="text"
+                            value={isEditing ? editingTrainCancellation.cancelledRoute : (t.cancelledRoute || '')}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setEditingTrainCancellation(prev => ({
+                                ...(prev || { id: t.id }),
+                                id: t.id,
+                                cancelledRoute: val,
+                                cancellationReason: prev?.cancellationReason || t.cancellationReason || '',
+                                cancellationDate: prev?.cancellationDate || t.cancellationDate || 'आज'
+                              }));
+                            }}
+                            placeholder="उदा. किऊल - शेखपुरा - गया रूट पर"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-0.5">रद्द होने का कारण (Reason)</label>
+                          <input
+                            type="text"
+                            value={isEditing ? editingTrainCancellation.cancellationReason : (t.cancellationReason || '')}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setEditingTrainCancellation(prev => ({
+                                ...(prev || { id: t.id }),
+                                id: t.id,
+                                cancelledRoute: prev?.cancelledRoute || t.cancelledRoute || '',
+                                cancellationReason: val,
+                                cancellationDate: prev?.cancellationDate || t.cancellationDate || 'आज'
+                              }));
+                            }}
+                            placeholder="उदा. ट्रैक दोहरीकरण कार्य / कोहरा"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-0.5">तारीख (Date)</label>
+                          <div className="flex items-center space-x-1.5">
+                            <input
+                              type="text"
+                              value={isEditing ? editingTrainCancellation.cancellationDate : (t.cancellationDate || 'आज')}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setEditingTrainCancellation(prev => ({
+                                  ...(prev || { id: t.id }),
+                                  id: t.id,
+                                  cancelledRoute: prev?.cancelledRoute || t.cancelledRoute || '',
+                                  cancellationReason: prev?.cancellationReason || t.cancellationReason || '',
+                                  cancellationDate: val
+                                }));
+                              }}
+                              placeholder="आज (Today)"
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const obj = editingTrainCancellation || t;
+                                updateTrainStatus(
+                                  t.id, 
+                                  'cancelled', 
+                                  obj.cancelledRoute || 'किऊल - शेखपुरा - गया रेलखंड पर रद्द',
+                                  obj.cancellationReason || 'सुरक्षा एवं तकनीकी कारण',
+                                  obj.cancellationDate || 'आज'
+                                );
+                                setEditingTrainCancellation(null);
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shrink-0"
+                            >
+                              सहेजें
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -3494,19 +3878,65 @@ doctors,Dr. Manish Kumar,Eye Specialist (नेत्र रोग),Katra Chowk 
                       <span>सोना एवं चांदी दैनिक सर्राफा दर (Bullion Rates)</span>
                     </h3>
                     <p className="text-xs text-slate-400">
-                      शेखपुरा सर्राफा बाजार के दैनिक सोने (24K, 22K, 18K) एवं चांदी के भाव अपडेट करें
+                      स्पॉट मार्केट लाइव फेच करें या शेखपुरा सर्राफा बाजार के दैनिक सोने (24K, 22K, 18K) एवं चांदी के भाव मैनुअल फाइन-ट्यून करें
                     </p>
                   </div>
 
-                  {/* ONE-TAP SAVE BULLION RATES BUTTON */}
-                  <button
-                    type="button"
-                    onClick={handleSaveAllGoldSilverRates}
-                    className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center justify-center space-x-1.5 min-h-[44px] shrink-0"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>सोना-चांदी भाव सहेजें (Save Bullion Rates)</span>
-                  </button>
+                  {/* Actions: Auto-Toggle, Fetch Live, and Save All */}
+                  <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+                    {/* Auto-Update ON/OFF Toggle */}
+                    <button
+                      type="button"
+                      onClick={() => setAutoBullionEnabled(!autoBullionEnabled)}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 border active:scale-95 ${
+                        autoBullionEnabled
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm'
+                          : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-750'
+                      }`}
+                      title="दैनिक Vercel Cron ऑटो-अपडेट को चालू/बंद करें"
+                    >
+                      <span className={`w-2 h-2 rounded-full ${autoBullionEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`}></span>
+                      <span>{autoBullionEnabled ? '🟢 ऑटो-सिंक चालू' : '⚪ केवल मैनुअल'}</span>
+                    </button>
+
+                    {/* FETCH LIVE RATE NOW BUTTON */}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const synced = await syncBullionRatesNow(true);
+                        if (synced && synced.items) {
+                          setGoldSilverTable(synced.items);
+                          if (synced.lastUpdated) {
+                            setGoldSilverTimeInput(synced.lastUpdated);
+                          }
+                        }
+                      }}
+                      disabled={isSyncingBullion}
+                      className="px-3.5 py-2 rounded-xl bg-sky-600/30 hover:bg-sky-600 text-sky-200 hover:text-white border border-sky-500/40 font-black text-xs shadow-md active:scale-95 transition-all flex items-center space-x-1.5 disabled:opacity-50"
+                      title="स्पॉट एक्सचेंज और USD-INR से लाइव भारतीय भाव फेच करें"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isSyncingBullion ? 'animate-spin text-amber-400' : 'text-sky-300'}`} />
+                      <span>{isSyncingBullion ? 'फेच हो रहा...' : '⚡ लाइव भाव फेच करें'}</span>
+                    </button>
+
+                    {/* ONE-TAP SAVE BULLION RATES BUTTON */}
+                    <button
+                      type="button"
+                      onClick={handleSaveAllGoldSilverRates}
+                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center justify-center space-x-1.5 shrink-0"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>भाव सहेजें (Save)</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Calculation Info Banner */}
+                <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-300 flex items-start space-x-2">
+                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">
+                    <strong>ऑटो-कैलकुलेशन नियम:</strong> "लाइव भाव फेच करें" दबाने पर अंतरराष्ट्रीय XAU/XAG स्पॉट और USD-INR एक्सचेंज दर लेकर, भारतीय आयात शुल्क (6%) + GST (3%) और रिटेल मार्जिन जोड़कर 24K, 22K, 18K व चांदी की दरें नीचे टेबल में भर दी जाती हैं। आप किसी भी दर को अपनी स्थानीय दुकान के अनुसार बदलकर "भाव सहेजें" पर क्लिक कर सकते हैं।
+                  </p>
                 </div>
 
                 {/* Timestamp Bar */}

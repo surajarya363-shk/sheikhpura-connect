@@ -337,17 +337,13 @@ export const HomeDashboard = () => {
                         </div>
                       </div>
                       <div className="flex items-center space-x-1.5">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            window.open(`https://www.google.com/search?q=where+is+my+train+${t.trainNumber}`, '_blank', 'noopener,noreferrer');
-                          }}
-                          className="px-2 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-[10px] font-bold flex items-center space-x-1 transition-all"
-                          title="Where is My Train में लाइव देखें"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                          <span>Live</span>
-                        </button>
+                        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                          t.status === 'cancelled'
+                            ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                            : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                        }`}>
+                          {t.status === 'cancelled' ? '🔴 रद्द' : '🟢 चालू'}
+                        </span>
                       </div>
                     </div>
                   ))}

@@ -22,11 +22,23 @@ import {
   Eye,
   Maximize2,
   ExternalLink,
-  ShieldCheck
+  ShieldCheck,
+  Bookmark,
+  BookmarkCheck
 } from 'lucide-react';
 
 export const LocalNews = () => {
-  const { news, autoFetchNewsNow, isAutoSyncingNews, lastNewsSyncTime, language } = useApp();
+  const { 
+    news, 
+    autoFetchNewsNow, 
+    isAutoSyncingNews, 
+    lastNewsSyncTime, 
+    language,
+    savedNewsIds,
+    toggleSaveNews,
+    isNewsSaved
+  } = useApp();
+
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [newsSearch, setNewsSearch] = useState('');
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -36,17 +48,24 @@ export const LocalNews = () => {
   const approvedNews = news.filter(n => n.status === 'approved');
 
   const categories = [
-    'ALL',
-    'विकास / Infrastructure',
-    'यातायात / Roads',
-    'स्वास्थ्य / Health',
-    'कृषि / Agriculture',
-    'जनसमस्या / Civic Issue',
-    'शहर का कार्यक्रम / City Event'
+    { id: 'ALL', label: 'सभी समाचार' },
+    { id: 'SAVED', label: `🔖 संभाले गए (${savedNewsIds.length})` },
+    { id: 'विकास / Infrastructure', label: 'विकास / Infrastructure' },
+    { id: 'यातायात / Roads', label: 'यातायात / Roads' },
+    { id: 'स्वास्थ्य / Health', label: 'स्वास्थ्य / Health' },
+    { id: 'कृषि / Agriculture', label: 'कृषि / Agriculture' },
+    { id: 'जनसमस्या / Civic Issue', label: 'जनसमस्या / Civic Issue' },
+    { id: 'शहर का कार्यक्रम / City Event', label: 'शहर का कार्यक्रम' }
   ];
 
   const filteredNews = approvedNews.filter(item => {
-    const matchesCat = selectedCategory === 'ALL' || item.category === selectedCategory;
+    // Saved filter check
+    if (selectedCategory === 'SAVED') {
+      if (!savedNewsIds.includes(item.id)) return false;
+    } else if (selectedCategory !== 'ALL') {
+      if (item.category !== selectedCategory) return false;
+    }
+
     const q = newsSearch.trim().toLowerCase();
     const matchesSearch = !q ||
       item.headline.toLowerCase().includes(q) ||
@@ -55,7 +74,7 @@ export const LocalNews = () => {
       item.category.toLowerCase().includes(q) ||
       (item.sourceName && item.sourceName.toLowerCase().includes(q));
 
-    return matchesCat && matchesSearch;
+    return matchesSearch;
   });
 
   const handleShare = (item) => {
@@ -87,7 +106,7 @@ export const LocalNews = () => {
               शेख़पुरा बुलेटिन & नागरिक रिपोर्ट
             </h1>
             <p className="text-xs text-slate-300 mt-0.5">
-              विकास कार्य, सड़क, बिजली, स्वास्थ्य और शहर की ताज़ा जनसमस्याएं।
+              गूगल न्यूज़, फेसबुक पेज व नागरिक रिपोर्टरों से ताज़ा स्थानीय खबरें।
             </p>
           </div>
 
@@ -97,10 +116,10 @@ export const LocalNews = () => {
               onClick={() => autoFetchNewsNow(true)}
               disabled={isAutoSyncingNews}
               className="flex items-center space-x-1.5 px-3 py-2 rounded-2xl bg-sky-600/30 hover:bg-sky-600 text-sky-200 hover:text-white border border-sky-500/40 text-xs font-bold shadow-md active:scale-95 transition-all disabled:opacity-50"
-              title="Auto-fetch latest news for Sheikhpura"
+              title="Google News व Facebook Feeds से ताज़ा समाचार सिंक करें"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isAutoSyncingNews ? 'animate-spin text-amber-400' : 'text-sky-300'}`} />
-              <span>{isAutoSyncingNews ? 'ऑटो-अपडेट हो रहा...' : 'ऑटो समाचार ताज़ा करें'}</span>
+              <span>{isAutoSyncingNews ? 'सिंक हो रहा...' : 'ऑटो-सिंक ताज़ा करें'}</span>
             </button>
 
             <button
@@ -126,37 +145,66 @@ export const LocalNews = () => {
         </div>
       </div>
 
-      {/* Category Filter Pills */}
+      {/* Category & Saved News Filter Pills */}
       <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-none">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
-              selectedCategory === cat
-                ? 'bg-sky-600 text-white border-sky-500 shadow-md shadow-sky-600/30'
-                : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
+        {categories.map((cat) => {
+          const isSelected = selectedCategory === cat.id;
+          const isSavedTab = cat.id === 'SAVED';
+
+          return (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border flex items-center space-x-1.5 ${
+                isSelected
+                  ? isSavedTab
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20 font-black'
+                    : 'bg-sky-600 text-white border-sky-500 shadow-md shadow-sky-600/30 font-bold'
+                  : isSavedTab
+                    ? 'bg-slate-900 text-amber-300 border-amber-500/30 hover:bg-slate-800'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+              }`}
+            >
+              {isSavedTab && <Bookmark className="w-3.5 h-3.5" />}
+              <span>{cat.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* News Feed Cards */}
       <div className="space-y-4">
         {filteredNews.length === 0 ? (
           <div className="text-center py-12 bg-slate-900/60 rounded-3xl border border-slate-800 p-6">
-            <Newspaper className="w-10 h-10 text-slate-600 mx-auto mb-2" />
-            <h3 className="text-sm font-bold text-white">कोई समाचार उपलब्ध नहीं</h3>
-            <p className="text-xs text-slate-400 mt-1">
-              ताज़ा खबरें पाने के लिए ऊपर "ऑटो समाचार ताज़ा करें" पर क्लिक करें।
-            </p>
+            {selectedCategory === 'SAVED' ? (
+              <>
+                <Bookmark className="w-10 h-10 text-amber-500/50 mx-auto mb-2" />
+                <h3 className="text-sm font-bold text-white">कोई सेव की गई खबर नहीं है</h3>
+                <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                  आप किसी भी समाचार के नीचे <strong>"🔖 सेव"</strong> बटन दबाकर उसे यहां बाद में पढ़ने के लिए सहेज सकते हैं (लॉगिन की आवश्यकता नहीं है)।
+                </p>
+                <button
+                  onClick={() => setSelectedCategory('ALL')}
+                  className="mt-3 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all"
+                >
+                  सभी समाचार देखें
+                </button>
+              </>
+            ) : (
+              <>
+                <Newspaper className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="text-sm font-bold text-white">कोई समाचार उपलब्ध नहीं</h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  ताज़ा खबरें पाने के लिए ऊपर "ऑटो-सिंक ताज़ा करें" पर क्लिक करें।
+                </p>
+              </>
+            )}
           </div>
         ) : (
           filteredNews.map((item) => {
             const isLiked = likedArticles[item.id];
             const currentLikes = (item.likes || 0) + (isLiked ? 1 : 0);
+            const isSaved = isNewsSaved(item.id);
 
             return (
               <article
@@ -177,16 +225,33 @@ export const LocalNews = () => {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
                     
-                    <div className="absolute top-3 left-3 flex items-center space-x-1.5">
+                    <div className="absolute top-3 left-3 flex items-center space-x-1.5 flex-wrap gap-1">
                       <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md text-sky-300 border border-slate-700 shadow-md">
                         {item.category}
                       </span>
                       {item.isAutoFetched && (
                         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/85 backdrop-blur-md text-white shadow-sm flex items-center space-x-1">
                           <Zap className="w-3 h-3" />
-                          <span>ऑटो-अपडेट</span>
+                          <span>ऑटो-सिंक</span>
                         </span>
                       )}
+                    </div>
+
+                    <div className="absolute top-3 right-3">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSaveNews(item.id);
+                        }}
+                        className={`p-2 rounded-xl backdrop-blur-md border shadow-md transition-all active:scale-90 ${
+                          isSaved
+                            ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
+                            : 'bg-slate-950/80 text-white border-slate-700 hover:bg-slate-900'
+                        }`}
+                        title={isSaved ? "सेव्ड खबर से हटाएं" : "बाद में पढ़ने के लिए सेव करें"}
+                      >
+                        <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-slate-950' : ''}`} />
+                      </button>
                     </div>
 
                     <div className="absolute bottom-3 right-3">
@@ -213,20 +278,20 @@ export const LocalNews = () => {
                       </span>
                       <span className="flex items-center space-x-1 text-slate-400">
                         <User className="w-3 h-3 text-slate-500" />
-                        <span className="text-[11px]">{item.author}</span>
+                        <span className="text-[11px] truncate max-w-[120px]">{item.author}</span>
                       </span>
                     </div>
 
-                    {/* Trusted Facebook Source Attribution Badge */}
+                    {/* Source Attribution Badge */}
                     {item.sourceName && (
                       <div className="flex items-center flex-wrap gap-1.5 mb-2.5">
                         <div className="inline-flex items-center space-x-1.5 text-xs text-sky-200 bg-sky-950/70 border border-sky-800/60 px-2.5 py-1 rounded-xl shadow-sm">
                           <FacebookIcon className="w-3.5 h-3.5 text-[#1877F2] flex-shrink-0" />
-                          <span className="font-bold text-[11px] truncate max-w-[220px] sm:max-w-none">
+                          <span className="font-bold text-[11px] truncate max-w-[200px] sm:max-w-none">
                             स्रोत: {item.sourceName}
                           </span>
                           {item.isTrustedSource && (
-                            <span className="flex items-center text-emerald-400 text-[10px] font-black pl-0.5" title="सत्यापित फेसबुक पेज / Trusted Source">
+                            <span className="flex items-center text-emerald-400 text-[10px] font-black pl-0.5" title="सत्यापित स्रोत / Trusted Source">
                               <CheckCircle2 className="w-3 h-3 mr-0.5" />
                               सत्यापित
                             </span>
@@ -239,9 +304,9 @@ export const LocalNews = () => {
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center space-x-1 text-[11px] font-bold text-sky-300 hover:text-white bg-slate-800/80 hover:bg-sky-600 px-2.5 py-1 rounded-xl border border-slate-700 hover:border-sky-500 transition-colors active:scale-95 shadow-sm"
-                            title="मूल फेसबुक पोस्ट देखें"
+                            title="मूल खबर या पोस्ट लिंक देखें"
                           >
-                            <span>मूल फेसबुक पोस्ट देखें ➔</span>
+                            <span>मूल लिंक ↗</span>
                           </a>
                         )}
                       </div>
@@ -273,26 +338,43 @@ export const LocalNews = () => {
                     </button>
                   </div>
 
-                  {/* Actions: Likes & Share */}
-                  <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
-                    <button
-                      onClick={() => toggleLike(item.id)}
-                      className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                        isLiked
-                          ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
-                          : 'bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700'
-                      }`}
-                    >
-                      <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
-                      <span>{currentLikes} Likes</span>
-                    </button>
+                  {/* Actions: Likes, Save & WhatsApp Share */}
+                  <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                    <div className="flex items-center space-x-1.5">
+                      {/* Likes button */}
+                      <button
+                        onClick={() => toggleLike(item.id)}
+                        className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                          isLiked
+                            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                            : 'bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700'
+                        }`}
+                      >
+                        <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                        <span>{currentLikes}</span>
+                      </button>
+
+                      {/* Bookmark / Save Button */}
+                      <button
+                        onClick={() => toggleSaveNews(item.id)}
+                        className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                          isSaved
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm'
+                            : 'bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700'
+                        }`}
+                        title={isSaved ? "सेव की गई खबरों से हटाएं" : "बाद में पढ़ने के लिए सेव करें"}
+                      >
+                        <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-amber-400 text-amber-400' : ''}`} />
+                        <span>{isSaved ? 'सेव्ड' : 'सेव करें'}</span>
+                      </button>
+                    </div>
 
                     <button
                       onClick={() => handleShare(item)}
-                      className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold transition-all active:scale-95 shadow-sm"
+                      className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold transition-all active:scale-95 shadow-sm"
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      <span>WhatsApp शेयर</span>
+                      <span>WhatsApp</span>
                     </button>
                   </div>
                 </div>

@@ -79,7 +79,25 @@ export const AppProvider = ({ children }) => {
 
   const [trains, setTrains] = useState(() => {
     const saved = localStorage.getItem('shk_trains');
-    return saved ? JSON.parse(saved) : initialTrains;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        const hasOldTrains = parsed.some(t => t.trainNumber === '13331' || t.trainNumber === '18625' || t.trainNumber === '18626');
+        if (hasOldTrains) {
+          return initialTrains;
+        }
+        return parsed.map(t => ({
+          ...t,
+          status: t.status || 'running',
+          cancelledRoute: t.cancelledRoute || '',
+          cancellationReason: t.cancellationReason || '',
+          cancellationDate: t.cancellationDate || ''
+        }));
+      } catch {
+        return initialTrains;
+      }
+    }
+    return initialTrains;
   });
 
   const [directory, setDirectory] = useState(() => {
@@ -342,6 +360,93 @@ export const AppProvider = ({ children }) => {
     return localStorage.getItem('shk_last_news_sync') || 'Just now';
   });
 
+  // User Saved News / Bookmarks (Stored in localStorage, no login required)
+  const [savedNewsIds, setSavedNewsIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_saved_news_ids');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleSaveNews = (newsId) => {
+    setSavedNewsIds(prev => {
+      const exists = prev.includes(newsId);
+      const next = exists ? prev.filter(id => id !== newsId) : [...prev, newsId];
+      localStorage.setItem('shk_saved_news_ids', JSON.stringify(next));
+      showToast(exists ? "खबर सेव सूची से हटाई गई" : "खबर सुरक्षित सहेजी गई (Saved)!", "info");
+      return next;
+    });
+  };
+
+  const isNewsSaved = (newsId) => savedNewsIds.includes(newsId);
+
+  // External RSS / Facebook Feeds Management
+  const [rssFeeds, setRssFeeds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_rss_feeds');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [
+      {
+        id: "feed-google-news",
+        name: "Google News Sheikhpura (दैनिक भास्कर / प्रभात खबर / लाइव हिंदुस्तान)",
+        url: "https://news.google.com/rss/search?q=Sheikhpura+Bihar&hl=hi&gl=IN&ceid=IN:hi",
+        active: true,
+        type: "google_news"
+      },
+      {
+        id: "feed-fb-dist-admin",
+        name: "District Administration Sheikhpura (Official Facebook Page)",
+        url: "https://openrss.org/facebook/districtadmin.sheikhpura",
+        active: true,
+        type: "facebook_rss"
+      },
+      {
+        id: "feed-fb-shk-live",
+        name: "Sheikhpura Live News (Verified Facebook Page)",
+        url: "https://openrss.org/facebook/sheikhpuralivenews",
+        active: false,
+        type: "facebook_rss"
+      }
+    ];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_rss_feeds', JSON.stringify(rssFeeds));
+  }, [rssFeeds]);
+
+  // Auto Bullion Rates Sync State
+  const [autoBullionEnabled, setAutoBullionEnabled] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_auto_bullion');
+      return saved !== null ? JSON.parse(saved) : true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_auto_bullion', JSON.stringify(autoBullionEnabled));
+  }, [autoBullionEnabled]);
+
+  const [isSyncingBullion, setIsSyncingBullion] = useState(false);
+
+  // Train Settings (e.g. optional Indian Railways / NTES API key)
+  const [trainSettings, setTrainSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_train_settings');
+      return saved ? JSON.parse(saved) : { apiKey: '' };
+    } catch {
+      return { apiKey: '' };
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_train_settings', JSON.stringify(trainSettings));
+  }, [trainSettings]);
+
   const [liveWeather, setLiveWeather] = useState({
     temp: 24,
     windSpeed: 8,
@@ -483,26 +588,56 @@ export const AppProvider = ({ children }) => {
     }
   }, []);
 
-  // --- AUTOMATION 3: AUTOMATED LOCAL NEWS FETCHER ---
+  // --- AUTOMATION 3: AUTOMATED LOCAL NEWS FETCHER WITH AUTO-REMOVE SYNC ---
   const autoFetchNewsNow = useCallback(async (isManualTrigger = false) => {
     setIsAutoSyncingNews(true);
     try {
-      const freshItems = await fetchAutomatedNewsUpdates(news);
-      if (freshItems.length > 0) {
-        setNews(prev => [...freshItems, ...prev]);
+      const result = await fetchAutomatedNewsUpdates(news, rssFeeds);
+      let addedCount = 0;
+      let removedCount = 0;
+
+      if (result.newItems && result.newItems.length > 0) {
+        setNews(prev => [...result.newItems, ...prev]);
+        addedCount = result.newItems.length;
 
         if (isFirebaseConfigured && db) {
-          for (const item of freshItems) {
-            await setDoc(doc(db, "news", item.id), item);
+          for (const item of result.newItems) {
+            try {
+              await setDoc(doc(db, "news", item.id), item);
+            } catch (err) {
+              console.warn("Firestore auto news push failed:", err);
+            }
           }
         }
-        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        setLastNewsSyncTime(timeNow);
-        localStorage.setItem('shk_last_news_sync', timeNow);
-        showToast(`⚡ ऑटो-अपडेट: ${freshItems.length} नई स्थानीय खबरें स्वतः अपडेट हुईं!`, "success");
-      } else {
-        if (isManualTrigger) {
-          showToast("आपकी सभी खबरें पहले से नवीनतम (Up to date) हैं!", "info");
+      }
+
+      // AUTO-REMOVE SYNC LOGIC:
+      // If a post was deleted/removed from the source RSS or Facebook feed, automatically delete it from app
+      if (result.itemsToRemove && result.itemsToRemove.length > 0) {
+        const removeSet = new Set(result.itemsToRemove);
+        setNews(prev => prev.filter(n => !removeSet.has(n.id)));
+        removedCount = result.itemsToRemove.length;
+
+        if (isFirebaseConfigured && db) {
+          for (const remId of result.itemsToRemove) {
+            try {
+              await deleteDoc(doc(db, "news", remId));
+            } catch (err) {
+              console.warn("Firestore auto-remove item failed:", err);
+            }
+          }
+        }
+      }
+
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setLastNewsSyncTime(timeNow);
+      localStorage.setItem('shk_last_news_sync', timeNow);
+
+      if (isManualTrigger) {
+        if (addedCount > 0 || removedCount > 0) {
+          showToast(`⚡ सिंक पूर्ण: ${addedCount} नई खबरें जोड़ी गईं, ${removedCount} पुरानी खबरें स्वतः हटाई गईं।`, "success");
+        } else {
+          showToast("आपकी सभी खबरें पहले से नवीनतम एवं सिंक हैं!", "info");
         }
       }
     } catch (err) {
@@ -513,7 +648,43 @@ export const AppProvider = ({ children }) => {
     } finally {
       setIsAutoSyncingNews(false);
     }
-  }, [news]);
+  }, [news, rssFeeds]);
+
+  // --- AUTOMATION 4: AUTO-UPDATING GOLD & SILVER BULLION RATES ---
+  const syncBullionRatesNow = useCallback(async (isManualTrigger = false) => {
+    setIsSyncingBullion(true);
+    try {
+      const res = await fetch('/api/sync-rates');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.rates) {
+          setGoldSilverRates(data.rates);
+          localStorage.setItem('shk_gold_silver_rates', JSON.stringify(data.rates));
+
+          if (isFirebaseConfigured && db) {
+            try {
+              await setDoc(doc(db, "settings", "goldSilverRates"), data.rates);
+            } catch (e) {
+              console.warn("Firestore goldSilverRates sync failed:", e.message);
+            }
+          }
+
+          if (isManualTrigger) {
+            showToast("सोना एवं चांदी के लाइव भाव सफलतापूर्वक अपडेट हुए!", "success");
+          }
+          return data.rates;
+        }
+      }
+    } catch (err) {
+      console.warn("syncBullionRatesNow error:", err);
+      if (isManualTrigger) {
+        showToast("लाइव भाव फेच करने में समस्या आई, कृपया मैनुअल सहेजें।", "error");
+      }
+    } finally {
+      setIsSyncingBullion(false);
+    }
+    return null;
+  }, []);
 
   // Initial auto weather check
   useEffect(() => {
@@ -912,6 +1083,106 @@ export const AppProvider = ({ children }) => {
       }
     }
     showToast("ट्रेन शेड्यूल हटा दिया गया।", "info");
+  };
+
+  const updateTrainStatus = async (trainId, status, cancelledRoute = '', cancellationReason = '', cancellationDate = '') => {
+    assertAdminPrivilege("ट्रेन स्थिति बदलना");
+    const updated = trains.map(t => {
+      if (t.id === trainId) {
+        return {
+          ...t,
+          status,
+          cancelledRoute: status === 'cancelled' ? (cancelledRoute || 'किऊल - शेखपुरा - गया रेलखंड पर रद्द') : '',
+          cancellationReason: status === 'cancelled' ? (cancellationReason || 'सुरक्षा एवं तकनीकी कारण') : '',
+          cancellationDate: status === 'cancelled' ? (cancellationDate || 'आज') : ''
+        };
+      }
+      return t;
+    });
+
+    setTrains(updated);
+    localStorage.setItem('shk_trains', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        const target = updated.find(t => t.id === trainId);
+        if (target) {
+          await setDoc(doc(db, "trains", trainId), target);
+        }
+      } catch (err) {
+        console.error("Firestore updateTrainStatus error:", err);
+      }
+    }
+
+    showToast(status === 'cancelled' ? "ट्रेन को 'आज रद्द' चिह्नित किया गया।" : "ट्रेन स्थिति 'सामान्य परिचालन' सहेजी गई।", "info");
+  };
+
+  const updateTrain = async (trainId, trainData) => {
+    assertAdminPrivilege("ट्रेन संपादन");
+    const updated = trains.map(t => t.id === trainId ? { ...t, ...trainData } : t);
+    setTrains(updated);
+    localStorage.setItem('shk_trains', JSON.stringify(updated));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        const target = updated.find(t => t.id === trainId);
+        if (target) {
+          await setDoc(doc(db, "trains", trainId), target);
+        }
+      } catch (err) {
+        console.error("Firestore updateTrain error:", err);
+      }
+    }
+    showToast("ट्रेन विवरण अपडेट किया गया!", "success");
+  };
+
+  const saveTrainSettings = async (settings) => {
+    assertAdminPrivilege("ट्रेन सेटिंग्स सहेजना");
+    setTrainSettings(settings);
+    localStorage.setItem('shk_train_settings', JSON.stringify(settings));
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "settings", "trainSettings"), settings);
+      } catch (e) {
+        console.warn("Firestore saveTrainSettings:", e.message);
+      }
+    }
+    showToast("रेलवे API सेटिंग्स सहेजी गईं!", "success");
+  };
+
+  // --- RSS & Facebook Feeds Management ---
+  const addRssFeed = (feed) => {
+    assertAdminPrivilege("RSS फीड जोड़ना");
+    const newFeed = {
+      ...feed,
+      id: feed.id || `feed-${Date.now()}`,
+      active: feed.active !== false
+    };
+    setRssFeeds(prev => {
+      const updated = [...prev, newFeed];
+      localStorage.setItem('shk_rss_feeds', JSON.stringify(updated));
+      return updated;
+    });
+    showToast("नया RSS फीड जोड़ा गया!", "success");
+  };
+
+  const deleteRssFeed = (feedId) => {
+    assertAdminPrivilege("RSS फीड हटाना");
+    setRssFeeds(prev => {
+      const updated = prev.filter(f => f.id !== feedId);
+      localStorage.setItem('shk_rss_feeds', JSON.stringify(updated));
+      return updated;
+    });
+    showToast("RSS फीड हटाया गया।", "info");
+  };
+
+  const toggleRssFeed = (feedId) => {
+    assertAdminPrivilege("RSS फीड सक्रिय/निष्क्रिय");
+    setRssFeeds(prev => {
+      const updated = prev.map(f => f.id === feedId ? { ...f, active: !f.active } : f);
+      localStorage.setItem('shk_rss_feeds', JSON.stringify(updated));
+      return updated;
+    });
   };
 
   // --- Directory & Blood Donors Operations ---
@@ -2082,6 +2353,25 @@ export const AppProvider = ({ children }) => {
 
       addTrain,
       deleteTrain,
+      updateTrainStatus,
+      updateTrain,
+      trainSettings,
+      saveTrainSettings,
+
+      // Saved News / Bookmarks & RSS Feeds exports
+      savedNewsIds,
+      toggleSaveNews,
+      isNewsSaved,
+      rssFeeds,
+      addRssFeed,
+      deleteRssFeed,
+      toggleRssFeed,
+
+      // Auto Bullion Sync exports
+      autoBullionEnabled,
+      setAutoBullionEnabled,
+      isSyncingBullion,
+      syncBullionRatesNow,
 
       addDirectoryItem,
       deleteDirectoryItem,

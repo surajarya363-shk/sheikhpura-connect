@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatTimeAgo } from '../utils/timeAgo';
 import { FacebookIcon } from './common/FacebookIcon';
+import { useApp } from '../context/AppContext';
 import { 
   X, 
   Calendar, 
@@ -14,12 +15,15 @@ import {
   MessageCircle,
   Eye,
   ShieldCheck,
-  ExternalLink
+  ExternalLink,
+  Bookmark
 } from 'lucide-react';
 
 export const NewsReaderModal = ({ article, isOpen, onClose, onToggleLike, isLiked }) => {
+  const { toggleSaveNews, isNewsSaved } = useApp();
   if (!isOpen || !article) return null;
 
+  const isSaved = isNewsSaved(article.id);
   const currentLikes = (article.likes || 0) + (isLiked ? 1 : 0);
 
   const handleShare = () => {
@@ -168,25 +172,38 @@ export const NewsReaderModal = ({ article, isOpen, onClose, onToggleLike, isLike
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-3">
+        <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2.5">
           <button
             onClick={() => onToggleLike(article.id)}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all active:scale-95 ${
+            className={`flex items-center space-x-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all active:scale-95 ${
               isLiked
                 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
                 : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700'
             }`}
           >
             <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
-            <span>{currentLikes} पसंद (Likes)</span>
+            <span>{currentLikes}</span>
+          </button>
+
+          <button
+            onClick={() => toggleSaveNews(article.id)}
+            className={`flex items-center space-x-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all active:scale-95 ${
+              isSaved
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm'
+                : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700'
+            }`}
+            title={isSaved ? "सेव्ड सूची से हटाएं" : "सेव करें"}
+          >
+            <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-amber-400 text-amber-400' : ''}`} />
+            <span>{isSaved ? 'सेव्ड (Saved)' : 'सेव करें'}</span>
           </button>
 
           <button
             onClick={handleShare}
-            className="flex-1 flex items-center justify-center space-x-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/25 active:scale-95 transition-all"
+            className="flex-1 flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/25 active:scale-95 transition-all"
           >
             <Share2 className="w-4 h-4" />
-            <span>WhatsApp पर शेयर करें</span>
+            <span>WhatsApp शेयर</span>
           </button>
         </div>
       </div>
