@@ -102,12 +102,34 @@ export const AppProvider = ({ children }) => {
 
   const [directory, setDirectory] = useState(() => {
     const saved = localStorage.getItem('shk_directory');
-    return saved ? JSON.parse(saved) : initialDirectory;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.map(item => {
+          const init = initialDirectory.find(d => d.id === item.id);
+          return init ? { ...item, verified: init.verified } : item;
+        });
+      } catch {
+        return initialDirectory;
+      }
+    }
+    return initialDirectory;
   });
 
   const [bloodDonors, setBloodDonors] = useState(() => {
     const saved = localStorage.getItem('shk_blood_donors');
-    return saved ? JSON.parse(saved) : initialBloodDonors;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.map(item => {
+          const init = initialBloodDonors.find(d => d.id === item.id);
+          return init ? { ...item, verified: init.verified } : item;
+        });
+      } catch {
+        return initialBloodDonors;
+      }
+    }
+    return initialBloodDonors;
   });
 
   const [news, setNews] = useState(() => {
@@ -574,13 +596,23 @@ export const AppProvider = ({ children }) => {
           title: `मौसम चेतावनी (${data.condition} • ${data.temp}°C)`,
           message: data.advisoryMsg,
           issuedAt: new Date().toLocaleString(),
-          issuedBy: "मौसम विज्ञान केंद्र एवं आपदा प्रबंधन विभाग, शेखपुरा"
+          issuedBy: "मौसम विज्ञान केंद्र एवं आपदा प्रबंधन विभाग, शेखपुरा",
+          isWeatherAlert: true,
+          createdAt: Date.now()
         };
         setCityAlert(weatherAlert);
         if (isFirebaseConfigured && db) {
           setDoc(doc(db, "settings", "cityAlert"), weatherAlert);
         }
         showToast("⚡ मौसम चेतावनी अलर्ट स्वतः लागू किया गया!", "info");
+      } else if (!data.isAdvisoryNeeded) {
+        // Auto-expire weather alert if current conditions are clear and normal
+        setCityAlert(prev => {
+          if (prev && (prev.isWeatherAlert || prev.title?.includes('मौसम') || prev.title?.includes('कोहरा') || prev.message?.includes('कोहरा'))) {
+            return { ...prev, active: false };
+          }
+          return prev;
+        });
       }
       return data;
     } catch (err) {

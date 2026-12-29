@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sheikhpura-connect-v2';
+const CACHE_NAME = 'sheikhpura-connect-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -9,22 +9,24 @@ const STATIC_ASSETS = [
   '/apple-touch-icon.png'
 ];
 
-// Install Event - Pre-cache shell assets
+// Install Event: Call self.skipWaiting() to activate immediately
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(STATIC_ASSETS);
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
-// Activate Event - Clean up stale caches
+// Activate Event: Claim clients and delete old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
+            console.log('[SW] Deleting old cache:', key);
             return caches.delete(key);
           }
         })
@@ -33,19 +35,50 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch Event - Stale-while-revalidate / Cache First for static, Network First for navigation
+// Fetch Event
 self.addEventListener('fetch', (event) => {
-  // Ignore non-GET requests
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // If requesting static assets, JS/CSS bundles, icons, or Google fonts
+  // Bypass cache completely for version.json and API routes
+  if (url.pathname.includes('version.json') || url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
+
+  // Network First for Navigation / HTML requests
+  if (
+    event.request.mode === 'navigate' || 
+    event.request.destination === 'document' || 
+    url.pathname === '/' || 
+    url.pathname === '/index.html'
+  ) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cached = await caches.match(event.request);
+          if (cached) return cached;
+          return (await caches.match('/index.html')) || (await caches.match('/'));
+        })
+    );
+    return;
+  }
+
+  // Assets (JS, CSS, fonts, images) - Stale-While-Revalidate / Cache First with background update
   if (
     (url.origin === self.location.origin && (
       url.pathname.startsWith('/assets/') || 
       url.pathname.endsWith('.png') || 
       url.pathname.endsWith('.svg') || 
-      url.pathname.endsWith('.json') ||
       url.pathname.endsWith('.js') ||
       url.pathname.endsWith('.css')
     )) ||
@@ -63,35 +96,14 @@ self.addEventListener('fetch', (event) => {
             });
           }
           return networkResponse;
-        }).catch(() => {
-          // If offline and request is an image, could return fallback or nothing
-          return cachedResponse;
-        });
+        }).catch(() => cachedResponse);
       })
     );
     return;
   }
 
-  // Network First with Cache Fallback for HTML navigation (Ensures offline emergency contacts & schedules work)
+  // Default fallback
   event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
-        }
-        return networkResponse;
-      })
-      .catch(async () => {
-        const cached = await caches.match(event.request);
-        if (cached) return cached;
-        // Fallback to cached index.html for SPA routes
-        if (event.request.mode === 'navigate') {
-          const indexFallback = await caches.match('/index.html') || await caches.match('/');
-          if (indexFallback) return indexFallback;
-        }
-      })
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });

@@ -69,6 +69,9 @@ export const HomeDashboard = () => {
     liveWeather,
     founderInfo,
     setShowAboutModal,
+    userAuth,
+    setShowUserAuthModal,
+    setShowUserProfileModal,
     language,
     t
   } = useApp();
@@ -126,14 +129,14 @@ export const HomeDashboard = () => {
 
   // Section Selector Pills
   const homeSections = [
-    { id: 'all', label: language === 'hi' ? '🌟 मुख्य सेवाएं' : '🌟 Overview', icon: '🌟', feature: null },
-    { id: 'buses', label: language === 'hi' ? '🚌 बस & ट्रेन' : '🚌 Buses & Trains', icon: '🚌', feature: 'buses' },
-    { id: 'cabs', label: language === 'hi' ? '🚖 लोकल सवारी (कैब/ऑटो)' : '🚖 Cabs & Auto', icon: '🚖', feature: 'localRides' },
-    { id: 'rates', label: language === 'hi' ? '🌾 मंडी & सर्राफा' : '🌾 Mandi & Gold', icon: '🌾', feature: 'mandi' },
-    { id: 'emergency', label: language === 'hi' ? '🚨 आपातकाल & मदद' : '🚨 SOS & Help', icon: '🚨', feature: 'emergencySOS' },
-    { id: 'directory', label: language === 'hi' ? '🏥 डॉक्टर्स & दवा' : '🏥 Doctors & Medical', icon: '🏥', feature: 'directory' },
-    { id: 'education', label: language === 'hi' ? '🏫 स्कूल & छात्र' : '🏫 Schools & Students', icon: '🏫', feature: 'schools' },
-    { id: 'news', label: language === 'hi' ? '📰 ताज़ा समाचार' : '📰 News', icon: '📰', feature: 'news' }
+    { id: 'all', label: language === 'hi' ? 'मुख्य सेवाएं' : 'Overview', icon: '🌟', feature: null },
+    { id: 'buses', label: language === 'hi' ? 'बस & ट्रेन' : 'Buses & Trains', icon: '🚌', feature: 'buses' },
+    { id: 'cabs', label: language === 'hi' ? 'लोकल सवारी (कैब/ऑटो)' : 'Cabs & Auto', icon: '🚖', feature: 'localRides' },
+    { id: 'rates', label: language === 'hi' ? 'मंडी & सर्राफा' : 'Mandi & Gold', icon: '🌾', feature: 'mandi' },
+    { id: 'emergency', label: language === 'hi' ? 'आपातकाल & मदद' : 'SOS & Help', icon: '🚨', feature: 'emergencySOS' },
+    { id: 'directory', label: language === 'hi' ? 'डॉक्टर्स & दवा' : 'Doctors & Medical', icon: '🏥', feature: 'directory' },
+    { id: 'education', label: language === 'hi' ? 'स्कूल & छात्र' : 'Schools & Students', icon: '🏫', feature: 'schools' },
+    { id: 'news', label: language === 'hi' ? 'ताज़ा समाचार' : 'News', icon: '📰', feature: 'news' }
   ].filter(sec => !sec.feature || appFeatures?.[sec.feature] !== false);
 
   // Quick Service Tiles for the Clean Overview
@@ -438,25 +441,7 @@ export const HomeDashboard = () => {
         </div>
       </div>
 
-      {/* Clean Category / Section Navigation Bar (User clicks what they want to see) */}
-      <div className="px-4">
-        <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {homeSections.map((sec) => (
-            <button
-              key={sec.id}
-              onClick={() => setActiveSection(sec.id)}
-              className={`px-3.5 py-2 rounded-2xl text-xs font-black whitespace-nowrap transition-all border flex items-center space-x-1.5 shadow-sm active:scale-95 ${
-                activeSection === sec.id
-                  ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/30'
-                  : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white'
-              }`}
-            >
-              <span>{sec.icon}</span>
-              <span>{sec.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+
 
       {/* ============================================================== */}
       {/* VIEW MODE 1: 'all' (CLEAN MINIMAL OVERVIEW - NO CLUTTER) */}
@@ -1322,7 +1307,14 @@ export const HomeDashboard = () => {
         <p className="text-[11px] text-slate-500">
           शेखपुरा जिला (बिहार) के नागरिकों, छात्रों एवं यात्रियों के लिए समर्पित।
         </p>
-        <div className="flex items-center justify-center space-x-3 text-[11px] text-slate-400 pt-1">
+        <div className="flex items-center justify-center space-x-3 text-[11px] text-slate-400 pt-1 flex-wrap gap-y-1">
+          <button 
+            onClick={() => userAuth?.isLoggedIn ? setShowUserProfileModal(true) : setShowUserAuthModal(true)}
+            className="hover:text-sky-300 underline underline-offset-4 decoration-slate-700 font-semibold"
+          >
+            {userAuth?.isLoggedIn ? (userAuth.user?.name || 'नागरिक प्रोफाइल') : 'नागरिक लॉगिन'}
+          </button>
+          <span>•</span>
           <button 
             onClick={() => setShowAboutModal(true)}
             className="hover:text-amber-300 underline underline-offset-4 decoration-slate-700 font-semibold"

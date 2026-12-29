@@ -321,33 +321,37 @@ https://sheikhpura.vercel.app/`;
                   </div>
 
                   {/* Prominent Action Buttons: Book, Call, Share */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="space-y-2">
+                    {/* Primary Booking Button */}
                     <button
                       onClick={() => setSelectedBusForBooking(bus)}
                       disabled={isFull}
-                      className="sm:col-span-1 flex items-center justify-center space-x-2 py-3 px-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs sm:text-sm font-black transition-all shadow-md active:scale-95 disabled:opacity-40"
+                      className="w-full flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs sm:text-sm font-black transition-all shadow-md active:scale-95 disabled:opacity-40"
                     >
                       <Bus className="w-4 h-4" />
                       <span>{isFull ? t('full') : t('bookSeatNow')}</span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
 
-                    <a
-                      href={`tel:${bus.operatorPhone || '6201558789'}`}
-                      className="flex items-center justify-center space-x-1.5 py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all"
-                    >
-                      <PhoneCall className="w-4 h-4" />
-                      <span>{t('callNow')} ({bus.operatorPhone || '6201558789'})</span>
-                    </a>
+                    {/* Secondary Actions: Call & WhatsApp Share compactly side-by-side */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <a
+                        href={`tel:${bus.operatorPhone || '6201558789'}`}
+                        className="flex items-center justify-center space-x-1.5 py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 active:scale-95 transition-all truncate"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span className="truncate">{t('callNow')}</span>
+                      </a>
 
-                    <button
-                      onClick={(e) => handleShareBus(bus, e)}
-                      className="flex items-center justify-center space-x-1.5 py-3 px-3 rounded-2xl bg-emerald-700/60 hover:bg-emerald-700 text-emerald-200 text-xs sm:text-sm font-bold border border-emerald-500/30 active:scale-95 transition-all"
-                      title="Share bus schedule on WhatsApp"
-                    >
-                      <Share2 className="w-4 h-4" />
-                      <span>{t('shareOnWhatsApp')}</span>
-                    </button>
+                      <button
+                        onClick={(e) => handleShareBus(bus, e)}
+                        className="flex items-center justify-center space-x-1.5 py-2 px-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 hover:text-white text-xs font-bold border border-emerald-500/40 active:scale-95 transition-all truncate"
+                        title="Share bus schedule on WhatsApp"
+                      >
+                        <Share2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span className="truncate">WhatsApp</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -39,6 +39,69 @@ const AppContent = () => {
     };
   }, []);
 
+  // Automatic Version Check & Safe Reload Guard
+  useEffect(() => {
+    const checkAppVersion = async () => {
+      try {
+        const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const serverVersion = data?.version;
+        if (!serverVersion) return;
+
+        const currentVersion = localStorage.getItem('shk_app_version');
+
+        if (!currentVersion) {
+          localStorage.setItem('shk_app_version', String(serverVersion));
+          return;
+        }
+
+        if (String(currentVersion) !== String(serverVersion)) {
+          const reloadGuardKey = `shk_reloaded_${serverVersion}`;
+          if (sessionStorage.getItem(reloadGuardKey)) {
+            console.log('App version already reloaded for:', serverVersion);
+            localStorage.setItem('shk_app_version', String(serverVersion));
+            return;
+          }
+
+          console.log(`New version detected (${serverVersion} vs ${currentVersion}). Updating caches and reloading...`);
+          sessionStorage.setItem(reloadGuardKey, 'true');
+          localStorage.setItem('shk_app_version', String(serverVersion));
+
+          // Clear cache storage
+          if ('caches' in window) {
+            const cacheNames = await caches.keys();
+            await Promise.all(cacheNames.map(name => caches.delete(name)));
+          }
+
+          // Unregister / update old service workers
+          if ('serviceWorker' in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(registrations.map(reg => reg.update()));
+          }
+
+          // Safe silent reload once
+          window.location.reload();
+        }
+      } catch (err) {
+        console.warn('Version check error:', err);
+      }
+    };
+
+    checkAppVersion();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkAppVersion();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
   // Support direct URL navigation to #admin or ?admin=true for authorized staff
   useEffect(() => {
     const checkAdminUrl = () => {

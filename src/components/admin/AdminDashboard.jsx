@@ -58,7 +58,8 @@ import {
   CheckSquare,
   Square,
   School,
-  Car
+  Car,
+  Search
 } from 'lucide-react';
 
 export const AdminDashboard = () => {

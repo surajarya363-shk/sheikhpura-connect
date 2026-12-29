@@ -3,11 +3,43 @@ import { useApp } from '../context/AppContext';
 import { AlertTriangle, Info, Bell, X, ChevronRight, ChevronDown, ShieldAlert } from 'lucide-react';
 
 export const CityAlertBanner = () => {
-  const { cityAlert } = useApp();
+  const { cityAlert, liveWeather } = useApp();
   const [dismissed, setDismissed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (!cityAlert || !cityAlert.active || dismissed) return null;
+
+  // Auto-hide or expire weather/fog alerts older than 6 hours, or when live weather contradicts it
+  const isWeatherAlert = cityAlert.isWeatherAlert || 
+    cityAlert.title?.includes('मौसम') || 
+    cityAlert.title?.includes('कोहरा') || 
+    cityAlert.title?.toLowerCase().includes('fog') ||
+    cityAlert.message?.includes('कोहरा') ||
+    cityAlert.message?.toLowerCase().includes('fog');
+
+  if (isWeatherAlert) {
+    // 1. Expiration check (> 6 hours old)
+    if (cityAlert.createdAt && (Date.now() - cityAlert.createdAt > 6 * 60 * 60 * 1000)) {
+      return null;
+    }
+    if (cityAlert.issuedAt) {
+      const parsedTime = Date.parse(cityAlert.issuedAt);
+      if (!isNaN(parsedTime) && (Date.now() - parsedTime > 6 * 60 * 60 * 1000)) {
+        return null;
+      }
+    }
+
+    // 2. Weather contradiction check with live conditions
+    if (liveWeather) {
+      if (!liveWeather.isAdvisoryNeeded) {
+        return null;
+      }
+      const isFogAlert = cityAlert.title?.includes('कोहरा') || cityAlert.message?.includes('कोहरा') || cityAlert.title?.toLowerCase().includes('fog');
+      if (isFogAlert && liveWeather.temp > 18) {
+        return null;
+      }
+    }
+  }
 
   const isHighPriority = cityAlert.priority === 'high';
 

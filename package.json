@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node -e \"import('fs').then(fs => fs.writeFileSync('public/version.json', JSON.stringify({ version: Date.now(), buildTime: new Date().toISOString() }, null, 2)))\"",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",

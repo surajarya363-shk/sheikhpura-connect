@@ -252,36 +252,37 @@ https://sheikhpura.vercel.app/`;
       </div>
 
       {/* Prominent High-Visibility Buttons */}
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="mt-3.5 space-y-2">
         {/* Book Seat Button */}
         <button
           onClick={() => setSelectedBusForBooking(bus)}
           disabled={isFull}
-          className="sm:col-span-1 flex items-center justify-center space-x-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/25 active:scale-95 transition-all disabled:opacity-40"
+          className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-md active:scale-95 transition-all disabled:opacity-40"
         >
           <Bus className="w-4 h-4" />
           <span>{isFull ? t('full') : t('bookSeatNow')}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
 
-        {/* Call Operator Button */}
-        <a
-          href={`tel:${bus.operatorPhone || '6201558789'}`}
-          className="flex items-center justify-center space-x-2 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
-        >
-          <PhoneCall className="w-4 h-4" />
-          <span>{t('callNow')} ({bus.operatorPhone || '6201558789'})</span>
-        </a>
+        {/* Secondary Actions: Call & WhatsApp Share side-by-side */}
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={`tel:${bus.operatorPhone || '6201558789'}`}
+            className="flex items-center justify-center space-x-1.5 py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 active:scale-95 transition-all truncate"
+          >
+            <PhoneCall className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span className="truncate">{t('callNow')}</span>
+          </a>
 
-        {/* Share on WhatsApp Button */}
-        <button
-          onClick={handleShareOnWhatsApp}
-          className="flex items-center justify-center space-x-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 text-white font-bold text-sm border border-emerald-500/40 shadow-lg active:scale-95 transition-all"
-          title="Share bus departure details on WhatsApp"
-        >
-          <Share2 className="w-4 h-4" />
-          <span>{t('shareOnWhatsApp')}</span>
-        </button>
+          <button
+            onClick={handleShareOnWhatsApp}
+            className="flex items-center justify-center space-x-1.5 py-2 px-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 hover:text-white text-xs font-bold border border-emerald-500/40 active:scale-95 transition-all truncate"
+            title="Share bus departure details on WhatsApp"
+          >
+            <Share2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span className="truncate">WhatsApp</span>
+          </button>
+        </div>
       </div>
     </div>
   );

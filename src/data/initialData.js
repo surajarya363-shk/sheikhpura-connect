@@ -386,7 +386,7 @@ export const initialDirectory = [
     whatsapp: "9835234567",
     fee: "₹400",
     rating: 4.9,
-    verified: true
+    verified: false
   },
   {
     id: "dir-3",
@@ -399,7 +399,7 @@ export const initialDirectory = [
     whatsapp: "9122890123",
     fee: "₹350",
     rating: 4.7,
-    verified: true
+    verified: false
   },
   {
     id: "dir-4",
@@ -412,7 +412,7 @@ export const initialDirectory = [
     whatsapp: "9934123980",
     fee: "₹350",
     rating: 4.8,
-    verified: true
+    verified: false
   },
 
   // 24x7 Medical Stores
@@ -453,7 +453,7 @@ export const initialDirectory = [
     whatsapp: "9122556677",
     homeDelivery: true,
     rating: 4.7,
-    verified: true
+    verified: false
   },
 
   // Plumbers, Electricians & Mechanics
@@ -467,7 +467,7 @@ export const initialDirectory = [
     phone: "9709112233",
     whatsapp: "9709112233",
     rating: 4.8,
-    verified: true
+    verified: false
   },
   {
     id: "dir-9",
@@ -479,7 +479,7 @@ export const initialDirectory = [
     phone: "9631998877",
     whatsapp: "9631998877",
     rating: 4.7,
-    verified: true
+    verified: false
   },
   {
     id: "dir-10",
@@ -491,7 +491,7 @@ export const initialDirectory = [
     phone: "9470334455",
     whatsapp: "9470334455",
     rating: 4.6,
-    verified: true
+    verified: false
   },
 
   // Local Shops & Utilities
@@ -505,7 +505,7 @@ export const initialDirectory = [
     phone: "9430112244",
     whatsapp: "9430112244",
     rating: 4.7,
-    verified: true
+    verified: false
   },
   {
     id: "dir-12",
@@ -517,7 +517,7 @@ export const initialDirectory = [
     phone: "9835778899",
     whatsapp: "9835778899",
     rating: 4.9,
-    verified: true
+    verified: false
   }
 ];
 
@@ -540,7 +540,7 @@ export const initialBloodDonors = [
     area: "Girihinda Chowk, Sheikhpura",
     lastDonated: "5 months ago",
     availability: "Available (तत्काल उपलब्ध)",
-    verified: true
+    verified: false
   },
   {
     id: "bld-3",
@@ -550,7 +550,7 @@ export const initialBloodDonors = [
     area: "Station Road, Sheikhpura",
     lastDonated: "3 months ago",
     availability: "Available (तत्काल उपलब्ध)",
-    verified: true
+    verified: false
   },
   {
     id: "bld-4",
@@ -560,7 +560,7 @@ export const initialBloodDonors = [
     area: "Barbigha Main Town",
     lastDonated: "6 months ago",
     availability: "Available (तत्काल उपलब्ध)",
-    verified: true
+    verified: false
   },
   {
     id: "bld-5",
@@ -570,7 +570,7 @@ export const initialBloodDonors = [
     area: "Katra Bazar, Sheikhpura",
     lastDonated: "5 months ago",
     availability: "Emergency Only (आपातकाल में)",
-    verified: true
+    verified: false
   },
   {
     id: "bld-6",
@@ -580,7 +580,7 @@ export const initialBloodDonors = [
     area: "Bypass Road, Sheikhpura",
     lastDonated: "4 months ago",
     availability: "Available (तत्काल उपलब्ध)",
-    verified: true
+    verified: false
   },
   {
     id: "bld-7",
@@ -590,7 +590,7 @@ export const initialBloodDonors = [
     area: "Near Sadar Hospital, Sheikhpura",
     lastDonated: "6 months ago",
     availability: "Available (तत्काल उपलब्ध)",
-    verified: true
+    verified: false
   },
   {
     id: "bld-8",
@@ -600,7 +600,7 @@ export const initialBloodDonors = [
     area: "Chewara Mor, Sheikhpura",
     lastDonated: "8 months ago",
     availability: "Emergency Only",
-    verified: true
+    verified: false
   }
 ];
 

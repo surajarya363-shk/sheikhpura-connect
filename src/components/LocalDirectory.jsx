@@ -33,7 +33,7 @@ export const LocalDirectory = () => {
 
   const categories = [
     { id: 'all', hi: 'सभी सेवाएं (All)', en: 'All Services', icon: BookOpen },
-    ...(appFeatures?.schools !== false ? [{ id: 'schools', hi: '🏫 स्कूल & कॉलेज', en: '🏫 Schools & Colleges', icon: School }] : []),
+    ...(appFeatures?.schools !== false ? [{ id: 'schools', hi: 'स्कूल & कॉलेज (Schools)', en: 'Schools & Colleges', icon: School }] : []),
     { id: 'doctors', hi: 'डॉक्टर्स (Doctors)', en: 'Doctors & Clinics', icon: HeartPulse },
     { id: 'medical', hi: '24x7 दवा दुकान (Medical)', en: '24x7 Medical', icon: Pill },
     { id: 'blood', hi: 'रक्तदाता (Blood)', en: 'Blood Donors', icon: Droplet },
@@ -171,118 +171,16 @@ https://sheikhpura.vercel.app/`;
         </div>
       )}
 
-      {/* BLOOD DONORS SECTION (Shown when 'blood' or 'all' is selected) */}
-      {activeCategory !== 'schools' && (activeCategory === 'blood' || (activeCategory === 'all' && !searchFilter)) && (
-        <div className="space-y-3 pt-1">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2 text-rose-400">
-              <Droplet className="w-5 h-5 fill-rose-500" />
-              <h2 className="text-sm font-black text-white">
-                आपातकालीन रक्तदाता (Blood Donors Sheikhpura)
-              </h2>
-            </div>
-
-            <button
-              onClick={() => setIsDonorModalOpen(true)}
-              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-md shadow-red-600/30 active:scale-95"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>रक्तदाता बनें</span>
-            </button>
-          </div>
-
-          {/* Blood Group Filter Badges */}
-          <div className="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
-            {bloodGroups.map((bg) => (
-              <button
-                key={bg}
-                onClick={() => setSelectedBloodGroup(bg)}
-                className={`px-3 py-1 rounded-lg text-xs font-black transition-all border ${
-                  selectedBloodGroup === bg
-                    ? 'bg-red-600 text-white border-red-500 shadow-md'
-                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
-                }`}
-              >
-                {bg}
-              </button>
-            ))}
-          </div>
-
-          {/* Donors Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {filteredDonors.map((donor) => (
-              <div
-                key={donor.id}
-                className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/90 hover:border-red-500/30 shadow-md transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm font-black text-white">{donor.name}</span>
-                        {donor.verified && (
-                          <ShieldCheck className="w-4 h-4 text-emerald-400" title="Verified Citizen" />
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-400 flex items-center space-x-1 mt-0.5">
-                        <MapPin className="w-3 h-3 text-slate-400" />
-                        <span>{donor.area}</span>
-                      </p>
-                    </div>
-
-                    {/* Blood Group Badge */}
-                    <div className="w-10 h-10 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400 font-black text-sm shadow-sm">
-                      {donor.bloodGroup}
-                    </div>
-                  </div>
-
-                  <div className="mt-2 text-[11px] text-slate-400 space-y-0.5">
-                    <p>पिछला रक्तदान: <span className="text-slate-300 font-medium">{donor.lastDonated}</span></p>
-                    <p className="text-emerald-400 font-medium">स्थिति: {donor.availability}</p>
-                  </div>
-                </div>
-
-                {/* Direct Calling, WhatsApp & Share action */}
-                <div className="mt-3.5 pt-2.5 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <a
-                    href={`tel:${donor.phone}`}
-                    className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black transition-all shadow-md active:scale-95"
-                  >
-                    <PhoneCall className="w-4 h-4" />
-                    <span>{t('callNow')} ({donor.phone})</span>
-                  </a>
-
-                  <a
-                    href={`https://wa.me/91${donor.phone}?text=${encodeURIComponent(`नमस्ते ${donor.name} जी, मुझे शेखपुरा में ${donor.bloodGroup} ब्लड की आपातकालीन आवश्यकता है। क्या आप रक्तदान कर सकते हैं?`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-2xl bg-emerald-700/80 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold border border-emerald-500/40 shadow-md transition-all active:scale-95"
-                  >
-                    <MessageSquare className="w-4 h-4 text-emerald-300" />
-                    <span>WhatsApp</span>
-                  </a>
-
-                  <button
-                    onClick={(e) => handleShareDonor(donor, e)}
-                    className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 active:scale-95 transition-all"
-                    title="Share donor contact on WhatsApp"
-                  >
-                    <Share2 className="w-4 h-4 text-amber-400" />
-                    <span>{t('shareOnWhatsApp')}</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* DIRECTORY LISTINGS (Doctors, Medical, Services, Shops) */}
+      {/* DIRECTORY LISTINGS (Doctors, Medical, Services, Shops) - SHOWN FIRST IN 'ALL' */}
       {activeCategory !== 'blood' && activeCategory !== 'schools' && (
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Directory Listings ({filteredDirectory.length} Results)
+              {activeCategory === 'doctors'
+                ? 'डॉक्टर्स एवं क्लिनिक (Doctors Sheikhpura)'
+                : activeCategory === 'medical'
+                ? '24x7 मेडिकल एवं दवा दुकानें'
+                : `Directory Listings (${filteredDirectory.length} Results)`}
             </h2>
           </div>
 
@@ -358,39 +256,149 @@ https://sheikhpura.vercel.app/`;
                     )}
                   </div>
 
-                  {/* Actions: Prominent Call, WhatsApp & Share on WhatsApp */}
-                  <div className="mt-3.5 pt-2.5 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {/* Compact Actions: Call prominent, WhatsApp & icon-only Share on 1 row */}
+                  <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-2">
                     <a
                       href={`tel:${item.phone}`}
-                      className="flex items-center justify-center space-x-1.5 py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black transition-all shadow-md active:scale-95"
+                      className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black transition-all shadow-md active:scale-95"
                     >
-                      <PhoneCall className="w-4 h-4" />
-                      <span>{t('callNow')} ({item.phone})</span>
+                      <PhoneCall className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t('callNow')} • {item.phone}</span>
                     </a>
 
-                    <a
-                      href={`https://wa.me/91${item.whatsapp || item.phone}?text=${encodeURIComponent(`नमस्ते ${item.name}, मैंने आपकी जानकारी शेखपुरा कनेक्ट पोर्टल पर देखी। मुझे सहायता चाहिए।`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center space-x-1.5 py-3 px-3 rounded-2xl bg-emerald-700/80 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold border border-emerald-500/40 shadow-md transition-all active:scale-95"
-                      title="Chat on WhatsApp"
-                    >
-                      <MessageSquare className="w-4 h-4 text-emerald-300" />
-                      <span>WhatsApp</span>
-                    </a>
+                    <div className="flex items-center space-x-2">
+                      <a
+                        href={`https://wa.me/91${item.whatsapp || item.phone}?text=${encodeURIComponent(`नमस्ते ${item.name}, मैंने आपकी जानकारी शेखपुरा कनेक्ट पोर्टल पर देखी। मुझे सहायता चाहिए।`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 flex items-center justify-center space-x-1.5 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 hover:text-white text-xs font-bold border border-slate-700 transition-all active:scale-95"
+                        title="Chat on WhatsApp"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>WhatsApp</span>
+                      </a>
 
-                    <button
-                      onClick={(e) => handleShareDirectoryItem(item, e)}
-                      className="flex items-center justify-center space-x-1.5 py-3 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 active:scale-95 transition-all"
-                      title="Share service listing on WhatsApp"
-                    >
-                      <Share2 className="w-4 h-4 text-amber-400" />
-                      <span>{t('shareOnWhatsApp')}</span>
-                    </button>
+                      <button
+                        onClick={(e) => handleShareDirectoryItem(item, e)}
+                        className="p-2 sm:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white border border-slate-700 transition-all active:scale-95 shrink-0 flex items-center justify-center"
+                        title="Share on WhatsApp"
+                        aria-label="Share"
+                      >
+                        <Share2 className="w-4 h-4 text-amber-400" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+      {/* BLOOD DONORS SECTION (Shown below Directory Listings when 'all' is selected, or only section when 'blood' is selected) */}
+      {activeCategory !== 'schools' && (activeCategory === 'blood' || (activeCategory === 'all' && !searchFilter)) && (
+        <div className="space-y-3 pt-3 border-t border-slate-800/80">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2 text-rose-400">
+              <Droplet className="w-5 h-5 fill-rose-500" />
+              <h2 className="text-sm font-black text-white">
+                आपातकालीन रक्तदाता (Blood Donors Sheikhpura)
+              </h2>
+            </div>
+
+            <button
+              onClick={() => setIsDonorModalOpen(true)}
+              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-md shadow-red-600/30 active:scale-95"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>रक्तदाता बनें</span>
+            </button>
+          </div>
+
+          {/* Blood Group Filter Badges: Wrap cleanly so AB- is never cut off */}
+          <div className="flex flex-wrap gap-1.5 pb-1">
+            {bloodGroups.map((bg) => (
+              <button
+                key={bg}
+                onClick={() => setSelectedBloodGroup(bg)}
+                className={`px-3 py-1 rounded-lg text-xs font-black transition-all border ${
+                  selectedBloodGroup === bg
+                    ? 'bg-red-600 text-white border-red-500 shadow-md'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                }`}
+              >
+                {bg}
+              </button>
+            ))}
+          </div>
+
+          {/* Donors Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {filteredDonors.map((donor) => (
+              <div
+                key={donor.id}
+                className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/90 hover:border-red-500/30 shadow-md transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm font-black text-white">{donor.name}</span>
+                        {donor.verified && (
+                          <ShieldCheck className="w-4 h-4 text-emerald-400" title="Verified Citizen" />
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 flex items-center space-x-1 mt-0.5">
+                        <MapPin className="w-3 h-3 text-slate-400" />
+                        <span>{donor.area}</span>
+                      </p>
+                    </div>
+
+                    {/* Blood Group Badge */}
+                    <div className="w-10 h-10 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400 font-black text-sm shadow-sm">
+                      {donor.bloodGroup}
+                    </div>
+                  </div>
+
+                  <div className="mt-2 text-[11px] text-slate-400 space-y-0.5">
+                    <p>पिछला रक्तदान: <span className="text-slate-300 font-medium">{donor.lastDonated}</span></p>
+                    <p className="text-emerald-400 font-medium">स्थिति: {donor.availability}</p>
+                  </div>
+                </div>
+
+                {/* Direct Calling, WhatsApp & Share action: Compact 2-row layout */}
+                <div className="mt-3 pt-2 border-t border-slate-800/80 space-y-2">
+                  <a
+                    href={`tel:${donor.phone}`}
+                    className="w-full flex items-center justify-center space-x-1.5 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black transition-all shadow-md active:scale-95"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t('callNow')} • {donor.phone}</span>
+                  </a>
+
+                  <div className="flex items-center space-x-2">
+                    <a
+                      href={`https://wa.me/91${donor.phone}?text=${encodeURIComponent(`नमस्ते ${donor.name} जी, मुझे शेखपुरा में ${donor.bloodGroup} ब्लड की आपातकालीन आवश्यकता है। क्या आप रक्तदान कर सकते हैं?`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 flex items-center justify-center space-x-1.5 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 hover:text-white text-xs font-bold border border-slate-700 transition-all active:scale-95"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>WhatsApp</span>
+                    </a>
+
+                    <button
+                      onClick={(e) => handleShareDonor(donor, e)}
+                      className="p-2 sm:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white border border-slate-700 active:scale-95 transition-all shrink-0 flex items-center justify-center"
+                      title="Share donor contact on WhatsApp"
+                      aria-label="Share"
+                    >
+                      <Share2 className="w-4 h-4 text-amber-400" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
