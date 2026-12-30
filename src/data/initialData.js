@@ -27,7 +27,7 @@ export const initialBuses = [
     name: "Baba Travels (Royal Pushback)",
     busNumber: "BR-52-P-1122",
     from: "Sheikhpura",
-    to: "Patna (ISBT Bairiya)",
+    to: "Patna (ISBT Bairiya / Patliputra Bus Terminal)",
     departureTime: "06:00 AM",
     arrivalTime: "09:30 AM",
     duration: "3h 30m",
@@ -38,8 +38,9 @@ export const initialBuses = [
     operatorName: "Baba Transport Co.",
     operatorPhone: "9430123456",
     boardingPoints: ["Sheikhpura Bus Stand (06:00 AM)", "Barbigha Bypass Mor (06:25 AM)", "Sarmera (06:45 AM)"],
-    droppingPoints: ["Fatuha Mor", "Zero Mile Patna", "ISBT Bairiya Patna"],
-    amenities: ["AC", "Charging Port", "Pushback Seats", "Water Bottle"]
+    droppingPoints: ["Fatuha Mor", "Zero Mile Patna", "Patna (ISBT Bairiya / Patliputra Bus Terminal)"],
+    amenities: ["AC", "Charging Port", "Pushback Seats", "Water Bottle"],
+    isLastBus: false
   },
   {
     id: "bus-02",
@@ -58,7 +59,8 @@ export const initialBuses = [
     operatorPhone: "9835678901",
     boardingPoints: ["Sheikhpura Main Bus Stand (07:15 AM)", "Barbigha Chowk (07:40 AM)"],
     droppingPoints: ["Asthawan", "Ranchi Road Bihar Sharif", "Khandakpar Bus Stand"],
-    amenities: ["Clean Seats", "Luggage Space"]
+    amenities: ["Clean Seats", "Luggage Space"],
+    isLastBus: true
   },
   {
     id: "bus-03",
@@ -77,14 +79,15 @@ export const initialBuses = [
     operatorPhone: "9122345678",
     boardingPoints: ["Sheikhpura Bus Stand (08:30 AM)", "Girihinda Chowk (08:40 AM)"],
     droppingPoints: ["Warsaliganj", "Nawada Sadar Bus Stand"],
-    amenities: ["Music System", "Fast Passenger"]
+    amenities: ["Music System", "Fast Passenger"],
+    isLastBus: true
   },
   {
     id: "bus-04",
     name: "Rajdhani Connect (Air Conditioned)",
     busNumber: "BR-01-PK-9009",
     from: "Sheikhpura",
-    to: "Patna (Meethapur / Gandhi Maidan)",
+    to: "Patna (ISBT Bairiya / Patliputra Bus Terminal)",
     departureTime: "11:00 AM",
     arrivalTime: "02:40 PM",
     duration: "3h 40m",
@@ -95,8 +98,9 @@ export const initialBuses = [
     operatorName: "Rajdhani Express Travels",
     operatorPhone: "9934123890",
     boardingPoints: ["Sheikhpura Bus Stand (11:00 AM)", "Barbigha Bypass (11:25 AM)"],
-    droppingPoints: ["Fatuha", "Kumhrar Patna", "ISBT Patna", "Gandhi Maidan"],
-    amenities: ["AC", "Mobile Charger", "Pushback Seats"]
+    droppingPoints: ["Fatuha", "Kumhrar Patna", "Patna (ISBT Bairiya / Patliputra Bus Terminal)", "Gandhi Maidan"],
+    amenities: ["AC", "Mobile Charger", "Pushback Seats"],
+    isLastBus: false
   },
   {
     id: "bus-05",
@@ -115,7 +119,8 @@ export const initialBuses = [
     operatorPhone: "9709812345",
     boardingPoints: ["Sheikhpura Bus Stand (01:30 PM)"],
     droppingPoints: ["Sikandra Mor", "Jamui Station Mor", "Jamui Bus Stand"],
-    amenities: ["Budget Friendly", "Spacious"]
+    amenities: ["Budget Friendly", "Spacious"],
+    isLastBus: true
   },
   {
     id: "bus-06",
@@ -134,7 +139,8 @@ export const initialBuses = [
     operatorPhone: "9631245678",
     boardingPoints: ["Sheikhpura Bus Stand (02:15 PM)", "Katra Chowk (02:25 PM)"],
     droppingPoints: ["Warsaliganj", "Nawada Bypass", "Hisua", "Gaya Bus Stand"],
-    amenities: ["AC", "Reading Lights", "Suspension Ride"]
+    amenities: ["AC", "Reading Lights", "Suspension Ride"],
+    isLastBus: true
   },
   {
     id: "bus-07",
@@ -153,14 +159,15 @@ export const initialBuses = [
     operatorPhone: "9470123987",
     boardingPoints: ["Sheikhpura Bus Stand (04:30 PM)"],
     droppingPoints: ["Sirari Mor", "Lakhisarai Bus Stand", "Kiul Railway Station"],
-    amenities: ["Frequent Connection"]
+    amenities: ["Frequent Connection"],
+    isLastBus: true
   },
   {
     id: "bus-08",
     name: "Patna Night Sleeper Express",
     busNumber: "BR-52-NS-8844",
     from: "Sheikhpura",
-    to: "Patna",
+    to: "Patna (ISBT Bairiya / Patliputra Bus Terminal)",
     departureTime: "08:45 PM",
     arrivalTime: "11:55 PM",
     duration: "3h 10m",
@@ -171,8 +178,9 @@ export const initialBuses = [
     operatorName: "Patliputra Night Coach",
     operatorPhone: "9835112233",
     boardingPoints: ["Sheikhpura Main Bus Stand (08:45 PM)", "Barbigha Bypass (09:10 PM)"],
-    droppingPoints: ["Zero Mile Patna", "Kankarbagh", "Patna Jn Terminal"],
-    amenities: ["AC Sleeper", "Blanket", "USB Charging", "Emergency SOS"]
+    droppingPoints: ["Patna (ISBT Bairiya / Patliputra Bus Terminal)", "Zero Mile Patna", "Kankarbagh", "Patna Jn Terminal"],
+    amenities: ["AC Sleeper", "Blanket", "USB Charging", "Emergency SOS"],
+    isLastBus: true
   }
 ];
 

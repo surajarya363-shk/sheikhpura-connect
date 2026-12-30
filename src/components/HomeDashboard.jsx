@@ -507,7 +507,13 @@ export const HomeDashboard = () => {
                   </span>
                   <div>
                     <span className="text-xs font-black text-white block">
-                      आज का भाव: आलू ₹22/kg • प्याज ₹38/kg • सोना 24K ₹78,500/10g
+                      {(() => {
+                        const gold24 = goldSilverRates?.items?.find(i => i.id === 'gold-24k' || i.shortName?.includes('24K'))?.rate;
+                        const goldFormatted = gold24 ? Number(gold24).toLocaleString('en-IN') : '79,250';
+                        const aalu = mandiBhav?.items?.find(i => (i.name && i.name.includes('आलू')) || (i.hindiName && i.hindiName.includes('आलू')))?.rate || 22;
+                        const pyaz = mandiBhav?.items?.find(i => (i.name && i.name.includes('प्याज')) || (i.hindiName && i.hindiName.includes('प्याज')))?.rate || 38;
+                        return `आज का भाव: आलू ₹${aalu}/kg • प्याज ₹${pyaz}/kg • सोना 24K ₹${goldFormatted}/10g`;
+                      })()}
                     </span>
                     <span className="text-[10px] text-emerald-400">
                       ⏱️ {mandiBhav?.lastUpdated || 'आज सुबह'} • कटरा चौक मंडी व शेखपुरा सर्राफा

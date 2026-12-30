@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { SeatBookingModal } from './SeatBookingModal';
 import { NextBusSmartCard } from './NextBusSmartCard';
+import { TrackBookingModal } from './TrackBookingModal';
+import { ReportWrongInfoModal } from './ReportWrongInfoModal';
+import { getISTDateString, getTomorrowISTDateString, isBusDepartedToday, formatISTDisplay } from '../utils/istDate';
 import { 
   Bus, 
   Search, 
@@ -14,18 +17,28 @@ import {
   ArrowRight, 
   Check, 
   Sparkles, 
-  Wifi, 
-  Zap, 
   ChevronRight,
   Share2,
-  MessageSquare
+  Calendar,
+  AlertCircle,
+  Flag,
+  Car,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 export const BusList = () => {
-  const { buses, selectedBusForBooking, setSelectedBusForBooking, setActiveTicket, language, t } = useApp();
+  const { buses, bookings, selectedBusForBooking, setSelectedBusForBooking, setActiveTicket, language, t } = useApp();
   const [selectedRoute, setSelectedRoute] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showMyTickets, setShowMyTickets] = useState(false);
+  const [showTrackModal, setShowTrackModal] = useState(false);
+  const [reportingBus, setReportingBus] = useState(null);
+  const [showLocalFares, setShowLocalFares] = useState(false);
+
+  const todayIST = getISTDateString();
+  const tomorrowIST = getTomorrowISTDateString();
+  const [selectedDate, setSelectedDate] = useState(todayIST);
 
   const routes = [
     { id: 'ALL', hi: 'सभी रूट (All)', en: 'All Routes' },
@@ -79,10 +92,10 @@ https://sheikhpura.vercel.app/`;
   });
 
   return (
-    <div className="space-y-4 pb-24 px-4 pt-2">
+    <div className="space-y-4 pb-24 px-3 sm:px-4 pt-2 max-w-4xl mx-auto">
       {/* Bus Module Header Banner */}
       <div className="rounded-3xl bg-gradient-to-br from-amber-950/80 via-slate-900 to-sky-950/80 p-4 border border-amber-600/30 shadow-xl">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase tracking-wider mb-1">
               <Bus className="w-4 h-4" />
@@ -93,21 +106,61 @@ https://sheikhpura.vercel.app/`;
             </h1>
             <p className="text-xs text-slate-300 mt-0.5">
               {language === 'hi' 
-                ? 'पटना, बिहारशरीफ, नवादा, जमुई एवं गया रूट की सभी बसें।'
-                : 'All buses for Patna, Bihar Sharif, Nawada, Jamui & Gaya routes.'}
+                ? 'पटना (ISBT), बिहारशरीफ, नवादा, जमुई एवं गया रूट की सभी बसें।'
+                : 'All buses for Patna (ISBT), Bihar Sharif, Nawada, Jamui & Gaya routes.'}
             </p>
           </div>
 
-          {/* My Tickets Button */}
-          {myTickets.length > 0 && (
+          {/* Quick Action Buttons: Track Booking & My Tickets */}
+          <div className="flex items-center space-x-2 flex-wrap gap-y-2">
             <button
-              onClick={() => setShowMyTickets(!showMyTickets)}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/30 active:scale-95 flex-shrink-0"
+              onClick={() => setShowTrackModal(true)}
+              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/20 active:scale-95 flex-shrink-0"
             >
               <Ticket className="w-4 h-4" />
-              <span>{t('myTickets')} ({myTickets.length})</span>
+              <span>{language === 'hi' ? 'मेरी बुकिंग देखें' : 'Track Booking'}</span>
             </button>
-          )}
+
+            {myTickets.length > 0 && (
+              <button
+                onClick={() => setShowMyTickets(!showMyTickets)}
+                className="flex items-center space-x-1.5 px-3 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 active:scale-95 flex-shrink-0"
+              >
+                <span>{t('myTickets')} ({myTickets.length})</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Date Selector Tabs */}
+        <div className="mt-3.5 pt-3 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center space-x-1.5 text-xs text-slate-300">
+            <Calendar className="w-4 h-4 text-amber-400" />
+            <span className="font-bold">यात्रा की तिथि:</span>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => setSelectedDate(todayIST)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all border ${
+                selectedDate === todayIST
+                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                  : 'bg-slate-950/80 text-slate-300 border-slate-800 hover:bg-slate-800'
+              }`}
+            >
+              आज ({formatISTDisplay(todayIST, language)})
+            </button>
+            <button
+              onClick={() => setSelectedDate(tomorrowIST)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all border ${
+                selectedDate === tomorrowIST
+                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                  : 'bg-slate-950/80 text-slate-300 border-slate-800 hover:bg-slate-800'
+              }`}
+            >
+              कल ({formatISTDisplay(tomorrowIST, language)})
+            </button>
+          </div>
         </div>
 
         {/* Search */}
@@ -157,7 +210,7 @@ https://sheikhpura.vercel.app/`;
                     {t.from} ➔ {t.to} ({t.departureTime})
                   </p>
                   <p className="text-[11px] text-slate-300 mt-0.5">
-                    सीटें: <span className="font-bold text-amber-300">{t.seats.join(', ')}</span> • ₹{t.totalAmount}
+                    सीटें: <span className="font-bold text-amber-300">{t.seats?.join(', ')}</span> • ₹{t.totalAmount}
                   </p>
                 </div>
 
@@ -172,6 +225,52 @@ https://sheikhpura.vercel.app/`;
           </div>
         </div>
       )}
+
+      {/* Local Auto & E-Rickshaw Fixed Fare Reference Card */}
+      <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg">
+        <button
+          onClick={() => setShowLocalFares(!showLocalFares)}
+          className="w-full p-3 flex items-center justify-between text-left hover:bg-slate-850 transition-colors"
+        >
+          <div className="flex items-center space-x-2">
+            <Car className="w-4 h-4 text-amber-400" />
+            <span className="text-xs font-bold text-white">
+              शेखपुरा लोकल किराया संदर्भ (E-Rickshaw & Auto Fares)
+            </span>
+          </div>
+          {showLocalFares ? (
+            <ChevronUp className="w-4 h-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+          )}
+        </button>
+
+        {showLocalFares && (
+          <div className="p-3 pt-0 border-t border-slate-800/80 bg-slate-950/60 text-xs space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              <div className="p-2 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
+                <span className="text-slate-300">बस स्टैंड ➔ कटरा / चांदनी चौक:</span>
+                <span className="font-black text-amber-400">₹10 (ई-रिक्शा)</span>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
+                <span className="text-slate-300">बस स्टैंड ➔ गिरिहिंडा / सदर अस्पताल:</span>
+                <span className="font-black text-amber-400">₹15 - ₹20</span>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
+                <span className="text-slate-300">बस स्टैंड ➔ शेखपुरा रेलवे स्टेशन:</span>
+                <span className="font-black text-amber-400">₹15 - ₹20</span>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
+                <span className="text-slate-300">शेखपुरा ➔ बरबीघा (ऑटो):</span>
+                <span className="font-black text-amber-400">₹30 - ₹40</span>
+              </div>
+            </div>
+            <p className="text-[10px] text-slate-500 italic">
+              * यह स्थानीय यात्रियों की सुविधा के लिए सामान्य मान्य दरें हैं।
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Destination Filter Tabs / Quick Route Chips */}
       <div className="space-y-1.5">
@@ -208,15 +307,31 @@ https://sheikhpura.vercel.app/`;
           </div>
         ) : (
           filteredBuses.map((bus) => {
-            const availableSeatsCount = (bus.totalSeats || 36) - (bus.bookedSeats || []).length;
+            // Calculate date-wise booked seats
+            const seatsFromBookings = (bookings || [])
+              .filter(b => b.busId === bus.id && b.journeyDate === selectedDate && b.status !== 'Cancelled')
+              .flatMap(b => b.seats || []);
+
+            const baseSeats = (selectedDate === todayIST) ? (bus.bookedSeats || []) : [];
+            const blockedSeats = bus.blockedSeats || [];
+            const totalBookedSeats = Array.from(new Set([...baseSeats, ...blockedSeats, ...seatsFromBookings]));
+
+            const availableSeatsCount = (bus.totalSeats || 36) - totalBookedSeats.length;
             const isFull = availableSeatsCount <= 0;
+
+            // Check if departed today
+            const isDepartedToday = selectedDate === todayIST && isBusDepartedToday(bus.departureTime);
 
             return (
               <div
                 key={bus.id}
-                className="p-4 rounded-3xl bg-slate-900/90 border border-slate-800/90 hover:border-slate-700 shadow-xl transition-all"
+                className={`p-4 rounded-3xl border shadow-xl transition-all ${
+                  isDepartedToday 
+                    ? 'bg-slate-900/60 border-slate-800/60 opacity-80' 
+                    : 'bg-slate-900/90 border-slate-800/90 hover:border-slate-700'
+                }`}
               >
-                {/* Header: Name, Type & Price */}
+                {/* Header: Name, Type, Badges & Price */}
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="flex items-center space-x-2 flex-wrap gap-y-1">
@@ -226,6 +341,16 @@ https://sheikhpura.vercel.app/`;
                       <span className="text-[11px] font-mono text-slate-400">
                         {bus.busNumber}
                       </span>
+                      {bus.isLastBus && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                          ⭐ अंतिम बस (Last Bus)
+                        </span>
+                      )}
+                      {isDepartedToday && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                          रवाना हो चुकी (Departed)
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="text-base font-black text-white mt-1">
@@ -264,7 +389,7 @@ https://sheikhpura.vercel.app/`;
                   <div className="text-right">
                     <span className="text-[10px] uppercase font-bold text-slate-400">Arrival (आगमन)</span>
                     <p className="text-base font-black text-white">{bus.arrivalTime}</p>
-                    <p className="text-xs text-emerald-400 font-semibold">{bus.to}</p>
+                    <p className="text-xs text-emerald-400 font-semibold max-w-[130px] truncate">{bus.to}</p>
                   </div>
                 </div>
 
@@ -303,7 +428,7 @@ https://sheikhpura.vercel.app/`;
                   )}
                 </div>
 
-                {/* Available Seats & Prominent Action Buttons */}
+                {/* Available Seats & Actions */}
                 <div className="mt-3.5 pt-3 border-t border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-1.5">
@@ -315,21 +440,42 @@ https://sheikhpura.vercel.app/`;
                       </span>
                     </div>
 
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      {bus.busNumber}
-                    </span>
+                    <button
+                      onClick={() => setReportingBus(bus)}
+                      className="text-[11px] text-slate-400 hover:text-amber-400 flex items-center space-x-1 transition-colors"
+                      title="गलत समय या जानकारी रिपोर्ट करें"
+                    >
+                      <Flag className="w-3 h-3 text-slate-500" />
+                      <span>गलत जानकारी?</span>
+                    </button>
                   </div>
 
-                  {/* Prominent Action Buttons: Book, Call, Share */}
+                  {/* Actions: Book, Call, WhatsApp */}
                   <div className="space-y-2">
                     {/* Primary Booking Button */}
                     <button
-                      onClick={() => setSelectedBusForBooking(bus)}
-                      disabled={isFull}
-                      className="w-full flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs sm:text-sm font-black transition-all shadow-md active:scale-95 disabled:opacity-40"
+                      onClick={() => {
+                        if (isDepartedToday) {
+                          // Switch to tomorrow
+                          setSelectedDate(tomorrowIST);
+                        }
+                        setSelectedBusForBooking(bus);
+                      }}
+                      disabled={isFull && !isDepartedToday}
+                      className={`w-full flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all shadow-md active:scale-95 disabled:opacity-40 ${
+                        isDepartedToday
+                          ? 'bg-slate-800 text-amber-300 border border-amber-500/30 hover:bg-slate-750'
+                          : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950'
+                      }`}
                     >
                       <Bus className="w-4 h-4" />
-                      <span>{isFull ? t('full') : t('bookSeatNow')}</span>
+                      <span>
+                        {isDepartedToday 
+                          ? 'आज रवाना हो चुकी • कल के लिए बुक करें' 
+                          : isFull 
+                          ? t('full') 
+                          : t('bookSeatNow')}
+                      </span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
 
@@ -364,7 +510,26 @@ https://sheikhpura.vercel.app/`;
       {selectedBusForBooking && (
         <SeatBookingModal
           bus={selectedBusForBooking}
+          initialDate={selectedDate}
           onClose={() => setSelectedBusForBooking(null)}
+        />
+      )}
+
+      {/* Track Booking Modal */}
+      <TrackBookingModal
+        isOpen={showTrackModal}
+        onClose={() => setShowTrackModal(false)}
+      />
+
+      {/* Report Wrong Info Modal */}
+      {reportingBus && (
+        <ReportWrongInfoModal
+          entity={{
+            entityType: 'Bus',
+            entityId: reportingBus.id,
+            entityTitle: `${reportingBus.name} (${reportingBus.from} ➔ ${reportingBus.to})`
+          }}
+          onClose={() => setReportingBus(null)}
         />
       )}
     </div>

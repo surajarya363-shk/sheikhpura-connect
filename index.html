@@ -1,9 +1,21 @@
 <!doctype html>
-<html lang="hi" class="dark" translate="no">
+<html lang="hi" translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('shk_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <title>Sheikhpura Connect | शेख़पुरा सिटी पोर्टल & बस बुकिंग</title>
     <meta name="description" content="शेख़पुरा (बिहार) का स्मार्ट सिटी और यूटिलिटी पोर्टल: लाइव बस बुकिंग, ट्रेन समय सारिणी, डॉक्टर्स एवं ब्लड बैंक डायरेक्टरी, और ताज़ा शहर समाचार।" />
     <meta name="author" content="Suraj Kumar (सूरज कुमार)" />
@@ -19,7 +31,7 @@
     
     <!-- PWA & Mobile Web App Meta -->
     <meta name="theme-color" content="#0284c7" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

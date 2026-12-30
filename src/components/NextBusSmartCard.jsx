@@ -15,6 +15,8 @@ import {
   Calendar
 } from 'lucide-react';
 
+import { getISTMinutes } from '../utils/istDate';
+
 // Converts "06:30 AM" or "02:15 PM" to total minutes from midnight
 export const parseTimeToMinutes = (timeStr) => {
   if (!timeStr) return 0;
@@ -51,7 +53,7 @@ export const NextBusSmartCard = ({ onExploreAll, embeddedInBusTab = false }) => 
   const nextBusInfo = useMemo(() => {
     if (!buses || buses.length === 0) return null;
 
-    const currentMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
+    const currentMinutes = getISTMinutes(currentTime);
 
     // Filter by route if selected
     const eligibleBuses = buses.filter(bus => {

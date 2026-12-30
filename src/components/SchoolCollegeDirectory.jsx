@@ -20,8 +20,10 @@ import {
   ArrowLeft,
   Calendar,
   Check,
-  ShieldCheck
+  ShieldCheck,
+  Flag
 } from 'lucide-react';
+import { ReportWrongInfoModal } from './ReportWrongInfoModal';
 
 export const SchoolCollegeDirectory = () => {
   const { 
@@ -33,6 +35,7 @@ export const SchoolCollegeDirectory = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('all'); // all, college, cbse, bihar_board, open_only
+  const [reportingSchool, setReportingSchool] = useState(null);
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -339,22 +342,46 @@ ${item.admissionNote ? `ℹ️ सूचना: ${item.admissionNote}\n` : ''}
                     )}
                   </div>
 
-                  {/* Share on WhatsApp */}
-                  <button
-                    type="button"
-                    onClick={(e) => handleShareSchool(item, e)}
-                    className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all min-h-[42px]"
-                    title="Share School on WhatsApp"
-                  >
-                    <Share2 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>शेयर करें</span>
-                  </button>
+                  {/* Share & Report Buttons */}
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => setReportingSchool(item)}
+                      className="text-[11px] text-slate-500 hover:text-amber-400 flex items-center space-x-1 py-1 px-2 rounded-lg bg-slate-900 border border-slate-800"
+                      title="गलत जानकारी बताएं"
+                    >
+                      <Flag className="w-3 h-3 text-slate-500" />
+                      <span>सुधार?</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleShareSchool(item, e)}
+                      className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold active:scale-95 transition-all min-h-[42px]"
+                      title="Share School on WhatsApp"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-amber-400" />
+                      <span>शेयर करें</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {/* Report Wrong Info Modal */}
+      {reportingSchool && (
+        <ReportWrongInfoModal
+          entity={{
+            entityType: 'School/College',
+            entityId: reportingSchool.id,
+            entityTitle: `${reportingSchool.hindiName || reportingSchool.name} (${reportingSchool.type})`
+          }}
+          onClose={() => setReportingSchool(null)}
+        />
+      )}
     </div>
   );
 };

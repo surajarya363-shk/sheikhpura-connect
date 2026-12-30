@@ -207,6 +207,34 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : initialBlockedNumbers;
   });
 
+  // Citizen Inaccuracy & Correction Reports State
+  const initialWrongInfoReports = [
+    {
+      id: 'rep-01',
+      entityType: 'Bus',
+      entityId: 'bus-01',
+      entityTitle: 'बाबा ट्रैवल्स (पटना)',
+      issueType: 'रवानगी समय (Wrong Timing)',
+      details: 'सुबह 6:00 AM के स्थान पर अब बस 6:15 AM पर खुलती है।',
+      reporterPhone: '9835123456',
+      reportedAt: '2026-12-29 08:30 AM',
+      status: 'Pending'
+    }
+  ];
+
+  const [wrongInfoReports, setWrongInfoReports] = useState(() => {
+    try {
+      const saved = localStorage.getItem('shk_wrong_info_reports');
+      return saved ? JSON.parse(saved) : initialWrongInfoReports;
+    } catch {
+      return initialWrongInfoReports;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('shk_wrong_info_reports', JSON.stringify(wrongInfoReports));
+  }, [wrongInfoReports]);
+
   // App Features Visibility Configuration (Synced with Firestore app_config & localStorage)
   const [appFeatures, setAppFeatures] = useState(() => {
     try {
@@ -957,6 +985,62 @@ export const AppProvider = ({ children }) => {
     assertAdminPrivilege("नंबर अनब्लॉक करना");
     setBlockedNumbers(prev => prev.filter(b => b.id !== idOrPhone && b.phone !== idOrPhone));
     showToast("नंबर अनब्लॉक कर दिया गया।", "info");
+  };
+
+  // --- Citizen Inaccuracy & Correction Reporting ---
+  const submitWrongInfoReport = async ({ entityType, entityId, entityTitle, issueType, details, reporterPhone }) => {
+    if (reporterPhone && isNumberBlocked(reporterPhone)) {
+      throw new Error("⚠️ आपका मोबाइल नंबर ब्लॉक सूची में है।");
+    }
+    const newReport = {
+      id: `rep-${Date.now()}`,
+      entityType: entityType || 'General',
+      entityId: entityId || '',
+      entityTitle: entityTitle || 'सामान्य सुधार',
+      issueType: issueType || 'जानकारी त्रुटि',
+      details: (details || '').trim(),
+      reporterPhone: (reporterPhone || '').trim(),
+      reportedAt: new Date().toLocaleString('hi-IN', { timeZone: 'Asia/Kolkata' }),
+      status: 'Pending'
+    };
+
+    setWrongInfoReports(prev => [newReport, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, "reports", newReport.id), newReport);
+      } catch (err) {
+        console.warn("Firestore save report error:", err);
+      }
+    }
+    showToast("सुझाव दर्ज कर लिया गया है। धन्यवाद!", "success");
+    return newReport;
+  };
+
+  const resolveWrongInfoReport = async (reportId) => {
+    assertAdminPrivilege("रिपोर्ट सुलझाना");
+    setWrongInfoReports(prev => prev.map(r => r.id === reportId ? { ...r, status: 'Resolved' } : r));
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, "reports", reportId), { status: 'Resolved' });
+      } catch (err) {
+        console.warn("Firestore resolve report error:", err);
+      }
+    }
+    showToast("रिपोर्ट को सुलझा लिया गया मार्क किया गया!", "info");
+  };
+
+  const deleteWrongInfoReport = async (reportId) => {
+    assertAdminPrivilege("रिपोर्ट हटाना");
+    setWrongInfoReports(prev => prev.filter(r => r.id !== reportId));
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "reports", reportId));
+      } catch (err) {
+        console.warn("Firestore delete report error:", err);
+      }
+    }
+    showToast("रिपोर्ट हटा दी गई!", "info");
   };
 
   // --- Seat Booking Flow ---
@@ -2430,6 +2514,12 @@ export const AppProvider = ({ children }) => {
       loginAdmin,
       logoutAdmin,
       firebaseStatus,
+
+      // Citizen Inaccuracy & Correction Reports
+      wrongInfoReports,
+      submitWrongInfoReport,
+      resolveWrongInfoReport,
+      deleteWrongInfoReport,
 
       // Citizen User Auth exports
       userAuth,

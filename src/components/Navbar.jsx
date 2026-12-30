@@ -14,7 +14,7 @@ export const Navbar = () => {
   } = useApp();
 
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('shk_theme') || 'dark';
+    return localStorage.getItem('shk_theme') || 'light';
   });
 
   useEffect(() => {

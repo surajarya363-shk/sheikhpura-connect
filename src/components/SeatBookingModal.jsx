@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
+import { getISTDateString, getTomorrowISTDateString } from '../utils/istDate';
 import { 
   Bus, 
   X, 
@@ -11,13 +12,17 @@ import {
   CreditCard, 
   AlertCircle, 
   Sparkles,
-  SteeringWheel,
-  CircleDot
+  Calendar,
+  ShieldCheck
 } from 'lucide-react';
 
-export const SeatBookingModal = ({ bus, onClose }) => {
-  const { createBooking, userAuth, setShowUserAuthModal } = useApp();
+export const SeatBookingModal = ({ bus, onClose, initialDate }) => {
+  const { createBooking, bookings, userAuth, setShowUserAuthModal, language, t } = useApp();
 
+  const todayIST = getISTDateString();
+  const tomorrowIST = getTomorrowISTDateString();
+
+  const [journeyDate, setJourneyDate] = useState(() => initialDate || todayIST);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [passengerName, setPassengerName] = useState(() => {
     return userAuth?.isLoggedIn && userAuth?.user?.name ? userAuth.user.name : '';
@@ -25,22 +30,29 @@ export const SeatBookingModal = ({ bus, onClose }) => {
   const [passengerPhone, setPassengerPhone] = useState(() => {
     return userAuth?.isLoggedIn && userAuth?.user?.phone ? userAuth.user.phone : '';
   });
-  const [boardingPoint, setBoardingPoint] = useState(bus.boardingPoints?.[0] || 'Sheikhpura Bus Stand');
+  const [boardingPoint, setBoardingPoint] = useState(bus?.boardingPoints?.[0] || 'Sheikhpura Bus Stand');
   const [paymentMode, setPaymentMode] = useState('UPI / QR Code');
-  const [journeyDate, setJourneyDate] = useState(() => {
-    return new Date().toISOString().split('T')[0];
-  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
 
   if (!bus) return null;
 
   const totalSeats = bus.totalSeats || 36;
-  const bookedSeats = bus.bookedSeats || [];
+
+  // Calculate booked seats specifically for the selected journey date
+  const bookedSeatsForDate = useMemo(() => {
+    const seatsFromBookings = (bookings || [])
+      .filter(b => b.busId === bus.id && b.journeyDate === journeyDate && b.status !== 'Cancelled')
+      .flatMap(b => b.seats || []);
+
+    const baseSeats = (journeyDate === todayIST) ? (bus.bookedSeats || []) : [];
+    const blockedSeats = bus.blockedSeats || [];
+    return Array.from(new Set([...baseSeats, ...blockedSeats, ...seatsFromBookings]));
+  }, [bus, journeyDate, bookings, todayIST]);
 
   // Toggle seat selection
   const toggleSeat = (seatNum) => {
-    if (bookedSeats.includes(seatNum)) return; // already booked
+    if (bookedSeatsForDate.includes(seatNum)) return; // already booked
 
     if (selectedSeats.includes(seatNum)) {
       setSelectedSeats(prev => prev.filter(s => s !== seatNum));
@@ -51,6 +63,12 @@ export const SeatBookingModal = ({ bus, onClose }) => {
       }
       setSelectedSeats(prev => [...prev, seatNum].sort((a, b) => a - b));
     }
+  };
+
+  const handleDateChange = (newDate) => {
+    setJourneyDate(newDate);
+    // Filter out any currently selected seats that are already booked on the new date
+    setSelectedSeats([]);
   };
 
   const totalFare = selectedSeats.length * bus.price;
@@ -103,7 +121,7 @@ export const SeatBookingModal = ({ bus, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 bg-gradient-to-r from-sky-950/80 via-slate-900 to-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div className="p-4 bg-gradient-to-r from-sky-950/80 via-slate-900 to-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-2.5">
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
               <Bus className="w-5 h-5" />
@@ -118,14 +136,14 @@ export const SeatBookingModal = ({ bus, onClose }) => {
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            className="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <form onSubmit={handleBookingSubmit} className="p-4 overflow-y-auto space-y-4 flex-1">
+        <form onSubmit={handleBookingSubmit} className="p-4 overflow-y-auto space-y-4 flex-1 pb-8">
           {/* Error notice if any */}
           {errorMessage && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center space-x-2">
@@ -134,19 +152,64 @@ export const SeatBookingModal = ({ bus, onClose }) => {
             </div>
           )}
 
-          {/* Seat Status Legend */}
-          <div className="flex items-center justify-around p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px]">
-            <div className="flex items-center space-x-1.5">
+          {/* Date Selector Row */}
+          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800/90 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
+                <Calendar className="w-4 h-4 text-amber-400" />
+                <span>यात्रा की तिथि (Journey Date):</span>
+              </span>
+              <span className="text-[11px] font-mono text-amber-400 font-bold">
+                {journeyDate}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleDateChange(todayIST)}
+                className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all border ${
+                  journeyDate === todayIST
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                }`}
+              >
+                आज (Today)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDateChange(tomorrowIST)}
+                className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all border ${
+                  journeyDate === tomorrowIST
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                }`}
+              >
+                कल (Tomorrow)
+              </button>
+              <input
+                type="date"
+                value={journeyDate}
+                min={todayIST}
+                onChange={(e) => handleDateChange(e.target.value)}
+                className="py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-semibold focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Seat Status Legend - High Contrast */}
+          <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px]">
+            <div className="flex items-center justify-center space-x-1.5">
               <div className="w-4 h-4 rounded bg-slate-800 border border-slate-600"></div>
-              <span className="text-slate-300">Available (खाली)</span>
+              <span className="text-slate-300 font-medium">उपलब्ध (Free)</span>
             </div>
-            <div className="flex items-center space-x-1.5">
+            <div className="flex items-center justify-center space-x-1.5">
               <div className="w-4 h-4 rounded bg-emerald-600 border border-emerald-400 shadow-sm shadow-emerald-500/50"></div>
-              <span className="text-emerald-300 font-bold">Selected (चुनी हुई)</span>
+              <span className="text-emerald-400 font-black">चुनी हुई (Chosen)</span>
             </div>
-            <div className="flex items-center space-x-1.5">
-              <div className="w-4 h-4 rounded bg-slate-900 border border-rose-900/60 opacity-60"></div>
-              <span className="text-slate-500 line-through">Booked (बुक)</span>
+            <div className="flex items-center justify-center space-x-1.5">
+              <div className="w-4 h-4 rounded bg-rose-600/90 border border-rose-500 text-white flex items-center justify-center text-[10px] font-black">✕</div>
+              <span className="text-rose-400 font-bold">आरक्षित (Booked)</span>
             </div>
           </div>
 
@@ -157,7 +220,7 @@ export const SeatBookingModal = ({ bus, onClose }) => {
               <div className="flex items-center space-x-1 text-[11px] text-slate-400">
                 <span>🚪 प्रवेश द्वार (Entry)</span>
               </div>
-              <div className="flex items-center space-x-1 text-slate-400 font-medium">
+              <div className="flex items-center space-x-1 text-slate-300 font-bold">
                 <span>ड्राइवर केबिन</span>
                 <span className="p-1 rounded-md bg-slate-800 text-amber-400">🚌</span>
               </div>
@@ -174,7 +237,7 @@ export const SeatBookingModal = ({ bus, onClose }) => {
                 const renderSeatBtn = (seatNum) => {
                   if (seatNum > totalSeats) return <div key={seatNum} className="w-10 h-10"></div>;
 
-                  const isBooked = bookedSeats.includes(seatNum);
+                  const isBooked = bookedSeatsForDate.includes(seatNum);
                   const isSelected = selectedSeats.includes(seatNum);
 
                   return (
@@ -185,16 +248,19 @@ export const SeatBookingModal = ({ bus, onClose }) => {
                       onClick={() => toggleSeat(seatNum)}
                       className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl text-xs font-bold transition-all relative flex flex-col items-center justify-center border select-none ${
                         isBooked
-                          ? 'bg-slate-900/80 border-slate-800 text-slate-600 cursor-not-allowed opacity-40 line-through'
+                          ? 'bg-rose-950/70 border-rose-800 text-rose-300 cursor-not-allowed font-black opacity-80'
                           : isSelected
                           ? 'bg-emerald-600 border-emerald-400 text-white shadow-lg shadow-emerald-600/40 scale-105 font-black'
-                          : 'bg-slate-800/90 hover:bg-slate-750 border-slate-700 text-slate-200 hover:border-slate-500 active:scale-95'
+                          : 'bg-slate-800 hover:bg-slate-750 border-slate-700 text-slate-200 hover:border-slate-500 active:scale-95'
                       }`}
-                      title={isBooked ? `Seat ${seatNum} (Already Booked)` : `Seat ${seatNum}`}
+                      title={isBooked ? `सीट ${seatNum} पहले से बुक है` : `सीट ${seatNum}`}
                     >
                       <span className="leading-none">{seatNum}</span>
                       {isSelected && (
                         <Check className="w-3 h-3 text-white absolute bottom-1" />
+                      )}
+                      {isBooked && (
+                        <span className="text-[9px] text-rose-400 font-bold leading-none mt-0.5">✕</span>
                       )}
                     </button>
                   );
@@ -209,7 +275,7 @@ export const SeatBookingModal = ({ bus, onClose }) => {
                     </div>
 
                     {/* Aisle */}
-                    <div className="text-[10px] text-slate-400 uppercase tracking-widest font-mono">
+                    <div className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">
                       रास्ता
                     </div>
 
@@ -246,7 +312,7 @@ export const SeatBookingModal = ({ bus, onClose }) => {
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Passenger & Journey Details (यात्री विवरण)
+                यात्री विवरण (Passenger Details)
               </h3>
               {userAuth?.isLoggedIn ? (
                 <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center space-x-1">
@@ -299,34 +365,20 @@ export const SeatBookingModal = ({ bus, onClose }) => {
               </div>
             </div>
 
-            {/* Journey Date & Boarding Point */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Journey Date (यात्रा की तिथि)
-                </label>
-                <input
-                  type="date"
-                  value={journeyDate}
-                  onChange={(e) => setJourneyDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-sky-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Boarding Point (चढ़ने का स्थान)
-                </label>
-                <select
-                  value={boardingPoint}
-                  onChange={(e) => setBoardingPoint(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-sky-500 focus:outline-none"
-                >
-                  {bus.boardingPoints?.map((bp, i) => (
-                    <option key={i} value={bp}>{bp}</option>
-                  )) || <option value="Sheikhpura Main Bus Stand">Sheikhpura Main Bus Stand</option>}
-                </select>
-              </div>
+            {/* Boarding Point */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Boarding Point (चढ़ने का स्थान)
+              </label>
+              <select
+                value={boardingPoint}
+                onChange={(e) => setBoardingPoint(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm focus:border-sky-500 focus:outline-none"
+              >
+                {bus.boardingPoints?.map((bp, i) => (
+                  <option key={i} value={bp}>{bp}</option>
+                )) || <option value="Sheikhpura Main Bus Stand">Sheikhpura Main Bus Stand</option>}
+              </select>
             </div>
 
             {/* Payment Mode */}
@@ -340,35 +392,45 @@ export const SeatBookingModal = ({ bus, onClose }) => {
                   onClick={() => setPaymentMode('UPI / QR Code')}
                   className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
                     paymentMode === 'UPI / QR Code'
-                      ? 'bg-sky-600/30 text-sky-300 border-sky-500'
+                      ? 'bg-sky-600/30 text-sky-300 border-sky-500 font-black'
                       : 'bg-slate-950 text-slate-400 border-slate-800'
                   }`}
                 >
-                  ⚡ Pay via UPI / QR Code
+                  ⚡ Pay via UPI / QR
                 </button>
                 <button
                   type="button"
                   onClick={() => setPaymentMode('Pay on Boarding (Cash)')}
                   className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
                     paymentMode === 'Pay on Boarding (Cash)'
-                      ? 'bg-sky-600/30 text-sky-300 border-sky-500'
+                      ? 'bg-sky-600/30 text-sky-300 border-sky-500 font-black'
                       : 'bg-slate-950 text-slate-400 border-slate-800'
                   }`}
                 >
-                  💵 Pay on Boarding (Cash)
+                  💵 Cash on Boarding
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Confirm Button */}
+          {/* Confirm Button - Disabled with clear message when 0 seats selected */}
           <div className="pt-2">
             <button
               type="submit"
               disabled={isSubmitting || selectedSeats.length === 0}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-extrabold text-sm sm:text-base transition-all shadow-xl shadow-emerald-600/30 active:scale-98 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center space-x-2"
+              className={`w-full py-3.5 rounded-2xl font-extrabold text-sm sm:text-base transition-all shadow-xl active:scale-98 flex items-center justify-center space-x-2 ${
+                selectedSeats.length === 0
+                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
+                  : 'bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white shadow-emerald-600/30'
+              }`}
             >
-              <span>{isSubmitting ? 'बुकिंग प्रोसेस हो रही है...' : `बुकिंग कन्फर्म करें (Pay ₹${totalFare})`}</span>
+              <span>
+                {selectedSeats.length === 0
+                  ? 'कृपया पहले सीट चुनें (Select Seat)'
+                  : isSubmitting
+                  ? 'बुकिंग प्रोसेस हो रही है...'
+                  : `बुकिंग कन्फर्म करें (₹${totalFare})`}
+              </span>
             </button>
           </div>
         </form>

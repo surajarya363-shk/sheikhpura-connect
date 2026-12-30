@@ -179,10 +179,15 @@ export const AdminDashboard = () => {
     toggleVehicleAvailability,
     toggleVehicleVerified,
     showVehicleRatings = true,
-    toggleShowVehicleRatings
+    toggleShowVehicleRatings,
+
+    // Citizen Reports
+    wrongInfoReports = [],
+    resolveWrongInfoReport,
+    deleteWrongInfoReport
   } = useApp();
 
-  // Admin active sub-tab: 'overview', 'modules', 'buses', 'bookings', 'schools', 'mandi', 'directory', 'news', 'help', 'trains', 'students', 'alert', 'security', 'automations', 'bulk', 'branding'
+  // Admin active sub-tab: 'overview', 'modules', 'buses', 'bookings', 'schools', 'mandi', 'directory', 'news', 'help', 'trains', 'students', 'alert', 'security', 'automations', 'bulk', 'branding', 'reports'
   const [activeTab, setActiveTab] = useState('overview');
 
   // Seat Management modal for counter / offline seat booking
@@ -657,6 +662,7 @@ export const AdminDashboard = () => {
 
   const pendingNewsCount = news.filter(n => n.status === 'pending').length;
   const pendingHelpCount = (communityHelp || []).filter(h => h.status === 'pending').length;
+  const pendingReportsCount = (wrongInfoReports || []).filter(r => r.status === 'Pending').length;
 
   // Students Corner Admin state
   const [studentAdminTab, setStudentAdminTab] = useState('coaching');
@@ -712,6 +718,7 @@ export const AdminDashboard = () => {
     { id: 'directory', label: `डायरेक्टरी (${directory.length})`, icon: BookOpen, badge: 0 },
     { id: 'news', label: 'समाचार मॉडरेशन', icon: Newspaper, badge: pendingNewsCount },
     { id: 'help', label: 'खोया-पाया', icon: HelpCircle, badge: pendingHelpCount },
+    { id: 'reports', label: `सुधार सुझाव (${(wrongInfoReports || []).length})`, icon: AlertCircle, badge: pendingReportsCount },
     { id: 'trains', label: `ट्रेनें (${trains.length})`, icon: Train, badge: 0 },
     { id: 'students', label: 'छात्र कॉर्नर', icon: GraduationCap, badge: 0 },
     { id: 'alert', label: 'शहर अलर्ट बैनर', icon: AlertTriangle, badge: 0 },
@@ -2203,6 +2210,112 @@ export const AdminDashboard = () => {
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* CITIZEN INACCURACY & CORRECTION REPORTS MODERATION */}
+      {/* ============================================================== */}
+      {activeTab === 'reports' && (
+        <div className="space-y-4 animate-in fade-in">
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
+                <AlertCircle className="w-5 h-5 text-amber-400" />
+                <span>नागरिक सुझाव व त्रुटि रिपोर्ट (Citizen Correction Reports)</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                बस समय, बंद क्लीनिक, दुकान या अन्य त्रुटि सुधार हेतु नागरिकों द्वारा भेजे गए सुझाव।
+              </p>
+            </div>
+            <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              कुल रिपोर्ट्स: {(wrongInfoReports || []).length}
+            </span>
+          </div>
+
+          {(wrongInfoReports || []).length === 0 ? (
+            <div className="text-center py-12 bg-slate-900/60 rounded-3xl border border-slate-800 p-6">
+              <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
+              <h3 className="text-sm font-bold text-white">कोई लंबित सुझाव रिपोर्ट नहीं है</h3>
+              <p className="text-xs text-slate-400 mt-1">सभी जानकारी सत्यापित एवं सटीक हैं।</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {(wrongInfoReports || []).map((rep) => (
+                <div
+                  key={rep.id}
+                  className={`p-4 rounded-2xl border transition-all ${
+                    rep.status === 'Resolved'
+                      ? 'bg-slate-900/50 border-slate-800 opacity-70'
+                      : 'bg-slate-900 border-amber-500/40 shadow-lg'
+                  }`}
+                >
+                  <div className="flex items-start justify-between flex-wrap gap-2">
+                    <div>
+                      <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                          {rep.entityType}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          {rep.issueType}
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-400">
+                          {rep.reportedAt}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-black text-white mt-1.5">{rep.entityTitle}</h4>
+                    </div>
+
+                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                      rep.status === 'Resolved'
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                        : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    }`}>
+                      {rep.status === 'Resolved' ? '✓ Resolved (सुलझा लिया गया)' : 'Pending (लंबित)'}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200">
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold mb-0.5">नागरिक का विवरण / सही जानकारी:</span>
+                    <p className="leading-relaxed font-medium">{rep.details}</p>
+                  </div>
+
+                  <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
+                    {rep.reporterPhone ? (
+                      <a
+                        href={`tel:${rep.reporterPhone}`}
+                        className="flex items-center space-x-1.5 text-xs text-sky-400 hover:text-sky-300 font-bold"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5" />
+                        <span>कॉल करें: +91 {rep.reporterPhone}</span>
+                      </a>
+                    ) : (
+                      <span className="text-[11px] text-slate-500 italic">नागरिक ने फोन नंबर नहीं दिया</span>
+                    )}
+
+                    <div className="flex items-center space-x-2">
+                      {rep.status !== 'Resolved' && (
+                        <button
+                          onClick={() => resolveWrongInfoReport(rep.id)}
+                          className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md active:scale-95"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>सुलझा लिया गया</span>
+                        </button>
+                      )}
+                      <button
+                        onClick={() => deleteWrongInfoReport(rep.id)}
+                        className="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-300 border border-slate-700 active:scale-95 transition-colors"
+                        title="हटाएं"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
